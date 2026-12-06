@@ -24,6 +24,16 @@ handle /ready {
 	reverse_proxy backend:8080
 }
 
+# Pages of people and shared links are the same single-page app, but must never be indexed (TDD-0018 F11): a crawler
+# that does not run scripts still sees the header.
+@people path /u/* /users/* /shared/*
+handle @people {
+	header X-Robots-Tag "noindex, nofollow"
+	root * /srv
+	rewrite * /index.html
+	file_server
+}
+
 handle {
 	root * /srv
 	try_files {path} /index.html

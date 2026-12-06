@@ -4,8 +4,11 @@ import { ActivityDetail } from './ActivityDetail'
 import { ActivityList } from './ActivityList'
 import { ImportFile } from './ImportFile'
 import { LegalLinks } from './LegalLinks'
+import { People } from './People'
+import { PublicProfile } from './PublicProfile'
 import { Records } from './Records'
-import { getProfile } from './api'
+import { UserPage } from './UserPage'
+import { getFollowRequests, getProfile } from './api'
 import type { UserProfile } from './api'
 import { signIn, signOut, start } from './auth'
 import type { Session } from './auth'
@@ -28,6 +31,16 @@ export function App() {
     setLangState(next)
   }
   const signedIn = state.status === 'ready' && state.session.signedIn
+  // The badge: follow requests waiting. Read when the page opens and when it comes back to the front (no push in S1).
+  const [pending, setPending] = useState(0)
+  useEffect(() => {
+    if (!signedIn) return
+    const refresh = () => getFollowRequests().then((r) => setPending(r.count), () => undefined)
+    void refresh()
+    const onVisible = () => document.visibilityState === 'visible' && void refresh()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [signedIn])
 
   useEffect(() => {
     start().then(
@@ -62,6 +75,8 @@ export function App() {
     [],
   )
 
+  const byHandle = /^\/u\/([a-z0-9_.]{3,30})$/.exec(path)
+  const byId = /^\/users\/([0-9a-fA-F-]{36})$/.exec(path)
   const detail = /^\/activities\/([0-9a-fA-F-]{36})$/.exec(path)
 
   return (
@@ -80,6 +95,24 @@ export function App() {
         </h1>
         {state.status === 'ready' && state.session.signedIn && (
           <nav>
+            <a
+              href="/people"
+              onClick={(e) => {
+                e.preventDefault()
+                navigate('/people')
+              }}
+            >
+              {t('People')}{pending > 0 ? ` (${pending})` : ''}
+            </a>{' '}
+            <a
+              href="/profile"
+              onClick={(e) => {
+                e.preventDefault()
+                navigate('/profile')
+              }}
+            >
+              {t('Profile')}
+            </a>{' '}
             <a
               href="/import"
               onClick={(e) => {
@@ -131,6 +164,12 @@ export function App() {
             </p>
           ) : path === '/account' ? (
             <Account onUnauthorized={expired} onProfileSaved={applyProfile} />
+          ) : path === '/profile' ? (
+            <PublicProfile onUnauthorized={expired} />
+          ) : path === '/people' ? (
+            <People onUnauthorized={expired} open={navigate} onRequests={setPending} />
+          ) : byHandle || byId ? (
+            <UserPage key={path} handle={byHandle?.[1]} id={byId?.[1]} onUnauthorized={expired} />
           ) : path === '/import' ? (
             <ImportFile
               onUnauthorized={expired}
