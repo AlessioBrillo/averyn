@@ -459,3 +459,106 @@ export const getSynapseWindow = (id: string, stream: string, fromMs: number, toM
     `/v1/activities/${encodeURIComponent(id)}/synapse/raw/${encodeURIComponent(stream)}` +
       `?from=${Math.round(fromMs)}&to=${Math.round(toMs)}&maxPoints=${maxPoints}`,
   )
+
+// ---- social (TDD-0018, slice S1) ----
+
+export type Visibility = 'private' | 'followers' | 'public' | 'link'
+
+/** The public side of the account: what the owner edits. `id` and `hasAvatar` are output only. */
+export interface SocialProfile {
+  handle: string | null
+  displayName: string | null
+  bio: string | null
+  sport: string | null
+  profilePrivate: boolean
+  defaultVisibility: 'private' | 'followers' | 'public'
+  ageConfirmed: boolean
+  hasAvatar: boolean
+  id: string | null
+}
+
+export type Relation = 'self' | 'none' | 'requested' | 'following' | 'blocked'
+
+export interface UserRef {
+  id: string
+  handle: string | null
+  displayName: string | null
+  hasAvatar: boolean
+}
+
+export interface UserCard extends UserRef {
+  bio: string | null
+  sport: string | null
+  relation: Relation
+  /** The profile is private and the viewer sees only the name. */
+  restricted: boolean
+}
+
+/** An activity as a non-owner sees it: no heart rate, no series. */
+export interface PublicActivity {
+  id: string
+  ownerId: string
+  sport: ActivitySummary['sport']
+  startedAt: string
+  distanceM: number
+  elapsedMs: number
+  movingMs: number
+  averageSpeedMps: number
+  paceSecPerKm: number | null
+}
+
+export const getPublicProfile = () => get<SocialProfile>('/v1/me/public-profile')
+
+export const putPublicProfile = async (profile: SocialProfile): Promise<SocialProfile> =>
+  (await (await request('/v1/me/public-profile', 'PUT', JSON.stringify(profile), 'application/json')).json()) as SocialProfile
+
+export const uploadAvatar = async (file: Blob): Promise<SocialProfile> =>
+  (await (await request('/v1/me/avatar', 'PUT', file, 'application/octet-stream')).json()) as SocialProfile
+
+export const deleteAvatar = async () => {
+  await request('/v1/me/avatar', 'DELETE')
+}
+
+/** The avatar needs the bearer token, so it is fetched and shown through a `blob:` URL (the CSP allows it). */
+export const getAvatarUrl = async (userId: string): Promise<string> =>
+  URL.createObjectURL(await (await request(`/v1/users/${encodeURIComponent(userId)}/avatar`)).blob())
+
+export const getUserCard = (id: string) => get<UserCard>(`/v1/users/${encodeURIComponent(id)}`)
+
+export const getUserByHandle = (handle: string) => get<UserCard>(`/v1/users/by-handle/${encodeURIComponent(handle)}`)
+
+export const getUserActivities = (id: string, cursor?: string) =>
+  get<{ items: PublicActivity[]; nextCursor: string | null }>(
+    `/v1/users/${encodeURIComponent(id)}/activities${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
+  )
+
+export const follow = async (id: string): Promise<Relation> =>
+  ((await (await request(`/v1/users/${encodeURIComponent(id)}/follow`, 'POST')).json()) as { relation: Relation }).relation
+
+export const unfollow = async (id: string) => {
+  await request(`/v1/users/${encodeURIComponent(id)}/follow`, 'DELETE')
+}
+
+export const getFollowRequests = () => get<{ count: number; items: UserRef[] }>('/v1/me/follow-requests')
+
+export const answerFollowRequest = async (id: string, accept: boolean) => {
+  await request(`/v1/me/follow-requests/${encodeURIComponent(id)}/${accept ? 'accept' : 'decline'}`, 'POST')
+}
+
+export const removeFollower = async (id: string) => {
+  await request(`/v1/me/followers/${encodeURIComponent(id)}`, 'DELETE')
+}
+
+export const getFollowers = (id: string) => get<UserRef[]>(`/v1/users/${encodeURIComponent(id)}/followers`)
+
+export const getFollowing = (id: string) => get<UserRef[]>(`/v1/users/${encodeURIComponent(id)}/following`)
+
+export const getBlocks = () => get<UserRef[]>('/v1/me/blocks')
+
+export const blockUser = async (id: string) => {
+  await request(`/v1/me/blocks/${encodeURIComponent(id)}`, 'PUT')
+}
+
+export const unblockUser = async (id: string) => {
+  await request(`/v1/me/blocks/${encodeURIComponent(id)}`, 'DELETE')
+}
