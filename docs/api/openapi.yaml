@@ -1104,6 +1104,7 @@ components:
         hrSource: { type: string, description: "Which sensor produced the heart rate (ble-hr, none, ...)" }
         hrAlgorithmVersion: { type: string, description: "The algorithm that computed the heart rate of this row" }
         source: { type: string, enum: [device, gpx, fit, tcx], description: "Where the activity comes from: recorded or imported (TDD-0008)" }
+        shareToken: { type: [string, "null"], description: "The token of the link visibility, only in the owner's own reads (TDD-0018 F10); null for any other visibility" }
     ActivityAnalysis:
       type: object
       required: [schemaVersion, algorithmVersions, splitLengthM, totals, splits, series]

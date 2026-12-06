@@ -608,7 +608,7 @@ internal const val SUMMARY_COLUMNS =
     "id, client_activity_id, sport, started_at, final_state, distance_m, elapsed_ms, moving_ms, paused_ms, " +
         "stationary_ms, average_speed_mps, pace_sec_per_km, quality_grade, dropped_records, " +
         "metrics_algorithm_version, quality_algorithm_version, visibility, avg_hr_bpm, max_hr_bpm, hr_source, " +
-        "hr_algorithm_version, source"
+        "hr_algorithm_version, source, share_token"
 
 internal fun ResultSet.toSummary(columnOffset: Int = 0): ActivitySummary {
     var i = columnOffset
@@ -635,5 +635,6 @@ internal fun ResultSet.toSummary(columnOffset: Int = 0): ActivitySummary {
         hrSource = getString(++i),
         hrAlgorithmVersion = getString(++i),
         source = getString(++i),
+        shareToken = getString(++i),
     )
 }
