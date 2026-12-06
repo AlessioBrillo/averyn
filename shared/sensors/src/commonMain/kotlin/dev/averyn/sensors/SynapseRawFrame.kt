@@ -6,6 +6,15 @@ const val SYNAPSE_RAW_HEADER_BYTES = 12
 /** The only raw frame version this decoder understands. */
 const val SYNAPSE_RAW_FRAME_VERSION = 1
 
+/** Header `flags` bit 0: the 32-bit microsecond counter wrapped since the previous frame of the stream. */
+const val SYNAPSE_RAW_FLAG_TS_EPOCH_WRAPPED = 0x01
+
+/**
+ * Header `flags` bit 1, POWER frames only: the current is the band's tier model (a target), not an INA219
+ * measurement. Contract 2.3 added it; a reader that ignores it shows a model as if it had been measured.
+ */
+const val SYNAPSE_RAW_FLAG_POWER_IS_MODEL = 0x02
+
 /** The streams of the research service. Ids are the wire values of the frame header. */
 enum class SynapseRawStream(
     val id: Int,
@@ -97,6 +106,11 @@ data class SynapseRawHeader(
     val format: SynapseRawFormat,
     /** Samples the band reports it lost for this stream since the previous transmitted frame (saturates at 255). */
     val dropped: Int,
+    /**
+     * A POWER frame whose current is the band's model, not a measurement (no INA219, or its read failed). Always
+     * false on the other streams: the bit means nothing there.
+     */
+    val powerIsModel: Boolean = false,
 )
 
 /** Why a raw frame was refused. Each is counted and the frame is never interpreted (contract: "counted as a loss"). */
@@ -162,10 +176,11 @@ fun decodeSynapseRawFrame(data: ByteArray): SynapseRawResult {
             stream = stream,
             sequence = u16(2),
             timestampUs = timestamp,
-            timestampWrapped = u8(8) and 0x01 != 0,
+            timestampWrapped = u8(8) and SYNAPSE_RAW_FLAG_TS_EPOCH_WRAPPED != 0,
             valueCount = count,
             format = format,
             dropped = u8(11),
+            powerIsModel = stream == SynapseRawStream.POWER && u8(8) and SYNAPSE_RAW_FLAG_POWER_IS_MODEL != 0,
         ),
         values,
     )
