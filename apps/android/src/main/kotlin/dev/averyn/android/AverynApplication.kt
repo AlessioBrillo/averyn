@@ -13,6 +13,7 @@ import dev.averyn.android.ble.HrSensor
 import dev.averyn.android.ble.SynapseBleAdapter
 import dev.averyn.api.ConsentGrant
 import dev.averyn.api.UnitSystem
+import dev.averyn.client.AverynClient
 import dev.averyn.client.HistoryRepository
 import dev.averyn.sensors.HeartRateSample
 import dev.averyn.sensors.RrInterval
@@ -85,6 +86,19 @@ class AverynApplication : Application() {
         historyRepository = created
         historyServerUrl = server
         return created
+    }
+
+    /** The social calls (TDD-0018): a client of the server in use, rebuilt when the server changes. */
+    private var socialClient: AverynClient? = null
+    private var socialServerUrl: String? = null
+
+    fun social(): AverynClient {
+        val server = auth.serverUrl.orEmpty()
+        socialClient?.takeIf { socialServerUrl == server }?.let { return it }
+        return AverynClient.create(server).also {
+            socialClient = it
+            socialServerUrl = server
+        }
     }
 
     /**

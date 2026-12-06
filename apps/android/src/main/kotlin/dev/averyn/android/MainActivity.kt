@@ -22,10 +22,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,8 +83,75 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                RecordScreen(application as AverynApplication)
+                MainScaffold(application as AverynApplication)
             }
+        }
+    }
+}
+
+/** The three tabs: recording, the history with the account, and the people around it (TDD-0018). */
+private enum class AppTab(
+    val label: Int,
+) {
+    RECORD(R.string.tab_record),
+    HISTORY(R.string.tab_history),
+    PEOPLE(R.string.tab_people),
+}
+
+/**
+ * The bottom bar and the tab in front. The recording screen stays composed under every tab (its dialogs and its
+ * recovery effects must not start over when the user switches tab); it draws nothing on the People tab.
+ */
+@Composable
+private fun MainScaffold(app: AverynApplication) {
+    var tab by rememberSaveable { mutableStateOf(AppTab.RECORD) }
+    // Follow requests waiting: read when the app comes back and when the tab changes, never in the background.
+    var pending by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+
+    suspend fun refreshBadge() {
+        if (!app.auth.isSignedIn) {
+            pending = 0
+            return
+        }
+        val token = runCatching { app.auth.freshAccessToken() }.getOrNull() ?: return
+        app
+            .social()
+            .followRequests(token)
+            .value
+            ?.let { pending = it.count }
+    }
+
+    LaunchedEffect(tab) { refreshBadge() }
+    OnResume { scope.launch { refreshBadge() } }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                AppTab.entries.forEach { entry ->
+                    NavigationBarItem(
+                        selected = tab == entry,
+                        onClick = { tab = entry },
+                        icon = {
+                            BadgedBox(
+                                badge = {
+                                    if (entry == AppTab.PEOPLE &&
+                                        pending > 0
+                                    ) {
+                                        Badge { Text(pending.toString()) }
+                                    }
+                                },
+                            ) { Text("●") }
+                        },
+                        label = { Text(stringResource(entry.label)) },
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        Box(Modifier.padding(padding)) {
+            RecordScreen(app, tab)
+            if (tab == AppTab.PEOPLE) PeopleScreen(app) { pending = it }
         }
     }
 }
@@ -86,7 +159,10 @@ class MainActivity : ComponentActivity() {
 private fun now() = SystemClock.elapsedRealtime() to System.currentTimeMillis()
 
 @Composable
-private fun RecordScreen(app: AverynApplication) {
+private fun RecordScreen(
+    app: AverynApplication,
+    tab: AppTab,
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val recorder = app.recorder
@@ -342,6 +418,7 @@ private fun RecordScreen(app: AverynApplication) {
         )
     }
 
+    if (tab == AppTab.PEOPLE) return
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -351,80 +428,85 @@ private fun RecordScreen(app: AverynApplication) {
             notice?.let { Text(it) }
             recoveryWarning?.let { Text(it) }
             permissionMessage?.let { Text(it) }
-            LiveMetrics(snapshot, UnitFormat(app.units))
-            Controls(
-                snapshot = snapshot,
-                onStart = { sport ->
-                    if (recoveryInFlight.get()) {
-                        notice = resources.getString(R.string.recovery_in_progress)
-                        return@Controls
-                    }
-                    pendingSport = sport
-                    if (hasPreciseLocation(context)) {
-                        permissionMessage = null
-                        val missing =
-                            if (optionalAsked) {
-                                emptyList()
-                            } else {
-                                optionalPermissionsMissing(Build.VERSION.SDK_INT) {
-                                    ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-                                }
-                            }
-                        optionalAsked = true
-                        if (missing.isEmpty()) {
-                            startOrAskBackground()
-                        } else {
-                            optionalLauncher.launch(missing.toTypedArray())
+            if (tab == AppTab.RECORD) {
+                LiveMetrics(snapshot, UnitFormat(app.units))
+                Controls(
+                    snapshot = snapshot,
+                    onStart = { sport ->
+                        if (recoveryInFlight.get()) {
+                            notice = resources.getString(R.string.recovery_in_progress)
+                            return@Controls
                         }
-                    } else {
-                        requestPermissions()
-                    }
-                },
-                onPause = {
-                    val (e, t) = now()
-                    try {
-                        recorder.pause(e, t)
-                    } catch (_: IOException) {
-                        notice = resources.getString(R.string.storage_failed)
-                    } catch (_: IllegalStateException) {
-                        // An interruption paused it first: nothing to do, the screen already shows PAUSED.
-                    }
-                },
-                onResume = {
-                    if (hasPreciseLocation(context)) {
+                        pendingSport = sport
+                        if (hasPreciseLocation(context)) {
+                            permissionMessage = null
+                            val missing =
+                                if (optionalAsked) {
+                                    emptyList()
+                                } else {
+                                    optionalPermissionsMissing(Build.VERSION.SDK_INT) {
+                                        ContextCompat.checkSelfPermission(context, it) ==
+                                            PackageManager.PERMISSION_GRANTED
+                                    }
+                                }
+                            optionalAsked = true
+                            if (missing.isEmpty()) {
+                                startOrAskBackground()
+                            } else {
+                                optionalLauncher.launch(missing.toTypedArray())
+                            }
+                        } else {
+                            requestPermissions()
+                        }
+                    },
+                    onPause = {
                         val (e, t) = now()
                         try {
-                            recorder.resume(e, t)
+                            recorder.pause(e, t)
                         } catch (_: IOException) {
                             notice = resources.getString(R.string.storage_failed)
-                            return@Controls
                         } catch (_: IllegalStateException) {
-                            return@Controls // already recording again: nothing to resume
+                            // An interruption paused it first: nothing to do, the screen already shows PAUSED.
                         }
-                        // The service may have stopped itself while the activity was paused for a missing
-                        // permission or a disabled provider: starting it again is a no-op when it is running.
-                        context.startForegroundService(Intent(context, TrackingService::class.java))
-                    } else {
-                        requestPermissions()
-                    }
-                },
-                onStop = { confirmingStop = true },
-                preparingSinceMs = recorder.currentMetadata()?.startedAtMs ?: 0L,
-                onCancel = {
-                    try {
-                        recorder.cancel()
-                    } catch (_: IllegalStateException) {
-                        // The first fix arrived meanwhile and the recording started: the screen shows it, Cancel is gone.
-                        return@Controls
-                    }
-                    context.stopService(Intent(context, TrackingService::class.java))
-                    historyVersion++
-                },
-            )
-            completedDiagnostics?.let { DiagnosticsSummary(it) }
-            BatteryGuidance()
-            HistorySection(app, refreshKey = historyVersion to snapshot.state)
-            AccountSection(app)
+                    },
+                    onResume = {
+                        if (hasPreciseLocation(context)) {
+                            val (e, t) = now()
+                            try {
+                                recorder.resume(e, t)
+                            } catch (_: IOException) {
+                                notice = resources.getString(R.string.storage_failed)
+                                return@Controls
+                            } catch (_: IllegalStateException) {
+                                return@Controls // already recording again: nothing to resume
+                            }
+                            // The service may have stopped itself while the activity was paused for a missing
+                            // permission or a disabled provider: starting it again is a no-op when it is running.
+                            context.startForegroundService(Intent(context, TrackingService::class.java))
+                        } else {
+                            requestPermissions()
+                        }
+                    },
+                    onStop = { confirmingStop = true },
+                    preparingSinceMs = recorder.currentMetadata()?.startedAtMs ?: 0L,
+                    onCancel = {
+                        try {
+                            recorder.cancel()
+                        } catch (_: IllegalStateException) {
+                            // The first fix arrived meanwhile and the recording started: the screen shows it, Cancel is gone.
+                            return@Controls
+                        }
+                        context.stopService(Intent(context, TrackingService::class.java))
+                        historyVersion++
+                    },
+                )
+                completedDiagnostics?.let { DiagnosticsSummary(it) }
+                BatteryGuidance()
+            }
+            if (tab == AppTab.HISTORY) {
+                HistorySection(app, refreshKey = historyVersion to snapshot.state)
+                AccountSection(app)
+            }
         }
     }
 }

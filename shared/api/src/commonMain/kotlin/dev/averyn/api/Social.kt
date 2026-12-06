@@ -77,6 +77,22 @@ object Relations {
     const val BLOCKED = "blocked"
 }
 
+/** The one button a profile card offers for a [Relations] value (the same rule on every client). */
+object FollowActions {
+    const val FOLLOW = "follow"
+    const val CANCEL = "cancel"
+    const val UNFOLLOW = "unfollow"
+
+    /** Null for yourself and for a person you blocked: no button. */
+    fun forRelation(relation: String): String? =
+        when (relation) {
+            Relations.NONE -> FOLLOW
+            Relations.REQUESTED -> CANCEL
+            Relations.FOLLOWING -> UNFOLLOW
+            else -> null
+        }
+}
+
 /** A person in a list: enough to draw a row. */
 @Serializable
 data class UserRef(

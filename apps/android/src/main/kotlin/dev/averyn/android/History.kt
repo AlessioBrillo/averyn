@@ -269,7 +269,7 @@ internal fun HistorySection(
                 }
             }) { Text(stringResource(R.string.load_more)) }
         }
-        detail?.let { ActivityDetailView(it, format, app.auth.mapStyleUrl) }
+        detail?.let { ActivityDetailView(app, it, format, app.auth.mapStyleUrl) }
         if (deviceData.isNotEmpty()) {
             Text(stringResource(R.string.on_this_device))
             deviceData.forEach { item ->
@@ -358,6 +358,7 @@ private fun HistoryRowView(
 /** The numbers and the analysis of one activity. */
 @Composable
 private fun ActivityDetailView(
+    app: AverynApplication,
     detail: DetailSnapshot,
     format: UnitFormat,
     mapStyleUrl: String?,
@@ -376,6 +377,8 @@ private fun ActivityDetailView(
             if (it.avgHrBpm > 0) Text(stringResource(R.string.hr_range_source, it.avgHrBpm, it.maxHrBpm, it.hrSource))
             Text(stringResource(R.string.quality_value, it.qualityGrade, it.metricsAlgorithmVersion))
         }
+        // Who can see it (TDD-0018): only for an activity the server holds.
+        summary?.let { VisibilityControl(app, it) }
         // The track on a map (TDD-0012): from the copy of the server, so it is there offline too.
         detail.track?.let { track ->
             if (mapStyleUrl != null) {
