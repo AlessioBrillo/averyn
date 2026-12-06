@@ -11,6 +11,7 @@ import {
   unfollow,
 } from './api'
 import { Avatar } from './Avatar'
+import { ReportForm } from './ReportForm'
 import { formatDistance, formatDuration, formatPace, formatSport } from './format'
 import { t } from './i18n'
 import { followAction } from './social'
@@ -29,6 +30,7 @@ export function UserPage({
   const [items, setItems] = useState<PublicActivity[]>([])
   const [next, setNext] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [reporting, setReporting] = useState<{ activityId?: string } | null>(null)
 
   const fail = useCallback(
     (e: unknown) => {
@@ -100,6 +102,17 @@ export function UserPage({
       {card.relation !== 'self' && card.relation !== 'blocked' && (
         <button onClick={act(() => blockUser(card.id))}>{t('Block')}</button>
       )}
+      {card.relation !== 'self' && card.relation !== 'blocked' && (
+        <button onClick={() => setReporting({})}>{t('Report')}</button>
+      )}
+      {reporting && (
+        <ReportForm
+          userId={card.id}
+          activityId={reporting.activityId}
+          onDone={() => setReporting(null)}
+          onUnauthorized={onUnauthorized}
+        />
+      )}
       {card.restricted && <p className="small">{t('This profile is private. Follow to see more, once approved.')}</p>}
       {card.relation !== 'blocked' && (
         <>
@@ -109,7 +122,8 @@ export function UserPage({
             {items.map((a) => (
               <li key={a.id}>
                 {new Date(a.startedAt).toLocaleDateString()} · {formatSport(a.sport)} · {formatDistance(a.distanceM)} ·{' '}
-                {formatDuration(a.movingMs)} · {formatPace(a.paceSecPerKm)}
+                {formatDuration(a.movingMs)} · {formatPace(a.paceSecPerKm)}{' '}
+                {card.relation !== 'self' && <button onClick={() => setReporting({ activityId: a.id })}>{t('Report')}</button>}
               </li>
             ))}
           </ul>

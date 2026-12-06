@@ -7,12 +7,14 @@ import { LegalLinks } from './LegalLinks'
 import { People } from './People'
 import { PublicProfile } from './PublicProfile'
 import { Records } from './Records'
+import { SharedPage } from './SharedPage'
 import { UserPage } from './UserPage'
 import { getFollowRequests, getProfile } from './api'
 import type { UserProfile } from './api'
 import { signIn, signOut, start } from './auth'
 import type { Session } from './auth'
 import { setUnits } from './format'
+import { SHARE_PATH } from './social'
 import { LANGUAGES, getLang, setLang, t } from './i18n'
 import type { Lang } from './i18n'
 import type { Units } from './format'
@@ -75,6 +77,7 @@ export function App() {
     [],
   )
 
+  const shared = SHARE_PATH.exec(path)
   const byHandle = /^\/u\/([a-z0-9_.]{3,30})$/.exec(path)
   const byId = /^\/users\/([0-9a-fA-F-]{36})$/.exec(path)
   const detail = /^\/activities\/([0-9a-fA-F-]{36})$/.exec(path)
@@ -158,7 +161,10 @@ export function App() {
       {state.status === 'error' && <p role="alert">{t('Could not reach the server or the identity provider.')}</p>}
       {state.status === 'ready' && (
         <Fragment key={`${units}-${lang}`}>
-          {!state.session.signedIn ? (
+          {shared ? (
+            // A shared link opens without a sign-in, before the gate (TDD-0018 F10).
+            <SharedPage token={shared[1]} mapStyleUrl={state.session.config.mapStyleUrl} />
+          ) : !state.session.signedIn ? (
             <p>
               <button onClick={() => void signIn()}>{t('Sign in')}</button>
             </p>

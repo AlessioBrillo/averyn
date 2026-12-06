@@ -41,6 +41,8 @@ export interface ActivitySummary {
   hrAlgorithmVersion: string
   /** `device` (recorded) or `gpx` (imported, TDD-0008). */
   source: string
+  /** The token of a `link` activity: only the owner's own reads carry it (TDD-0018 F10). */
+  shareToken?: string | null
 }
 
 /** Which algorithm produced which number of the analysis (TDD-0009). */
@@ -561,4 +563,37 @@ export const blockUser = async (id: string) => {
 
 export const unblockUser = async (id: string) => {
   await request(`/v1/me/blocks/${encodeURIComponent(id)}`, 'DELETE')
+}
+
+export const setVisibility = async (id: string, visibility: Visibility): Promise<{ visibility: Visibility; shareToken: string | null }> =>
+  (await (
+    await request(`/v1/activities/${encodeURIComponent(id)}/visibility`, 'PUT', JSON.stringify({ visibility }), 'application/json')
+  ).json()) as { visibility: Visibility; shareToken: string | null }
+
+/** The page behind a share link: no sign-in, so a plain fetch (the server limits it per address). */
+async function sharedGet(path: string): Promise<Response> {
+  const response = await fetch(path)
+  if (!response.ok) throw new ApiError(response.status)
+  return response
+}
+
+export const getShared = async (token: string) =>
+  (await (await sharedGet(`/v1/shared/${encodeURIComponent(token)}`)).json()) as PublicActivity
+
+export const getSharedTrack = async (token: string) =>
+  (await (await sharedGet(`/v1/shared/${encodeURIComponent(token)}/track`)).json()) as Track
+
+export const REPORT_REASONS = ['spam', 'abuse', 'impersonation', 'privacy', 'minor', 'illegal', 'other'] as const
+export type ReportReason = (typeof REPORT_REASONS)[number]
+
+export const getUserTrack = (userId: string, activityId: string) =>
+  get<Track>(`/v1/users/${encodeURIComponent(userId)}/activities/${encodeURIComponent(activityId)}/track`)
+
+export const report = async (targetUserId: string, reason: ReportReason, note: string, targetActivityId?: string) => {
+  await request(
+    '/v1/reports',
+    'POST',
+    JSON.stringify({ targetUserId, targetActivityId: targetActivityId ?? null, reason, note: note.trim() === '' ? null : note.trim() }),
+    'application/json',
+  )
 }

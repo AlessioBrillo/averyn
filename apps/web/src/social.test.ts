@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanHandle, followAction, handleProblem } from './social'
+import { SHARE_PATH, cleanHandle, followAction, handleProblem, shareUrl, visibilityWarning } from './social'
 
 describe('handle', () => {
   it('is cleaned like the server does', () => expect(cleanHandle('  @Ann.B ')).toBe('ann.b'))
@@ -20,5 +20,20 @@ describe('followAction', () => {
     expect(followAction('following')).toBe('unfollow')
     expect(followAction('self')).toBeNull()
     expect(followAction('blocked')).toBeNull()
+  })
+})
+
+describe('sharing', () => {
+  it('asks before public and link only', () => {
+    expect(visibilityWarning('public')).not.toBeNull()
+    expect(visibilityWarning('link')).not.toBeNull()
+    expect(visibilityWarning('followers')).toBeNull()
+    expect(visibilityWarning('private')).toBeNull()
+  })
+  it('builds the link and reads the token back from a path', () => {
+    const token = 'a'.repeat(32)
+    expect(shareUrl('https://x.example', token)).toBe(`https://x.example/shared/${token}`)
+    expect(SHARE_PATH.exec(`/shared/${token}`)?.[1]).toBe(token)
+    expect(SHARE_PATH.test('/shared/short')).toBe(false)
   })
 })
