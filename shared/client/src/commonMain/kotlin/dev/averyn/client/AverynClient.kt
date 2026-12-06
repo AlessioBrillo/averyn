@@ -5,21 +5,32 @@ import dev.averyn.api.ActivityPage
 import dev.averyn.api.ActivitySummary
 import dev.averyn.api.ClientConfig
 import dev.averyn.api.ConsentGrant
+import dev.averyn.api.FollowRequests
 import dev.averyn.api.PrivacyZones
+import dev.averyn.api.PublicActivity
+import dev.averyn.api.PublicActivityPage
+import dev.averyn.api.RelationResult
+import dev.averyn.api.ReportRequest
+import dev.averyn.api.SocialProfile
 import dev.averyn.api.Track
+import dev.averyn.api.UserCard
 import dev.averyn.api.UserProfile
+import dev.averyn.api.UserRef
+import dev.averyn.api.VisibilityRequest
+import dev.averyn.api.VisibilityResult
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.readRawBytes
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -27,8 +38,9 @@ import kotlinx.serialization.json.JsonElement
 /**
  * The read path of the server (TDD-0011): the list of the activities, one activity, its track and its analysis.
  *
- * Every call is a GET, so every call is safe to repeat; the one exception is the save of the profile, a PUT that
- * replaces the whole document, which is just as safe to repeat. A temporary failure is repeated at most
+ * Every call is safe to repeat: the reads are GETs, the saves replace a whole document, and the social writes (follow,
+ * block, report, the answer to a request) are idempotent on the server (a repeated accept or decline that already
+ * went through answers `404`, which the caller reads as done). A temporary failure is repeated at most
  * [MAX_RETRIES] times, waiting as long as the server asks (`Retry-After`); the analysis is the exception: a
  * `503` there means "it is being computed", not "it failed", and it is reported as such instead of being
  * retried in a loop.
@@ -142,6 +154,187 @@ class AverynClient(
             body = json.encodeToString(UserProfile.serializer(), profile),
         ) { json.decodeFromString(UserProfile.serializer(), it) }
 
+    // ---- social (TDD-0018, slice S1) ----
+
+    /** The caller's own public profile. */
+    suspend fun publicProfile(accessToken: String): ApiResult<SocialProfile> =
+        get(
+            path = "/v1/me/public-profile",
+            token = accessToken,
+        ) { json.decodeFromString(SocialProfile.serializer(), it) }
+
+    /** Replaces the public profile. A `422` is a rule broken, a `409` a handle taken or changed too soon. */
+    suspend fun savePublicProfile(
+        accessToken: String,
+        profile: SocialProfile,
+    ): ApiResult<SocialProfile> =
+        get(
+            path = "/v1/me/public-profile",
+            token = accessToken,
+            method = HttpMethod.Put,
+            body = json.encodeToString(SocialProfile.serializer(), profile),
+        ) { json.decodeFromString(SocialProfile.serializer(), it) }
+
+    /** Replaces the avatar with [image] (any common format, up to 5 MB); the server re-encodes it. */
+    suspend fun uploadAvatar(
+        accessToken: String,
+        image: ByteArray,
+    ): ApiResult<SocialProfile> =
+        get(
+            path = "/v1/me/avatar",
+            token = accessToken,
+            method = HttpMethod.Put,
+            rawBody = image,
+        ) { json.decodeFromString(SocialProfile.serializer(), it) }
+
+    suspend fun deleteAvatar(accessToken: String): ApiResult<Unit> =
+        get(path = "/v1/me/avatar", token = accessToken, method = HttpMethod.Delete) { }
+
+    /** The avatar of a person the caller may see, as the JPEG the server stored. */
+    suspend fun avatar(
+        accessToken: String,
+        userId: String,
+    ): ApiResult<ByteArray> = fetchBytes(path = "/v1/users/$userId/avatar", token = accessToken)
+
+    suspend fun userCard(
+        accessToken: String,
+        userId: String,
+    ): ApiResult<UserCard> =
+        get(path = "/v1/users/$userId", token = accessToken) { json.decodeFromString(UserCard.serializer(), it) }
+
+    /** Resolves a handle (exact, case-insensitive). A handle that cannot exist is a `404` without a call. */
+    suspend fun userByHandle(
+        accessToken: String,
+        handle: String,
+    ): ApiResult<UserCard> {
+        val h = handle.trim().removePrefix("@").lowercase()
+        if (!SocialProfile.HANDLE.matches(h)) return ApiResult(failure = ApiFailure(ApiFailureKind.NOT_FOUND))
+        return get(path = "/v1/users/by-handle/$h", token = accessToken) {
+            json.decodeFromString(UserCard.serializer(), it)
+        }
+    }
+
+    /** The activities of a person that the caller may see, newest first. */
+    suspend fun userActivities(
+        accessToken: String,
+        userId: String,
+        cursor: String? = null,
+        limit: Int = DEFAULT_PAGE_SIZE,
+    ): ApiResult<PublicActivityPage> =
+        get(
+            path = "/v1/users/$userId/activities?limit=$limit" + (cursor?.let { "&cursor=$it" } ?: ""),
+            token = accessToken,
+        ) { json.decodeFromString(PublicActivityPage.serializer(), it) }
+
+    suspend fun userActivity(
+        accessToken: String,
+        userId: String,
+        activityId: String,
+    ): ApiResult<PublicActivity> =
+        get(path = "/v1/users/$userId/activities/$activityId", token = accessToken) {
+            json.decodeFromString(PublicActivity.serializer(), it)
+        }
+
+    /** The track of someone else's activity, with their privacy zones already cut out by the server. */
+    suspend fun userTrack(
+        accessToken: String,
+        userId: String,
+        activityId: String,
+    ): ApiResult<Track> =
+        get(path = "/v1/users/$userId/activities/$activityId/track", token = accessToken) {
+            json.decodeFromString(Track.serializer(), it)
+        }
+
+    /** Sets the visibility of one of the caller's activities; `link` answers the share token. */
+    suspend fun setVisibility(
+        accessToken: String,
+        activityId: String,
+        visibility: String,
+    ): ApiResult<VisibilityResult> =
+        get(
+            path = "/v1/activities/$activityId/visibility",
+            token = accessToken,
+            method = HttpMethod.Put,
+            body = json.encodeToString(VisibilityRequest.serializer(), VisibilityRequest(visibility)),
+        ) { json.decodeFromString(VisibilityResult.serializer(), it) }
+
+    suspend fun follow(
+        accessToken: String,
+        userId: String,
+    ): ApiResult<RelationResult> =
+        get(path = "/v1/users/$userId/follow", token = accessToken, method = HttpMethod.Post) {
+            json.decodeFromString(RelationResult.serializer(), it)
+        }
+
+    /** Cancels a request or stops following. */
+    suspend fun unfollow(
+        accessToken: String,
+        userId: String,
+    ): ApiResult<Unit> = get(path = "/v1/users/$userId/follow", token = accessToken, method = HttpMethod.Delete) { }
+
+    /** The pending follow requests; the count is the badge. */
+    suspend fun followRequests(accessToken: String): ApiResult<FollowRequests> =
+        get(path = "/v1/me/follow-requests", token = accessToken) {
+            json.decodeFromString(FollowRequests.serializer(), it)
+        }
+
+    suspend fun acceptFollower(
+        accessToken: String,
+        userId: String,
+    ): ApiResult<Unit> =
+        get(path = "/v1/me/follow-requests/$userId/accept", token = accessToken, method = HttpMethod.Post) { }
+
+    suspend fun declineFollower(
+        accessToken: String,
+        userId: String,
+    ): ApiResult<Unit> =
+        get(path = "/v1/me/follow-requests/$userId/decline", token = accessToken, method = HttpMethod.Post) { }
+
+    suspend fun removeFollower(
+        accessToken: String,
+        userId: String,
+    ): ApiResult<Unit> = get(path = "/v1/me/followers/$userId", token = accessToken, method = HttpMethod.Delete) { }
+
+    suspend fun followers(
+        accessToken: String,
+        userId: String,
+    ): ApiResult<List<UserRef>> = userList("/v1/users/$userId/followers", accessToken)
+
+    suspend fun following(
+        accessToken: String,
+        userId: String,
+    ): ApiResult<List<UserRef>> = userList("/v1/users/$userId/following", accessToken)
+
+    suspend fun blocks(accessToken: String): ApiResult<List<UserRef>> = userList("/v1/me/blocks", accessToken)
+
+    suspend fun block(
+        accessToken: String,
+        userId: String,
+    ): ApiResult<Unit> = get(path = "/v1/me/blocks/$userId", token = accessToken, method = HttpMethod.Put) { }
+
+    suspend fun unblock(
+        accessToken: String,
+        userId: String,
+    ): ApiResult<Unit> = get(path = "/v1/me/blocks/$userId", token = accessToken, method = HttpMethod.Delete) { }
+
+    /** Reports a person or one of their activities. A `404` means the caller cannot see the target. */
+    suspend fun report(
+        accessToken: String,
+        request: ReportRequest,
+    ): ApiResult<Unit> =
+        get(
+            path = "/v1/reports",
+            token = accessToken,
+            method = HttpMethod.Post,
+            body = json.encodeToString(ReportRequest.serializer(), request),
+        ) { }
+
+    private suspend fun userList(
+        path: String,
+        accessToken: String,
+    ): ApiResult<List<UserRef>> =
+        get(path = path, token = accessToken) { json.decodeFromString(ListSerializer(UserRef.serializer()), it) }
+
     /**
      * One call, with the repetitions of a temporary failure.
      *
@@ -154,8 +347,38 @@ class AverynClient(
         busyOnServiceUnavailable: Boolean = false,
         method: HttpMethod = HttpMethod.Get,
         body: String? = null,
+        rawBody: ByteArray? = null,
         decode: (String) -> T,
     ): ApiResult<T> {
+        val raw = fetch(path, token, busyOnServiceUnavailable, method, body, rawBody)
+        val bytes = raw.value ?: return ApiResult(failure = raw.failure)
+        return try {
+            ApiResult(value = decode(bytes.decodeToString()))
+        } catch (e: Exception) {
+            ApiResult(failure = ApiFailure(ApiFailureKind.UNEXPECTED, status = raw.status))
+        }
+    }
+
+    private suspend fun fetchBytes(
+        path: String,
+        token: String?,
+    ): ApiResult<ByteArray> =
+        fetch(path, token, false, HttpMethod.Get, null, null).let { ApiResult(it.value, it.failure) }
+
+    private class Fetched(
+        val status: Int,
+        val value: ByteArray?,
+        val failure: ApiFailure?,
+    )
+
+    private suspend fun fetch(
+        path: String,
+        token: String?,
+        busyOnServiceUnavailable: Boolean,
+        method: HttpMethod,
+        body: String?,
+        rawBody: ByteArray?,
+    ): Fetched {
         var attempt = 0
         while (true) {
             attempt++
@@ -167,6 +390,10 @@ class AverynClient(
                         if (body != null) {
                             contentType(ContentType.Application.Json)
                             setBody(body)
+                        } else if (rawBody != null) {
+                            // The server decides what the picture is; it never trusts this header.
+                            contentType(ContentType.Application.OctetStream)
+                            setBody(rawBody)
                         }
                     }
                 } catch (e: CancellationException) {
@@ -176,35 +403,33 @@ class AverynClient(
                         sleeper(backoffMs(attempt))
                         continue
                     }
-                    return ApiResult(failure = ApiFailure(ApiFailureKind.TRANSIENT))
+                    return Fetched(0, null, ApiFailure(ApiFailureKind.TRANSIENT))
                 }
             val status = response.status.value
             // The body is read in every case: an unread body would keep the connection busy.
-            val text = response.bodyAsText()
-            if (response.status.isSuccess()) {
-                return try {
-                    ApiResult(value = decode(text))
-                } catch (e: Exception) {
-                    ApiResult(failure = ApiFailure(ApiFailureKind.UNEXPECTED, status = status))
-                }
-            }
+            val bytes = response.readRawBytes()
+            if (response.status.isSuccess()) return Fetched(status, bytes, null)
             val retryAfter = parseRetryAfterSeconds(response.headers["Retry-After"], nowMs())
             when (status) {
-                401 -> return ApiResult(failure = ApiFailure(ApiFailureKind.UNAUTHORIZED, status = status))
-                403 -> return ApiResult(failure = ApiFailure(ApiFailureKind.FORBIDDEN, status = status))
-                404 -> return ApiResult(failure = ApiFailure(ApiFailureKind.NOT_FOUND, status = status))
+                401 -> return Fetched(status, null, ApiFailure(ApiFailureKind.UNAUTHORIZED, status = status))
+                403 -> return Fetched(status, null, ApiFailure(ApiFailureKind.FORBIDDEN, status = status))
+                404 -> return Fetched(status, null, ApiFailure(ApiFailureKind.NOT_FOUND, status = status))
                 503 -> {
                     if (busyOnServiceUnavailable) {
-                        return ApiResult(
-                            failure = ApiFailure(ApiFailureKind.BUSY, status = status, retryAfterSeconds = retryAfter),
+                        return Fetched(
+                            status,
+                            null,
+                            ApiFailure(ApiFailureKind.BUSY, status = status, retryAfterSeconds = retryAfter),
                         )
                     }
                     if (attempt <= MAX_RETRIES) {
                         sleeper(retryAfterMs(retryAfter, attempt))
                         continue
                     }
-                    return ApiResult(
-                        failure = ApiFailure(ApiFailureKind.TRANSIENT, status = status, retryAfterSeconds = retryAfter),
+                    return Fetched(
+                        status,
+                        null,
+                        ApiFailure(ApiFailureKind.TRANSIENT, status = status, retryAfterSeconds = retryAfter),
                     )
                 }
                 429 -> {
@@ -212,8 +437,10 @@ class AverynClient(
                         sleeper(retryAfterMs(retryAfter, attempt))
                         continue
                     }
-                    return ApiResult(
-                        failure = ApiFailure(ApiFailureKind.TRANSIENT, status = status, retryAfterSeconds = retryAfter),
+                    return Fetched(
+                        status,
+                        null,
+                        ApiFailure(ApiFailureKind.TRANSIENT, status = status, retryAfterSeconds = retryAfter),
                     )
                 }
                 in 500..599 -> {
@@ -221,11 +448,13 @@ class AverynClient(
                         sleeper(retryAfterMs(retryAfter, attempt))
                         continue
                     }
-                    return ApiResult(
-                        failure = ApiFailure(ApiFailureKind.TRANSIENT, status = status, retryAfterSeconds = retryAfter),
+                    return Fetched(
+                        status,
+                        null,
+                        ApiFailure(ApiFailureKind.TRANSIENT, status = status, retryAfterSeconds = retryAfter),
                     )
                 }
-                else -> return ApiResult(failure = ApiFailure(ApiFailureKind.UNEXPECTED, status = status))
+                else -> return Fetched(status, null, ApiFailure(ApiFailureKind.UNEXPECTED, status = status))
             }
         }
     }

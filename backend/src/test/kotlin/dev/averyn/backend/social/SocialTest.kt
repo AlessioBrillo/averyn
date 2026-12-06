@@ -1,6 +1,7 @@
 package dev.averyn.backend.social
 
 import com.auth0.jwt.JWT
+import dev.averyn.api.ActivitySummary
 import dev.averyn.api.FollowRequests
 import dev.averyn.api.PublicActivity
 import dev.averyn.api.PublicActivityPage
@@ -372,6 +373,13 @@ class SocialTest {
             // Setting link again keeps the same token: an old link is not broken by a second save.
             val again = send("PUT", "/v1/activities/$id/visibility", alice, """{"visibility":"link"}""")
             assertEquals(token, json.decodeFromString(VisibilityResult.serializer(), again.bodyAsText()).shareToken)
+
+            // The owner reads the token back from their own summary (so the link survives leaving the page); a
+            // non-owner body, the shared page included, never carries it.
+            val own = get("/v1/activities/$id") { bearerAuth(alice) }
+            assertEquals(token, json.decodeFromString(ActivitySummary.serializer(), own.bodyAsText()).shareToken)
+            assertTrue(!get("/v1/shared/$token").bodyAsText().contains("shareToken"))
+            assertTrue(!get("/v1/users/$aliceId/activities") { bearerAuth(alice) }.bodyAsText().contains(token))
 
             val page = get("/v1/shared/$token")
             assertEquals(HttpStatusCode.OK, page.status)

@@ -42,6 +42,11 @@ data class ActivitySummary(
     val hrAlgorithmVersion: String,
     /** Where the activity comes from: `device` (recorded) or `gpx` (imported, TDD-0008). */
     val source: String = "device",
+    /**
+     * The unguessable token of the `link` visibility (TDD-0018 F10); null for every other visibility. Only the owner's
+     * own reads carry it: a non-owner view is `PublicActivity`, which has no such field.
+     */
+    val shareToken: String? = null,
 )
 
 /** One page of the activity list: the items and the cursor of the next page (null on the last one). */

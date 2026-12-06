@@ -1,7 +1,7 @@
 # TDD-0018: Social graph: profiles, follow, block, visibility (slice S1)
 
 - **Status:** draft (becomes `accepted` in the PR that ships the backend; slice order and gates in [ADR-0036](../adr/0036-social-in-the-launch.md))
-- **Version:** 0.2
+- **Version:** 0.3
 - **Author:** @AlessioBrillo
 - **Date:** 2026-11-20
 - **Related:** [ADR-0036](../adr/0036-social-in-the-launch.md), [ADR-0033](../adr/0033-no-federation.md), [ADR-0013](../adr/0013-health-data-special-category.md), [data classification](../privacy/data-classification.md), [TDD-0016](TDD-0016-privacy-zones.md), [moderation runbook](../runbooks/moderation.md)
@@ -29,7 +29,7 @@ Non-goals: feed, likes, comments, push, groups, segments, search (a person is fo
 | F7 | A block removes the follow in both directions, hides both people from each other, and refuses a new follow either way. |
 | F8 | A handle is 3-30 chars of `a-z 0-9 _ .`, unique ignoring case, not reserved (`admin`, `averyn`, `support`, `me`, `help`, `root`, `system`, `moderator`...), changed at most once every 30 days. Setting one needs `ageConfirmed = true` (16 or older). |
 | F9 | An avatar is decoded and re-encoded as a 256 px JPEG by the server; the original is discarded, so no metadata survives. Max 5 MB in; the result is small and replaces the previous one, so it is not counted in the quota. |
-| F10 | `link` visibility creates an unguessable token (128-bit random); changing to another visibility clears it. The shared page is served without a login, rate limited per IP. |
+| F10 | `link` visibility creates an unguessable token (128-bit random); changing to another visibility clears it. The owner reads the token back as `shareToken` in their own `ActivitySummary` (so the URL survives leaving the page); no non-owner body carries it (test in `SocialTest`). The shared page is served without a login, rate limited per IP. |
 | F11 | Every non-owner response, and every page for `link` and `public`, carries `X-Robots-Tag: noindex` and the web pages a robots meta. |
 | F12 | A report names a user or an activity, one reason from a closed list and an optional note (≤ 500). One open report per (reporter, target). |
 | F13 | After the account is deleted, the report stays 6 months without the reporter, then the runbook removes it. |
