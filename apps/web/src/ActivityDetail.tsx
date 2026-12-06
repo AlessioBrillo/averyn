@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import type { GeoJSONSourceSpecification, Map as MapLibreMap } from 'maplibre-gl'
+import { useEffect, useState } from 'react'
 import { Analysis } from './Analysis'
 import { SynapseSignals } from './SynapseSignals'
+import { TrackMap } from './TrackMap'
+import { VisibilityControl } from './VisibilityControl'
 import { ApiError, deleteActivity, getActivity, getAnalysis, getTrack } from './api'
 import type { ActivityAnalysis, ActivitySummary, Track } from './api'
 import { formatDistance, formatDuration, formatQuality, formatRate, formatSport } from './format'
@@ -34,7 +35,6 @@ export function ActivityDetail({
   const [deleteFailed, setDeleteFailed] = useState(false)
   // The analysis is a separate call: an activity without an analysis is still an activity.
   const [analysisState, setAnalysisState] = useState<AnalysisState | null>(null)
-  const mapElement = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let current = true
@@ -84,57 +84,6 @@ export function ActivityDetail({
   const analysisError = analysisState?.id === id && 'error' in analysisState ? analysisState.error : null
 
   const line = loaded?.track.geometry
-  useEffect(() => {
-    if (!loaded || !line || !mapElement.current) return
-    let map: MapLibreMap | undefined
-    let disposed = false
-    const lons = line.coordinates.flatMap((segment) => segment.map((point) => point[0]))
-    const lats = line.coordinates.flatMap((segment) => segment.map((point) => point[1]))
-    // maplibre-gl needs a browser (WebGL): load it on demand, which also keeps it out of the first bundle.
-    // Its worker is a separate module that a bundler does not emit by itself: ship it as one file and point at it.
-    void Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url')]).then(
-      ([maplibregl, worker]) => {
-      maplibregl.setWorkerUrl(worker.default)
-      if (disposed || !mapElement.current) return
-      const created = new maplibregl.Map({
-        container: mapElement.current,
-        style: mapStyleUrl,
-        bounds: [
-          [Math.min(...lons), Math.min(...lats)],
-          [Math.max(...lons), Math.max(...lats)],
-        ],
-        fitBoundsOptions: { padding: 40 },
-      })
-      map = created
-      // As soon as the style is in, not on `load`: that waits for every tile and can come late (or never) on a slow
-      // or failing tile host, and the track must not depend on the basemap.
-      const addTrack = () => {
-        if (created.getSource('track') || !created.isStyleLoaded()) return
-        created.addSource('track', { type: 'geojson', data: loaded.track as GeoJSONSourceSpecification['data'] })
-        created.addLayer({
-          id: 'track',
-          type: 'line',
-          source: 'track',
-          layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': '#e4572e', 'line-width': 4 },
-        })
-      }
-      created.on('styledata', addTrack)
-      // A basemap that cannot be fetched (tile host down, blocked, offline) must not take the track with it:
-      // fall back to an empty style once.
-      let fellBack = false
-      created.on('error', () => {
-        if (fellBack || created.isStyleLoaded()) return
-        fellBack = true
-        created.setStyle({ version: 8, sources: {}, layers: [] })
-      })
-      },
-    )
-    return () => {
-      disposed = true
-      map?.remove()
-    }
-  }, [loaded, line, mapStyleUrl])
 
   function remove() {
     if (!window.confirm(t('Delete this activity and its recorded data for good? This cannot be undone.'))) return
@@ -185,7 +134,7 @@ export function ActivityDetail({
       {activity.finalState === 'FAILED' && (
         <p role="status">{t('Recording ended unexpectedly; this is what was captured before it stopped.')}</p>
       )}
-      {line ? <div ref={mapElement} className="map" /> : <p>{t('No track: fewer than two usable GPS points.')}</p>}
+      {line ? <TrackMap track={loaded.track} mapStyleUrl={mapStyleUrl} /> : <p>{t('No track: fewer than two usable GPS points.')}</p>}
       <dl className="metrics">
         {metrics.map(([label, value]) => (
           <div key={label}>
@@ -204,6 +153,7 @@ export function ActivityDetail({
       {analysisError === 'unavailable' && (
         <p role="status">{t('The analysis of this activity is not available. The numbers above are still there.')}</p>
       )}
+      <VisibilityControl activity={activity} onUnauthorized={onUnauthorized} />
       <p className="small">
         {t('Algorithms: {versions}', {
           versions: `${activity.metricsAlgorithmVersion}, ${activity.qualityAlgorithmVersion}`,

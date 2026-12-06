@@ -38,3 +38,12 @@ export function followAction(relation: Relation): FollowAction {
       return null
   }
 }
+
+/** Which confirmation an activity needs before it is shown beyond followers; null when none (the texts live in the view). */
+export function visibilityWarning(next: 'private' | 'followers' | 'public' | 'link'): 'public' | 'link' | null {
+  return next === 'public' || next === 'link' ? next : null
+}
+
+export const SHARE_PATH = /^\/shared\/([A-Za-z0-9_-]{20,64})$/
+
+export const shareUrl = (origin: string, token: string) => `${origin}/shared/${token}`
