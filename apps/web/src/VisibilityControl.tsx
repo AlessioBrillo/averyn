@@ -34,7 +34,7 @@ export function VisibilityControl({
     // Without a zone nothing is cut, so say it before the route goes to anyone else.
     const exposed =
       next !== 'private' && !(await hasPrivacyZone())
-        ? t("You have no private zone: the start and the end of this route will be visible, which can show where you live.")
+        ? t('You have no private zone: the start and the end of this route will be visible, which can show where you live.')
         : null
     const text = [exposed, question ?? (exposed ? t('Continue?') : null)].filter(Boolean).join('\n\n')
     if (text && !window.confirm(text)) return
