@@ -163,7 +163,7 @@
     <string name="social_handle_format">A handle is 3 to 30 characters: a-z, 0-9, _ and .</string>
     <string name="social_handle_reserved">That handle is reserved.</string>
     <string name="social_age">I am 16 or older</string>
-    <string name="social_age_needed">A handle needs the 16+ box. Without a handle the app works as before, with no social features.</string>
+    <string name="social_age_needed">A handle and every social feature need the 16+ box. Without it the app works as before.</string>
     <string name="social_name">Name</string>
     <string name="social_bio">Bio</string>
     <string name="social_sport">Sport</string>
@@ -228,4 +228,7 @@
     <string name="vis_share_link">Share link</string>
     <string name="vis_show_link">Show link</string>
     <string name="social_continue">Continue</string>
+    <string name="social_age_required">Confirm in your public profile that you are 16 or older, then try again.</string>
+    <string name="vis_no_zone">You have no private zone: the start and the end of this route will be visible, which can show where you live.</string>
+    <string name="social_retry">Retry</string>
 </resources>

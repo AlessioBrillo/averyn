@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ActivitySummary, Visibility } from './api'
-import { ApiError, setVisibility } from './api'
+import { ApiError, hasPrivacyZone, setVisibility } from './api'
 import { t } from './i18n'
 import { shareUrl, visibilityWarning } from './social'
 
@@ -31,7 +31,13 @@ export function VisibilityControl({
               'Anyone who has the link will be able to see this activity without signing in: date, distance, time and pace, and the route with your privacy zones cut out. Never your heart rate. Changing the setting later stops the link. Continue?',
             )
           : null
-    if (question && !window.confirm(question)) return
+    // Without a zone nothing is cut, so say it before the route goes to anyone else.
+    const exposed =
+      next !== 'private' && !(await hasPrivacyZone())
+        ? t("You have no private zone: the start and the end of this route will be visible, which can show where you live.")
+        : null
+    const text = [exposed, question ?? (exposed ? t('Continue?') : null)].filter(Boolean).join('\n\n')
+    if (text && !window.confirm(text)) return
     setMessage(null)
     try {
       const result = await setVisibility(activity.id, next)
@@ -39,6 +45,7 @@ export function VisibilityControl({
       setToken(result.shareToken)
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) onUnauthorized()
+      else if (e instanceof ApiError && e.status === 403) setMessage(t('Confirm in your public profile that you are 16 or older, then try again.'))
       else setMessage(t('Could not change who can see this activity. Try again.'))
     }
   }

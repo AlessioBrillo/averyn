@@ -433,7 +433,8 @@ class AverynClient(
                     )
                 }
                 429 -> {
-                    if (attempt <= MAX_RETRIES) {
+                    // The rate limiter says when to come back; a cap reached (follows, reports) does not.
+                    if (retryAfter != null && attempt <= MAX_RETRIES) {
                         sleeper(retryAfterMs(retryAfter, attempt))
                         continue
                     }

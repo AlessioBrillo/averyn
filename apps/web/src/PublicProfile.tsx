@@ -11,6 +11,7 @@ export function PublicProfile({ onUnauthorized }: { onUnauthorized: () => void }
   const [handle, setHandle] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [avatarVersion, setAvatarVersion] = useState(0)
 
   const fail = (e: unknown, fallback: string) => {
     if (e instanceof ApiError && e.status === 401) return onUnauthorized()
@@ -34,14 +35,14 @@ export function PublicProfile({ onUnauthorized }: { onUnauthorized: () => void }
   const set = (patch: Partial<SocialProfile>) => setProfile({ ...profile, ...patch })
   const cleaned = cleanHandle(handle)
   const problem = handleProblem(cleaned)
-  const needsAge = cleaned !== '' && !profile.ageConfirmed
+  const needsAge = (cleaned !== '' || profile.defaultVisibility !== 'private') && !profile.ageConfirmed
 
   async function save() {
     if (!profile) return
     setBusy(true)
     setMessage(null)
     try {
-      const saved = await putPublicProfile({ ...profile, handle: cleaned === '' ? null : cleaned })
+      const saved = await putPublicProfile({ ...profile, handle: cleaned }) // empty removes the handle
       setProfile(saved)
       setHandle(saved.handle ?? '')
       setMessage(t('Saved.'))
@@ -59,6 +60,7 @@ export function PublicProfile({ onUnauthorized }: { onUnauthorized: () => void }
     setMessage(null)
     try {
       setProfile(await uploadAvatar(file))
+      setAvatarVersion((v) => v + 1)
     } catch (e) {
       fail(e, t('Could not upload the picture. Try again.'))
     } finally {
@@ -84,7 +86,7 @@ export function PublicProfile({ onUnauthorized }: { onUnauthorized: () => void }
       <p className="small">
         {t('Nothing is public until you choose it. A profile with a handle can be found by that exact handle and followed with your approval.')}
       </p>
-      {profile.id && <Avatar key={String(profile.hasAvatar)} userId={profile.id} present={profile.hasAvatar} />}
+      {profile.id && <Avatar key={`${avatarVersion}-${profile.hasAvatar}`} userId={profile.id} present={profile.hasAvatar} />}
       <p>
         <input type="file" accept="image/*" disabled={busy} onChange={(e) => void pick(e.target.files?.[0])} />{' '}
         {profile.hasAvatar && (
@@ -106,7 +108,7 @@ export function PublicProfile({ onUnauthorized }: { onUnauthorized: () => void }
           {t('I am 16 or older')}
         </label>
       </p>
-      {needsAge && <p className="small">{t('A handle needs the 16+ box. Without a handle the app works as before, with no social features.')}</p>}
+      {needsAge && <p className="small">{t('A handle and every social feature need the 16+ box. Without it the app works as before.')}</p>}
       <p>
         <label>
           {t('Name')}{' '}

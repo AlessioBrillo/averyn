@@ -990,7 +990,7 @@ paths:
   /v1/reports:
     post:
       summary: Report a profile or an activity (TDD-0018 F12)
-      description: The reporter can only report what they can see. The same open report twice is one. At most 20 may be open. Kept 6 months, without the reporter once that account is deleted (ADR-0036).
+      description: Needs the age confirmation (403 `age not confirmed`). The reporter can only report what they can see, plus a person they blocked. The same open report twice is one. At most 20 may be open. Kept 6 months, without the reporter once that account is deleted (ADR-0036).
       security: [{ oidc: [] }]
       tags: [Social]
       requestBody:
@@ -1003,8 +1003,8 @@ paths:
         "404": { description: The target is not visible to the caller }
         "422": { description: "Not a valid report, or the caller reported themselves" }
         "401": { description: Missing or invalid token }
-        "403": { description: The account was deleted }
-        "429": { description: "Per-user request limit reached, retry after the Retry-After seconds (TDD-0005)" }
+        "403": { description: The account was deleted, or the age is not confirmed }
+        "429": { description: "A request limit (30 a minute for follow and report, with Retry-After) or the cap of 20 open reports (without it)" }
   /v1/me:
     delete:
       summary: Delete all of the caller's data held by Averyn (idempotent; the identity at the IdP is not touched, ADR-0017)
@@ -1383,7 +1383,7 @@ components:
       required: [id, ownerId, sport, startedAt, distanceM, elapsedMs, movingMs, averageSpeedMps]
       properties:
         id: { type: string, format: uuid }
-        ownerId: { type: string, format: uuid }
+        ownerId: { type: string, description: "The owner's opaque id; empty on /v1/shared, a link does not name the person" }
         sport: { type: string }
         startedAt: { type: string, format: date-time }
         distanceM: { type: number }

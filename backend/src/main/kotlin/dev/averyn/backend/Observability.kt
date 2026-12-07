@@ -13,6 +13,8 @@ import io.ktor.server.plugins.NotFoundException
 import io.ktor.server.plugins.callid.CallId
 import io.ktor.server.plugins.callid.callIdMdc
 import io.ktor.server.plugins.calllogging.CallLogging
+import io.ktor.server.request.httpMethod
+import io.ktor.server.request.path
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
@@ -23,6 +25,11 @@ import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val UNHANDLED_FRAMES_LOGGED = 6
+
+/** A share token opens an activity and a handle names a person: neither belongs in a log line. */
+private val SECRET_SEGMENT = Regex("^(/v1/shared/|/v1/users/by-handle/)[^/]+")
+
+internal fun redactedPath(path: String): String = SECRET_SEGMENT.replace(path) { it.groupValues[1] + "-" }
 
 /**
  * ADR-0009: request ids in logs, Prometheus metrics, liveness and readiness probes.
@@ -37,7 +44,12 @@ fun Application.observability(isReady: () -> Boolean) {
         generate { UUID.randomUUID().toString() }
         replyToHeader("X-Request-Id")
     }
-    install(CallLogging) { callIdMdc("request_id") }
+    install(CallLogging) {
+        callIdMdc("request_id")
+        format { call ->
+            "${call.response.status()?.value} ${call.request.httpMethod.value} ${redactedPath(call.request.path())}"
+        }
+    }
     install(MicrometerMetrics) { this.registry = registry }
 
     // An exception nobody handled would reach the engine, which logs it with its message, and a message can carry

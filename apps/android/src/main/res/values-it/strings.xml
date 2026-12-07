@@ -163,7 +163,7 @@
     <string name="social_handle_format">Un handle ha da 3 a 30 caratteri: a-z, 0-9, _ e .</string>
     <string name="social_handle_reserved">Quell\'handle è riservato.</string>
     <string name="social_age">Ho almeno 16 anni</string>
-    <string name="social_age_needed">Per un handle serve la casella 16+. Senza handle l\'app funziona come prima, senza funzioni social.</string>
+    <string name="social_age_needed">Per un handle e per ogni funzione social serve la casella 16+. Senza, l\'app funziona come prima.</string>
     <string name="social_name">Nome</string>
     <string name="social_bio">Bio</string>
     <string name="social_sport">Sport</string>
@@ -228,4 +228,7 @@
     <string name="vis_share_link">Condividi il link</string>
     <string name="vis_show_link">Mostra il link</string>
     <string name="social_continue">Continua</string>
+    <string name="social_age_required">Conferma nel tuo profilo pubblico di avere almeno 16 anni, poi riprova.</string>
+    <string name="vis_no_zone">Non hai zone private: l\'inizio e la fine del percorso saranno visibili e possono mostrare dove abiti.</string>
+    <string name="social_retry">Riprova</string>
 </resources>

@@ -48,6 +48,7 @@ export function ReportForm({
       setSent(true)
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) onUnauthorized()
+      else if (e instanceof ApiError && e.status === 403) setMessage(t('Confirm in your public profile that you are 16 or older, then try again.'))
       else if (e instanceof ApiError && e.status === 429) setMessage(t('You have too many open reports. Try again later.'))
       else setMessage(t('Could not send the report. Try again.'))
     }

@@ -35,6 +35,7 @@ export function UserPage({
   const fail = useCallback(
     (e: unknown) => {
       if (e instanceof ApiError && e.status === 401) return onUnauthorized()
+      if (e instanceof ApiError && e.status === 403) return setMessage(t('Confirm in your public profile that you are 16 or older, then try again.'))
       // Hidden and missing look the same on purpose (TDD-0018 F3): one message for both.
       setMessage(e instanceof ApiError && e.status === 404 ? t('This page does not exist.') : t('Something went wrong. Try again.'))
     },
@@ -102,11 +103,10 @@ export function UserPage({
       {card.relation !== 'self' && card.relation !== 'blocked' && (
         <button onClick={act(() => blockUser(card.id))}>{t('Block')}</button>
       )}
-      {card.relation !== 'self' && card.relation !== 'blocked' && (
-        <button onClick={() => setReporting({})}>{t('Report')}</button>
-      )}
+      {card.relation !== 'self' && <button onClick={() => setReporting({})}>{t('Report')}</button>}
       {reporting && (
         <ReportForm
+          key={reporting.activityId ?? 'person'}
           userId={card.id}
           activityId={reporting.activityId}
           onDone={() => setReporting(null)}

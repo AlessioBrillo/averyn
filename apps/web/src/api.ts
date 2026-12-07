@@ -514,6 +514,15 @@ export const getPublicProfile = () => get<SocialProfile>('/v1/me/public-profile'
 export const putPublicProfile = async (profile: SocialProfile): Promise<SocialProfile> =>
   (await (await request('/v1/me/public-profile', 'PUT', JSON.stringify(profile), 'application/json')).json()) as SocialProfile
 
+/** False when the account has no zone, and also when that cannot be read: the warning is then the safe side. */
+export const hasPrivacyZone = async (): Promise<boolean> => {
+  try {
+    return (await get<{ zones: unknown[] }>('/v1/privacy-zones')).zones.length > 0
+  } catch {
+    return false
+  }
+}
+
 export const uploadAvatar = async (file: Blob): Promise<SocialProfile> =>
   (await (await request('/v1/me/avatar', 'PUT', file, 'application/octet-stream')).json()) as SocialProfile
 

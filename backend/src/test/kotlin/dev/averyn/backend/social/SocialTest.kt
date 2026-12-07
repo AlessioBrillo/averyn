@@ -78,8 +78,21 @@ class SocialTest {
                 social(db, raw)
                 activities(db, raw)
             }
+            // Every social action needs the age confirmation (ADR-0036); `erin` stays without it for that test.
+            listOf(alice, bob, carol, dave).forEach { confirmAge(idOf(it)) }
             client.block()
         }
+
+    private val erin get() = idp.token(subject = "erin")
+
+    private fun confirmAge(id: UUID) {
+        db.connection.use { conn ->
+            conn.createStatement().execute(
+                "INSERT INTO user_profiles (owner_id, units, age_confirmed_at) VALUES ('$id', 'metric', now()) " +
+                    "ON CONFLICT (owner_id) DO UPDATE SET age_confirmed_at = now()",
+            )
+        }
+    }
 
     private fun idOf(token: String): UUID = db.userIdFor(JWTPrincipal(JWT.decode(token)))
 
@@ -716,6 +729,104 @@ class SocialTest {
                 HttpStatusCode.Unauthorized,
                 send("POST", "/v1/reports", null, """{"targetUserId":"$aliceId","reason":"spam"}""").status,
             )
+        }
+
+    // ---- the age gate, the limits, the audit of S1 ----
+
+    @Test
+    fun everySocialActionNeedsTheAgeConfirmation() =
+        app {
+            val aliceId = idOf(alice)
+            val mine = insertActivity(idOf(erin), Visibilities.PRIVATE)
+            val visibility = "/v1/activities/$mine/visibility"
+            for (v in listOf("followers", "public", "link")) {
+                assertEquals(
+                    HttpStatusCode.Forbidden,
+                    send("PUT", visibility, erin, """{"visibility":"$v"}""").status,
+                    v,
+                )
+            }
+            assertEquals(HttpStatusCode.OK, send("PUT", visibility, erin, """{"visibility":"private"}""").status)
+            assertEquals(HttpStatusCode.Forbidden, send("POST", "/v1/users/$aliceId/follow", erin).status)
+            val report = """{"targetUserId":"$aliceId","reason":"spam"}"""
+            assertEquals(HttpStatusCode.Forbidden, send("POST", "/v1/reports", erin, report).status)
+            assertEquals(
+                HttpStatusCode.Forbidden,
+                setProfile(erin) { copy(ageConfirmed = false, defaultVisibility = Visibilities.PUBLIC) }.status,
+            )
+            assertEquals(HttpStatusCode.OK, setProfile(erin) { copy(defaultVisibility = Visibilities.PUBLIC) }.status)
+            assertEquals(HttpStatusCode.OK, send("POST", "/v1/users/$aliceId/follow", erin).status)
+        }
+
+    @Test
+    fun aPersonYouBlockedCanStillBeReported() =
+        app {
+            val aliceId = idOf(alice)
+            val bobId = idOf(bob)
+            send("PUT", "/v1/me/blocks/$bobId", alice)
+            val againstBob = """{"targetUserId":"$bobId","reason":"abuse"}"""
+            assertEquals(HttpStatusCode.Created, send("POST", "/v1/reports", alice, againstBob).status)
+            val againstAlice = """{"targetUserId":"$aliceId","reason":"abuse"}"""
+            assertEquals(HttpStatusCode.NotFound, send("POST", "/v1/reports", bob, againstAlice).status)
+        }
+
+    @Test
+    fun aRequestThatRacedABlockCannotBeAccepted() =
+        app {
+            val aliceId = idOf(alice)
+            val bobId = idOf(bob)
+            send("PUT", "/v1/me/blocks/$bobId", alice)
+            // What the race leaves behind: a request written after the block removed the follows.
+            db.connection.use {
+                it.createStatement().execute(
+                    "INSERT INTO follows (follower_id, followed_id, state) VALUES ('$bobId', '$aliceId', 'pending')",
+                )
+            }
+            val requests = send("GET", "/v1/me/follow-requests", alice).bodyAsText()
+            assertFalse(requests.contains(bobId.toString()), requests)
+            assertEquals(
+                HttpStatusCode.NotFound,
+                send("POST", "/v1/me/follow-requests/$bobId/accept", alice).status,
+            )
+        }
+
+    @Test
+    fun followAndReportHaveALowerLimit() =
+        app {
+            val aliceId = idOf(alice)
+            repeat(30) { send("POST", "/v1/users/$aliceId/follow", bob) }
+            val over = send("POST", "/v1/users/$aliceId/follow", bob)
+            assertEquals(HttpStatusCode.TooManyRequests, over.status)
+            assertTrue(over.headers["Retry-After"] != null)
+            assertEquals(HttpStatusCode.OK, send("GET", "/v1/users/$aliceId", bob).status, "reading is not outreach")
+        }
+
+    @Test
+    fun aSharedLinkCutsTheZonesAndDoesNotNameTheOwner() =
+        app {
+            val aliceId = idOf(alice)
+            val id = insertActivity(aliceId, Visibilities.PRIVATE)
+            val set = send("PUT", "/v1/activities/$id/visibility", alice, """{"visibility":"link"}""")
+            val token = checkNotNull(json.decodeFromString(VisibilityResult.serializer(), set.bodyAsText()).shareToken)
+            db.connection.use {
+                it.createStatement().execute(
+                    "INSERT INTO privacy_zones (owner_id, position, latitude, longitude, radius_m) " +
+                        "VALUES ('$aliceId', 0, 45.464, 9.19, 300)",
+                )
+            }
+            val body = get("/v1/shared/$token").bodyAsText()
+            assertFalse(body.contains(aliceId.toString()), body)
+            val track = get("/v1/shared/$token/track").bodyAsText()
+            assertFalse(track.contains("[9.19,45.464]"), track)
+        }
+
+    @Test
+    fun anEmptyHandleRemovesItAndDoesNotSkipThe30Days() =
+        app {
+            assertEquals(HttpStatusCode.OK, setProfile(alice, "alice").status)
+            assertEquals(HttpStatusCode.OK, setProfile(alice, "").status)
+            assertNull(scalar("SELECT handle FROM user_profiles WHERE handle = 'alice'"))
+            assertEquals(HttpStatusCode.Conflict, setProfile(alice, "alice.new").status)
         }
 
     // ---- avatar ----

@@ -76,6 +76,11 @@ internal val PER_USER = RateLimitName("per-user")
 /** Unauthenticated requests per address and minute: the shared pages (`/v1/shared/{token}`, TDD-0018 F10). */
 internal val PER_IP = RateLimitName("per-ip")
 
+/** The lower limit on the calls that reach another person (follow, report), on top of [PER_USER] (TDD-0018 §4). */
+internal val PER_USER_OUTREACH = RateLimitName("per-user-outreach")
+
+private const val OUTREACH_REQUESTS_PER_MINUTE = 30
+
 /** Requests per address and minute on the unauthenticated routes: a page and its track need two. */
 private const val PUBLIC_REQUESTS_PER_MINUTE = 60
 private val exportLog = LoggerFactory.getLogger("dev.averyn.backend.activities.Export")
@@ -95,13 +100,16 @@ internal fun Application.perUserRateLimit(requestsPerMinute: Int = DEFAULT_REQUE
             rateLimiter(limit = requestsPerMinute, refillPeriod = 1.minutes)
             requestKey { call -> checkNotNull(call.principal<JWTPrincipal>()).payload.subject }
         }
+        register(PER_USER_OUTREACH) {
+            rateLimiter(limit = OUTREACH_REQUESTS_PER_MINUTE, refillPeriod = 1.minutes)
+            requestKey { call -> checkNotNull(call.principal<JWTPrincipal>()).payload.subject }
+        }
         register(PER_IP) {
             rateLimiter(limit = PUBLIC_REQUESTS_PER_MINUTE, refillPeriod = 1.minutes)
-            // ponytail: behind the edge the first X-Forwarded-For entry is the caller (the edge sets it); a caller who
-            // forges it only weakens this limit for themselves. Trust the edge's header exclusively if it ever matters.
+            // The last X-Forwarded-For entry is the one the nearest proxy wrote; anything before it is the caller's say.
             requestKey { call ->
                 call.request.headers["X-Forwarded-For"]
-                    ?.substringBefore(',')
+                    ?.substringAfterLast(',')
                     ?.trim()
                     ?.ifEmpty { null }
                     ?: call.request.local.remoteAddress

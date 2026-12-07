@@ -28,6 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -175,23 +176,30 @@ private fun PeopleHome(
     var query by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var avatarVersion by remember { mutableStateOf(0) }
+    var loadFailed by remember { mutableStateOf(false) }
     val failed = stringResource(R.string.social_failed)
     val notFound = stringResource(R.string.social_not_found)
     val typeHandle = stringResource(R.string.social_type_handle)
     val avatarFailed = stringResource(R.string.social_avatar_failed)
 
     suspend fun load() {
-        val mine = app.signed { publicProfile(it) }?.value
-        profile = mine
-        app.signed { followRequests(it) }?.value?.let {
+        var ok = true
+
+        // What could not be read stays as it was: an empty list would read as "nobody is blocked".
+        suspend fun <T> read(call: suspend AverynClient.(String) -> ApiResult<T>): T? =
+            app.signed(call)?.value.also { if (it == null) ok = false }
+        val mine = read { publicProfile(it) }
+        if (mine != null) profile = mine
+        read { followRequests(it) }?.let {
             requests = it.items
             onPending(it.count)
         }
         mine?.id?.let { id ->
-            followers = app.signed { followers(it, id) }?.value.orEmpty()
-            following = app.signed { following(it, id) }?.value.orEmpty()
+            read { followers(it, id) }?.let { followers = it }
+            read { following(it, id) }?.let { following = it }
         }
-        blocked = app.signed { blocks(it) }?.value.orEmpty()
+        read { blocks(it) }?.let { blocked = it }
+        loadFailed = !ok
     }
 
     LaunchedEffect(Unit) { load() }
@@ -219,6 +227,10 @@ private fun PeopleHome(
         }
     }
 
+    if (loadFailed) {
+        Text(failed)
+        TextButton(onClick = { scope.launch { load() } }) { Text(stringResource(R.string.social_retry)) }
+    }
     profile?.let { mine ->
         ProfileEditor(
             app = app,
@@ -330,9 +342,10 @@ private fun ProfileEditor(
     val saved = stringResource(R.string.social_saved)
 
     val clean = handle.trim().removePrefix("@").lowercase()
-    val candidate = initial.copy(handle = clean.ifEmpty { null }, ageConfirmed = age)
+    // An empty handle removes it.
+    val candidate = initial.copy(handle = clean, ageConfirmed = age)
     val problem = candidate.problem()
-    val needsAge = clean.isNotEmpty() && !age
+    val needsAge = (clean.isNotEmpty() || visibility != Visibilities.PRIVATE) && !age
 
     Text(stringResource(R.string.social_profile_title))
     Text(stringResource(R.string.social_intro))
@@ -464,6 +477,7 @@ private fun UserPageView(
     val format = remember(app.units) { UnitFormat(app.units) }
     val missing = stringResource(R.string.social_page_missing)
     val failed = stringResource(R.string.social_failed)
+    val ageRequired = stringResource(R.string.social_age_required)
 
     suspend fun load() {
         val result =
@@ -495,7 +509,12 @@ private fun UserPageView(
     fun act(call: suspend AverynClient.(String) -> ApiResult<Unit>) {
         scope.launch {
             val result = app.signed(call)
-            message = if (result?.isSuccess == true) null else failed
+            message =
+                when {
+                    result?.isSuccess == true -> null
+                    result?.failure?.status == 403 -> ageRequired
+                    else -> failed
+                }
             load()
         }
     }
@@ -531,10 +550,15 @@ private fun UserPageView(
             TextButton(onClick = { act { unblock(it, shown.id) } }) { Text(stringResource(R.string.social_unblock)) }
         } else if (shown.relation != Relations.SELF) {
             TextButton(onClick = { act { block(it, shown.id) } }) { Text(stringResource(R.string.social_block)) }
+        }
+        if (shown.relation != Relations.SELF) {
             TextButton(onClick = { reporting = ReportTarget(null) }) { Text(stringResource(R.string.social_report)) }
         }
     }
-    reporting?.let { ReportForm(app, shown.id, it.activityId, onDone = { reporting = null }) }
+    reporting?.let {
+        // Keyed by the target: a "sent" of one report must not show on the next.
+        key(it) { ReportForm(app, shown.id, it.activityId, onDone = { reporting = null }) }
+    }
     if (shown.restricted) Text(stringResource(R.string.social_restricted))
     if (shown.relation != Relations.BLOCKED) {
         Text(stringResource(R.string.social_activities))
@@ -592,6 +616,7 @@ private fun ReportForm(
     var sent by remember { mutableStateOf(false) }
     val failed = stringResource(R.string.report_failed)
     val tooMany = stringResource(R.string.report_too_many)
+    val ageRequired = stringResource(R.string.social_age_required)
 
     Text(stringResource(if (activityId == null) R.string.report_person else R.string.report_activity))
     if (sent) {
@@ -616,7 +641,12 @@ private fun ReportForm(
                 if (result?.isSuccess == true) {
                     sent = true
                 } else {
-                    message = if (result?.failure?.status == 429) tooMany else failed
+                    message =
+                        when (result?.failure?.status) {
+                            429 -> tooMany
+                            403 -> ageRequired
+                            else -> failed
+                        }
                 }
             }
         }) { Text(stringResource(R.string.report_send)) }
@@ -638,14 +668,17 @@ internal fun VisibilityControl(
     var visibility by remember(summary.id) { mutableStateOf(summary.visibility) }
     var token by remember(summary.id) { mutableStateOf(summary.shareToken) }
     var asking by remember { mutableStateOf<String?>(null) }
+    var noZone by remember { mutableStateOf(false) }
+    val ageRequired = stringResource(R.string.social_age_required)
     var message by remember { mutableStateOf<String?>(null) }
     val failed = stringResource(R.string.vis_change_failed)
 
     fun apply(next: String) {
         scope.launch {
-            val result = app.signed { setVisibility(it, summary.id, next) }?.value
+            val response = app.signed { setVisibility(it, summary.id, next) }
+            val result = response?.value
             if (result == null) {
-                message = failed
+                message = if (response?.failure?.status == 403) ageRequired else failed
             } else {
                 visibility = result.visibility
                 token = result.shareToken
@@ -666,7 +699,20 @@ internal fun VisibilityControl(
                 selected = visibility == value,
                 onClick = {
                     if (value == visibility) return@FilterChip
-                    if (value == Visibilities.PUBLIC || value == Visibilities.LINK) asking = value else apply(value)
+                    if (value == Visibilities.PRIVATE) {
+                        apply(value)
+                        return@FilterChip
+                    }
+                    scope.launch {
+                        // Unreadable zones count as none: the warning is the safe side.
+                        noZone =
+                            app
+                                .signed { privacyZones(it) }
+                                ?.value
+                                ?.zones
+                                .isNullOrEmpty()
+                        if (value == Visibilities.FOLLOWERS && !noZone) apply(value) else asking = value
+                    }
                 },
                 label = { Text(stringResource(label)) },
             )
@@ -688,17 +734,14 @@ internal fun VisibilityControl(
             onDismissRequest = { asking = null },
             title = { Text(stringResource(R.string.vis_title)) },
             text = {
-                Text(
-                    stringResource(
-                        if (next ==
-                            Visibilities.LINK
-                        ) {
-                            R.string.vis_confirm_link
-                        } else {
-                            R.string.vis_confirm_public
-                        },
-                    ),
-                )
+                val base =
+                    when (next) {
+                        Visibilities.LINK -> stringResource(R.string.vis_confirm_link)
+                        Visibilities.PUBLIC -> stringResource(R.string.vis_confirm_public)
+                        else -> null
+                    }
+                val warning = if (noZone) stringResource(R.string.vis_no_zone) else null
+                Text(listOfNotNull(warning, base).joinToString("\n\n"))
             },
             confirmButton = {
                 TextButton(onClick = {
