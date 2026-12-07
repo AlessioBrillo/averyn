@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The contract files of the device repository (`SYNAPSE-24` master at `e1f1dc9`, contract 2.2), vendored here and
+ * The contract files of the device repository (`SYNAPSE-24` master at `0b04af6d`, contract 2.3), vendored here and
  * pinned by checksum so that a change of the contract is a decision and not an accident (ADR-0030). The constants
  * of this module are compared with the vendored JSON: a UUID, a size or a unit that drifts fails the build.
  *
@@ -24,9 +24,9 @@ class SynapseContractPinTest {
         mapOf(
             // Retired, byte-identical: kept only because the research service UUIDs live in it, not in v2.
             "gatt_v1.json" to "0c6b9e38fccbf5510ea82741ed5b40c2b2338ce08fe47a7e5655f75a6b0688a9",
-            "gatt_v2.json" to "dfda3fa59c865a17be94d557a81f022171ef5c8b7c619d22b32341a393e8c342",
-            "raw_frame_v1.json" to "1f1db14d6a3d916ef44c25e216d53bd6d4148b43a58699b37d480a3422f83553",
-            "consumer_v2_vectors.json" to "f7f63046825a854d680bef4610dabcd99bd06086cc9e9c5506fe11befc5e2c1c",
+            "gatt_v2.json" to "ede7b591109b6f24153217d62c84c4776956228146069a7ba603745ae8241b00",
+            "raw_frame_v1.json" to "eabc15036594f7c7bafe59f13dcb520275ab3bb360000c2bf08109526e1be7e6",
+            "consumer_v2_vectors.json" to "d9db318e057773b5e664d73efe1c4665a77d78597ecf232351da4b46ff498e73",
             "raw_frame_vectors_v1.json" to "fc3b66f2701912ef7760e16fad5fd1dbdc182aedbf91df34b36d7b7488edc73a",
             "band_scenarios_v1.json" to "a5a600f134c6bcf540d0cd18e92482d93d22bdb5af2d9c38036985398a25b14f",
             "session_60s.expected.json" to "a6d333ee250dbb4acec0dd27316609cbc346c0a7cb3dcc36ddfc0c8c7a6dc118",
@@ -48,8 +48,50 @@ class SynapseContractPinTest {
     }
 
     @Test
-    fun theVendoredContractIsVersion22() {
-        assertEquals("2.2", gatt.getValue("version").jsonPrimitive.content)
+    fun theVendoredContractIsVersion23() {
+        assertEquals("2.3", gatt.getValue("version").jsonPrimitive.content)
+    }
+
+    /** Since 2.3 the research UUIDs live in gatt_v2 too; the retired gatt_v1 copy must keep agreeing with them. */
+    @Test
+    fun theResearchServiceOfV2IsTheOneOfTheRetiredV1() {
+        val v2 = gatt.getValue("research_service").jsonObject
+        assertEquals(
+            SYNAPSE_RESEARCH_SERVICE_UUID,
+            v2
+                .getValue("service")
+                .jsonPrimitive.content
+                .lowercase(),
+        )
+        val chars = v2.getValue("characteristics").jsonObject
+        val byName =
+            mapOf(
+                "ecg" to SynapseRawStream.ECG,
+                "ppg" to SynapseRawStream.PPG,
+                "acc" to SynapseRawStream.ACC,
+                "gyro" to SynapseRawStream.GYRO,
+                "mag" to SynapseRawStream.MAG,
+                "power" to SynapseRawStream.POWER,
+            )
+        for ((name, stream) in byName) {
+            assertEquals(
+                chars
+                    .getValue(name)
+                    .jsonPrimitive.content
+                    .lowercase(),
+                SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS.getValue(stream),
+                "$name characteristic",
+            )
+        }
+    }
+
+    @Test
+    fun theRawFrameFlagBitsAreTheContractsOwn() {
+        val raw = Json.parseToJsonElement(bytes("raw_frame_v1.json").toString(Charsets.UTF_8)).jsonObject
+        val bits = raw.getValue("flag_bits").jsonObject.mapValues { it.value.jsonPrimitive.int }
+        assertEquals(mapOf("ts_epoch_wrapped" to 0, "power_is_model" to 1), bits)
+        assertEquals(1 shl bits.getValue("ts_epoch_wrapped"), SYNAPSE_RAW_FLAG_TS_EPOCH_WRAPPED)
+        assertEquals(1 shl bits.getValue("power_is_model"), SYNAPSE_RAW_FLAG_POWER_IS_MODEL)
     }
 
     @Test

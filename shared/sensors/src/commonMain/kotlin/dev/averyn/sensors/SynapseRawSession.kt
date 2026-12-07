@@ -19,6 +19,13 @@ class SynapseStreamSummary(
     /** Samples the band says it discarded itself (the sum of the frames' `dropped` byte). */
     var deviceDropped: Int = 0
         internal set
+
+    /**
+     * POWER frames whose current is the band's model, not a measurement (`power_is_model`). A recording with any of
+     * them must not present its power as measured: the count is data, like a loss.
+     */
+    var modelPowerFrames: Int = 0
+        internal set
     var wraps: Int = 0
         internal set
     var lostFrames: Int = 0
@@ -115,6 +122,7 @@ class SynapseRawSession {
         summary.frames++
         summary.values += header.valueCount
         summary.deviceDropped += header.dropped
+        if (header.powerIsModel) summary.modelPowerFrames++
         summary.timelineUs += extended
         summary.lostFrames = tracker.lostFrames
         summary.outOfOrder = tracker.outOfOrderFrames
