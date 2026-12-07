@@ -1003,7 +1003,7 @@ paths:
         "404": { description: The target is not visible to the caller }
         "422": { description: "Not a valid report, or the caller reported themselves" }
         "401": { description: Missing or invalid token }
-        "403": { description: The account was deleted, or the age is not confirmed }
+        "403": { description: "The account was deleted, or the age is not confirmed" }
         "429": { description: "A request limit (30 a minute for follow and report, with Retry-After) or the cap of 20 open reports (without it)" }
   /v1/me:
     delete:
