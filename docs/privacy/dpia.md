@@ -16,7 +16,8 @@
 | Data | Examples | Purpose | Class | Where it lives | Who can read it |
 |---|---|---|---|---|---|
 | Identity | the OIDC subject and issuer of the sign-in, the email at the identity provider | to know whose data is whose | Confidential | the identity provider; the Averyn `users` table holds the subject and issuer only | the operator (the provider's admin console), the user |
-| Location | the samples of a recording: latitude, longitude, altitude, time, accuracy | the product itself: tracking, distance, maps, analysis | Restricted | the phone; the object store (the raw file); PostGIS (the track line) | the user. No other user: there is no sharing feature yet |
+| Location | the samples of a recording: latitude, longitude, altitude, time, accuracy | the product itself: tracking, distance, maps, analysis | Restricted | the phone; the object store (the raw file); PostGIS (the track line) | the user; other people only as the visibility the user chose allows, with the privacy zones cut (R11) |
+| Social content | handle, display name, bio, avatar, follows, blocks, reports, the title and description of an activity | the community features the user turns on | Confidential | PostgreSQL; the object store (the avatar) | whoever the visibility and the follow allow; the operator, by runbook |
 | Heart rate | bpm of a strap, per second | heart-rate numbers and zones | Restricted (health-adjacent) | the raw file; the analysis tables | the user |
 | Beat-to-beat intervals (RR) | the intervals between beats | a future HRV metric; stored only with consent | **Health (special category)** | a separate sidecar object per activity | the user; the operator's storage layer |
 | Settings | the unit system, the maximum heart rate | to show numbers in the user's units and cut heart-rate zones | Restricted | the `user_profiles` table | the user |
@@ -27,7 +28,7 @@
 | Health-platform copy | the workout, route, heart rate and distance of an activity, written to Health (iOS) or Health Connect (Android) **only when the user taps save**, write-only | to keep the user's workouts in the platform they chose | Restricted | the platform's own store on the phone, under the user's control there ([TDD-0014](../design/TDD-0014-health-platforms.md)) | the user, and whatever apps the user lets read it in the platform |
 | Diagnostics | the report a user exports from the app for a bug or a test run | support | Restricted | the user's device, shared by the user on purpose | whoever the user sends it to |
 
-Not processed: advertising identifiers, contacts, photos, the content of other apps, any third-party analytics SDK (telemetry is off by default and carries no location, [ADR-0009](../adr/0009-observability-baseline.md)). The phone's copy of the server is bounded, excluded from the backup and ends with the session ([ADR-0025](../adr/0025-device-side-cache-of-server-activities.md)); the maximum heart rate never reaches it.
+Not processed: advertising identifiers, contacts, photos other than the avatar, the content of other apps, any third-party analytics SDK (telemetry is off by default and carries no location, [ADR-0009](../adr/0009-observability-baseline.md)). The phone's copy of the server is bounded, excluded from the backup and ends with the session ([ADR-0025](../adr/0025-device-side-cache-of-server-activities.md)); the maximum heart rate never reaches it.
 
 **Recipients and processors [controller]:** the hosting provider (virtual machine, object storage and backups, [ADR-0027](../adr/0027-managed-cloud-baseline.md)), the email provider used by the identity provider for sign-up and verification, the provider of the map tiles if it is not self-hosted. Each one needs a data processing agreement and a place in the register of processing. The identity provider itself runs inside the stack (Zitadel), so it is not a separate recipient. The tile provider sees the area a user looks at: the default of the managed service is self-hosted tiles ([ADR-0027](../adr/0027-managed-cloud-baseline.md)), which removes that recipient.
 
@@ -87,7 +88,7 @@ What the notice has to be able to say truthfully, from the system as it is:
 - Who we are and how to reach us **[controller]**.
 - What we collect: the table in section 1, in plain words. What we do not: advertising ids, contacts, third-party analytics.
 - Why: to record, show and analyse your activities; nothing else. We do not sell data and there is no profiling for advertising ([ADR-0032](../adr/0032-revenue-model.md)).
-- Who sees your data: you. Our hosting and email providers process it for us under agreements **[controller]**. There is no sharing with other users in this version.
+- Who sees your data: you. Our hosting and email providers process it for us under agreements **[controller]**. Other users see only what you choose to show: your profile, and the activities you made visible to followers, to everyone or by link, never your heart rate.
 - How long: until you delete it; deletion is immediate in our storage; backups expire within **[period]**.
 - Your rights and how to use them in the app and on the web: export, delete an activity, delete the account, edit your settings, withdraw a consent.
 - Health data: beat-to-beat intervals are stored only if you agree, per purpose, and you can withdraw at any time; withdrawing deletes them.
