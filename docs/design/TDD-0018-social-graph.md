@@ -1,6 +1,6 @@
 # TDD-0018: Social graph: profiles, follow, block, visibility (slice S1)
 
-- **Status:** draft (becomes `accepted` in the PR that ships the backend; slice order and gates in [ADR-0036](../adr/0036-social-in-the-launch.md))
+- **Status:** accepted with #205, device rows S51-S56 not run (slice order and gates in [ADR-0036](../adr/0036-social-in-the-launch.md))
 - **Version:** 0.3
 - **Author:** @AlessioBrillo
 - **Date:** 2026-11-20
@@ -40,7 +40,7 @@ Privacy first: an IDOR test for every route with a viewer who is the owner, a st
 
 ## 5. Design
 
-**Tables (`V15__social.sql`; the `devices` table moves to `V16`):**
+**Tables (`V15__social.sql`; the `devices` table moves to `V17`, after S2's `V16`):**
 
 - `user_profiles` gains `handle`, `handle_changed_at`, `display_name`, `bio` (≤ 160), `sport`, `avatar_key`, `profile_private`, `default_visibility` (same CHECK as V3), `age_confirmed_at`; unique index on `lower(handle)`.
 - `follows(follower_id, followed_id, state, created_at)`, state `pending | active`, PK `(follower_id, followed_id)`, index on `followed_id`.
@@ -90,4 +90,4 @@ No feature flag: the code ships when its tests and its matrix rows are done; the
 
 ## 9. Open questions
 
-None blocking S1. For S2: whether the feed shows an activity that became `followers` after the follow was accepted (default: yes, it is a read of current visibility).
+None blocking S1. Settled in [TDD-0019](TDD-0019-feed.md): for S2, whether the feed shows an activity that became `followers` after the follow was accepted (default: yes, it is a read of current visibility).
