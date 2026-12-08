@@ -2,6 +2,7 @@ package dev.averyn.backend.social
 
 import com.auth0.jwt.JWT
 import dev.averyn.api.ActivitySummary
+import dev.averyn.api.FeedPage
 import dev.averyn.api.FollowRequests
 import dev.averyn.api.PublicActivity
 import dev.averyn.api.PublicActivityPage
@@ -519,8 +520,10 @@ class SocialTest {
                 )
                 assertEquals("private", scalar("SELECT visibility FROM activities WHERE client_activity_id = '$first'"))
                 // A retry of the first upload changes nothing.
+                scalar("UPDATE activities SET title = 'Kept' WHERE client_activity_id = '$first' RETURNING 1")
                 assertEquals(HttpStatusCode.OK, uploadTo(first).status)
                 assertEquals("private", scalar("SELECT visibility FROM activities WHERE client_activity_id = '$first'"))
+                assertEquals("Kept", scalar("SELECT title FROM activities WHERE client_activity_id = '$first'"))
                 assertEquals(
                     HttpStatusCode.UnprocessableEntity,
                     setProfile(alice, "alice") { copy(defaultVisibility = "link") }.status,
@@ -532,6 +535,116 @@ class SocialTest {
         }
 
     private val uploadedBytes = mutableMapOf<UUID, ByteArray>()
+
+    // ---- the feed and the details (TDD-0019) ----
+
+    private suspend fun HttpClient.feed(
+        token: String,
+        query: String = "",
+    ): FeedPage {
+        val response = get("/v1/feed$query") { bearerAuth(token) }
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals("noindex, nofollow", response.headers["X-Robots-Tag"])
+        return json.decodeFromString(FeedPage.serializer(), response.bodyAsText())
+    }
+
+    private fun FeedPage.ids() = items.map { UUID.fromString(it.activity.id) }.toSet()
+
+    @Test
+    fun theFeedListsOwnAndFollowedActivitiesAsTheRuleAllowsNow() =
+        app {
+            val aliceId = idOf(alice)
+            val shown =
+                listOf(Visibilities.FOLLOWERS, Visibilities.PUBLIC).map { insertActivity(aliceId, it) }.toSet()
+            insertActivity(aliceId, Visibilities.PRIVATE)
+            insertActivity(aliceId, Visibilities.LINK)
+            val own = insertActivity(idOf(bob), Visibilities.PRIVATE)
+            insertActivity(idOf(carol), Visibilities.PUBLIC) // not followed: never in the feed
+
+            assertEquals(setOf(own), feed(bob).ids(), "a stranger sees only their own")
+            send("POST", "/v1/users/$aliceId/follow", bob)
+            assertEquals(setOf(own), feed(bob).ids(), "a pending follow shows nothing")
+            send("POST", "/v1/me/follow-requests/${idOf(bob)}/accept", alice)
+            assertEquals(shown + own, feed(bob).ids())
+
+            // The visibility is read now, not at the time of the follow.
+            val gone = shown.first()
+            scalar("UPDATE activities SET visibility = 'private' WHERE id = '$gone' RETURNING 1")
+            assertEquals(shown - gone + own, feed(bob).ids())
+
+            val body = get("/v1/feed") { bearerAuth(bob) }.bodyAsText()
+            assertFalse(body.contains("HrBpm") || body.contains("hrSource") || body.contains("187"), body)
+
+            // Newest first, and the cursor walks the whole list once.
+            val first = feed(bob, "?limit=1")
+            val second = feed(bob, "?limit=1&cursor=${first.nextCursor}")
+            assertEquals(shown - gone + own, first.ids() + second.ids())
+            assertNull(second.nextCursor)
+
+            send("PUT", "/v1/me/blocks/${idOf(bob)}", alice)
+            assertEquals(setOf(own), feed(bob).ids(), "a block removes the other person")
+            send("DELETE", "/v1/me/blocks/${idOf(bob)}", alice)
+            befriend(bob, alice)
+            send("PUT", "/v1/me/blocks/$aliceId", bob)
+            assertEquals(setOf(own), feed(bob).ids(), "in either direction")
+            send("DELETE", "/v1/me/blocks/$aliceId", bob)
+            befriend(bob, alice)
+            send("DELETE", "/v1/me", alice)
+            assertEquals(setOf(own), feed(bob).ids(), "a deleted account is gone at once")
+        }
+
+    @Test
+    fun theDrawingOfTheFeedIsTakenAfterTheZoneCut() =
+        app {
+            val aliceId = idOf(alice)
+            insertActivity(aliceId, Visibilities.PUBLIC)
+            befriend(bob, alice)
+            db.connection.use { conn ->
+                conn.createStatement().execute(
+                    "INSERT INTO privacy_zones (owner_id, position, latitude, longitude, radius_m) " +
+                        "VALUES ('$aliceId', 0, 45.464, 9.19, 300) ON CONFLICT DO NOTHING",
+                )
+            }
+            val line =
+                feed(bob)
+                    .items
+                    .single()
+                    .line
+                    .flatten()
+            assertTrue(line.isNotEmpty())
+            assertFalse(line.contains(listOf(9.19, 45.464)), "the start is cut: $line")
+        }
+
+    @Test
+    fun theDetailsAreWrittenByTheOwnerOnly() =
+        app {
+            val aliceId = idOf(alice)
+            val id = insertActivity(aliceId, Visibilities.PUBLIC)
+            val path = "/v1/activities/$id/details"
+
+            suspend fun put(
+                token: String,
+                body: String,
+            ) = send("PUT", path, token, body).status
+
+            assertEquals(HttpStatusCode.OK, put(alice, """{"title":" Morning ","description":"a\\nb"}"""))
+            val seen = get("/v1/users/$aliceId/activities/$id") { bearerAuth(bob) }.bodyAsText()
+            assertTrue(seen.contains("\"title\":\"Morning\""), seen)
+            assertEquals(HttpStatusCode.NotFound, put(bob, """{"title":"mine"}"""))
+            assertEquals(HttpStatusCode.UnprocessableEntity, put(alice, """{"title":"${"x".repeat(81)}"}"""))
+            assertEquals(HttpStatusCode.UnprocessableEntity, put(alice, """{"title":"a\u0000b"}"""))
+            assertEquals(HttpStatusCode.UnprocessableEntity, put(alice, """{"description":"${"x".repeat(1001)}"}"""))
+            assertEquals(HttpStatusCode.OK, put(alice, """{"description":"${"\u00e8".repeat(1000)}"}"""))
+            assertEquals(HttpStatusCode.OK, put(alice, """{"title":""}"""))
+            assertNull(scalar("SELECT title FROM activities WHERE id = '$id'"))
+
+            // Without the age confirmation: text on a private activity only.
+            val private = insertActivity(idOf(erin), Visibilities.PRIVATE)
+            val public = insertActivity(idOf(erin), Visibilities.PUBLIC)
+            val body = """{"title":"t"}"""
+            assertEquals(HttpStatusCode.OK, send("PUT", "/v1/activities/$private/details", erin, body).status)
+            assertEquals(HttpStatusCode.Forbidden, send("PUT", "/v1/activities/$public/details", erin, body).status)
+        }
 
     // ---- follow and block ----
 

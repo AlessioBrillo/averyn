@@ -47,6 +47,9 @@ data class ActivitySummary(
      * own reads carry it: a non-owner view is `PublicActivity`, which has no such field.
      */
     val shareToken: String? = null,
+    /** Written by the owner (TDD-0019); null when there is none. */
+    val title: String? = null,
+    val description: String? = null,
 )
 
 /** One page of the activity list: the items and the cursor of the next page (null on the last one). */

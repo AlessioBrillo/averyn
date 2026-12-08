@@ -39,7 +39,7 @@ Docs live in the repo, are reviewed like code, and are checked in the Woodpecker
 | [0016](design/TDD-0016-privacy-zones.md) | Privacy zones: the cut, the API, the phone's store | implemented, partly: server, shared code and phone store with tests; the screens and S42 wait |
 | [0017](design/TDD-0017-synapse-signal-views.md) | The band's signals on the activity page: sidecars, windows, consent that deletes | implemented, partly: server, shared code, web page and the phone adapters (never run on a band); the mobile screens and every check on a band wait |
 | [0018](design/TDD-0018-social-graph.md) | The social graph: profiles, follows, groups, segments | accepted: S1 (profiles, follow, block, visibility, report) in code, device rows S51-S56 not run |
-| [0019](design/TDD-0019-feed.md) | The feed, title and description of an activity | draft |
+| [0019](design/TDD-0019-feed.md) | The feed, title and description of an activity | accepted |
 
 Nothing is `verified` yet: the device matrix has no filled row ([ADR-0028](adr/0028-consumer-launch-target.md)). The status line inside each design doc keeps saying `implemented` until its rows are green.
 

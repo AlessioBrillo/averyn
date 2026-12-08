@@ -1,6 +1,6 @@
 # TDD-0019: Feed, activity title and description (slice S2)
 
-- **Status:** draft (becomes `accepted` in the PR that ships the backend)
+- **Status:** accepted
 - **Version:** 0.1
 - **Author:** @AlessioBrillo
 - **Date:** 2026-12-08
@@ -39,7 +39,7 @@ No new dependency and no new infrastructure. The feed is `noindex`, rate limited
 
 | Route | Purpose |
 |---|---|
-| `GET /v1/feed?limit&after` | the feed |
+| `GET /v1/feed?limit&cursor` | the feed |
 | `PUT /v1/activities/{id}/details` | the owner writes title and description; an empty value clears one |
 
 **Query.** `ActivityAccess.feed` lives with the other non-owner reads. The set of visibilities of a followed person comes from `Relation.visibleVisibilities()` for an active follow, so the rule stays in one function. The zone cut is the one of TDD-0018.
