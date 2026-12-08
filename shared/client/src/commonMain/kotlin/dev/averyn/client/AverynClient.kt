@@ -1,10 +1,12 @@
 package dev.averyn.client
 
 import dev.averyn.analysis.ActivityAnalysis
+import dev.averyn.api.ActivityDetails
 import dev.averyn.api.ActivityPage
 import dev.averyn.api.ActivitySummary
 import dev.averyn.api.ClientConfig
 import dev.averyn.api.ConsentGrant
+import dev.averyn.api.FeedPage
 import dev.averyn.api.FollowRequests
 import dev.averyn.api.PrivacyZones
 import dev.averyn.api.PublicActivity
@@ -258,6 +260,29 @@ class AverynClient(
             body = json.encodeToString(VisibilityRequest.serializer(), VisibilityRequest(visibility)),
         ) { json.decodeFromString(VisibilityResult.serializer(), it) }
 
+    /** The caller's activities and those of the people they follow, newest first (TDD-0019). */
+    suspend fun feed(
+        accessToken: String,
+        cursor: String? = null,
+        limit: Int = FEED_PAGE_SIZE,
+    ): ApiResult<FeedPage> =
+        get(path = "/v1/feed?limit=$limit" + (cursor?.let { "&cursor=$it" } ?: ""), token = accessToken) {
+            json.decodeFromString(FeedPage.serializer(), it)
+        }
+
+    /** Replaces title and description of one of the caller's activities; blank clears one. */
+    suspend fun saveActivityDetails(
+        accessToken: String,
+        activityId: String,
+        details: ActivityDetails,
+    ): ApiResult<ActivityDetails> =
+        get(
+            path = "/v1/activities/$activityId/details",
+            token = accessToken,
+            method = HttpMethod.Put,
+            body = json.encodeToString(ActivityDetails.serializer(), details),
+        ) { json.decodeFromString(ActivityDetails.serializer(), it) }
+
     suspend fun follow(
         accessToken: String,
         userId: String,
@@ -470,6 +495,9 @@ class AverynClient(
     companion object {
         /** The page size the client asks for: the same default the server uses. */
         const val DEFAULT_PAGE_SIZE = 50
+
+        /** Smaller than a list page: the server reads one track per item of the feed. */
+        const val FEED_PAGE_SIZE = 20
 
         /** How many times a temporary failure is repeated before the app is told about it. */
         const val MAX_RETRIES = 2
