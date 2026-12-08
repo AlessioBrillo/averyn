@@ -89,18 +89,19 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** The three tabs: recording, the history with the account, and the people around it (TDD-0018). */
+/** The tabs: recording, the feed (TDD-0019), the history with the account, and the people around it (TDD-0018). */
 private enum class AppTab(
     val label: Int,
 ) {
     RECORD(R.string.tab_record),
+    FEED(R.string.tab_feed),
     HISTORY(R.string.tab_history),
     PEOPLE(R.string.tab_people),
 }
 
 /**
  * The bottom bar and the tab in front. The recording screen stays composed under every tab (its dialogs and its
- * recovery effects must not start over when the user switches tab); it draws nothing on the People tab.
+ * recovery effects must not start over when the user switches tab); it draws nothing on the Feed and People tabs.
  */
 @Composable
 private fun MainScaffold(app: AverynApplication) {
@@ -151,6 +152,7 @@ private fun MainScaffold(app: AverynApplication) {
     ) { padding ->
         Box(Modifier.padding(padding)) {
             RecordScreen(app, tab)
+            if (tab == AppTab.FEED) FeedScreen(app)
             if (tab == AppTab.PEOPLE) PeopleScreen(app) { pending = it }
         }
     }
@@ -418,7 +420,7 @@ private fun RecordScreen(
         )
     }
 
-    if (tab == AppTab.PEOPLE) return
+    if (tab == AppTab.PEOPLE || tab == AppTab.FEED) return
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),

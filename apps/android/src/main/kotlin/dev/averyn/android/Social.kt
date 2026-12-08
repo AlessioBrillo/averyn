@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.averyn.api.ActivityDetails
 import dev.averyn.api.ActivitySummary
 import dev.averyn.api.FollowActions
 import dev.averyn.api.PublicActivity
@@ -68,7 +69,7 @@ private const val AVATAR_UPLOAD_PX = 1024
 private const val AVATAR_JPEG_QUALITY = 85
 
 /** A call with a fresh token; null when there is no session (the screens then say to sign in). */
-private suspend fun <T> AverynApplication.signed(call: suspend AverynClient.(String) -> ApiResult<T>): ApiResult<T>? {
+internal suspend fun <T> AverynApplication.signed(call: suspend AverynClient.(String) -> ApiResult<T>): ApiResult<T>? {
     val token = runCatching { auth.freshAccessToken() }.getOrNull() ?: return null
     return social().call(token)
 }
@@ -95,7 +96,7 @@ private fun avatarJpeg(
     }.getOrNull()
 
 @Composable
-private fun AvatarImage(
+internal fun AvatarImage(
     app: AverynApplication,
     userId: String,
     present: Boolean,
@@ -173,13 +174,10 @@ private fun PeopleHome(
     var followers by remember { mutableStateOf<List<UserRef>>(emptyList()) }
     var following by remember { mutableStateOf<List<UserRef>>(emptyList()) }
     var blocked by remember { mutableStateOf<List<UserRef>>(emptyList()) }
-    var query by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var avatarVersion by remember { mutableStateOf(0) }
     var loadFailed by remember { mutableStateOf(false) }
     val failed = stringResource(R.string.social_failed)
-    val notFound = stringResource(R.string.social_not_found)
-    val typeHandle = stringResource(R.string.social_type_handle)
     val avatarFailed = stringResource(R.string.social_avatar_failed)
 
     suspend fun load() {
@@ -248,27 +246,7 @@ private fun PeopleHome(
         )
     }
 
-    Text(stringResource(R.string.social_find))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            singleLine = true,
-            placeholder = { Text("@name") },
-        )
-        Button(onClick = {
-            scope.launch {
-                val result = app.signed { userByHandle(it, query) }
-                val card = result?.value
-                when {
-                    card != null -> open("u:${card.handle ?: query.trim().removePrefix("@").lowercase()}")
-                    result?.failure?.kind == ApiFailureKind.NOT_FOUND ->
-                        message = if (query.isBlank()) typeHandle else notFound
-                    else -> message = failed
-                }
-            }
-        }) { Text(stringResource(R.string.social_open)) }
-    }
+    HandleSearch(app, open)
     message?.let { Text(it) }
 
     Text(stringResource(R.string.social_requests))
@@ -299,6 +277,42 @@ private fun PeopleHome(
             TextButton(onClick = { act { unblock(it, user.id) } }) { Text(stringResource(R.string.social_unblock)) }
         }
     }
+}
+
+/** Opens the page of a person by exact handle. No suggestions: nothing is profiled (ADR-0036). */
+@Composable
+internal fun HandleSearch(
+    app: AverynApplication,
+    open: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf<String?>(null) }
+    val failed = stringResource(R.string.social_failed)
+    val notFound = stringResource(R.string.social_not_found)
+    val typeHandle = stringResource(R.string.social_type_handle)
+    Text(stringResource(R.string.social_find))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            singleLine = true,
+            placeholder = { Text("@name") },
+        )
+        Button(onClick = {
+            scope.launch {
+                val result = app.signed { userByHandle(it, query) }
+                val card = result?.value
+                when {
+                    card != null -> open("u:${card.handle ?: query.trim().removePrefix("@").lowercase()}")
+                    result?.failure?.kind == ApiFailureKind.NOT_FOUND ->
+                        message = if (query.isBlank()) typeHandle else notFound
+                    else -> message = failed
+                }
+            }
+        }) { Text(stringResource(R.string.social_open)) }
+    }
+    message?.let { Text(it) }
 }
 
 @Composable
@@ -463,7 +477,7 @@ private fun shareText(
 
 /** Someone else's page: the card as the server lets this viewer see it, their activities and the report form. */
 @Composable
-private fun UserPageView(
+internal fun UserPageView(
     app: AverynApplication,
     target: String,
     onBack: () -> Unit,
@@ -565,6 +579,7 @@ private fun UserPageView(
         if (items.isEmpty()) Text(stringResource(R.string.social_nothing))
         items.forEach { activity ->
             Column(Modifier.fillMaxWidth()) {
+                activity.title?.let { Text(it) }
                 Text("${format.distance(activity.distanceM)} — ${formatDuration(activity.movingMs)}")
                 activity.paceSecPerKm?.let { Text(format.pace(it)) }
                 if (shown.relation != Relations.SELF) {
@@ -603,7 +618,7 @@ private val REPORT_REASON_LABELS =
     )
 
 @Composable
-private fun ReportForm(
+internal fun ReportForm(
     app: AverynApplication,
     userId: String,
     activityId: String?,
@@ -752,4 +767,46 @@ internal fun VisibilityControl(
             dismissButton = { TextButton(onClick = { asking = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+/** Title and description of an own activity (TDD-0019 F5): plain text, saved online, they follow its visibility. */
+@Composable
+internal fun DetailsEditor(
+    app: AverynApplication,
+    summary: ActivitySummary,
+) {
+    val scope = rememberCoroutineScope()
+    var title by remember(summary.id, summary.title) { mutableStateOf(summary.title.orEmpty()) }
+    var description by
+        remember(summary.id, summary.description) { mutableStateOf(summary.description.orEmpty()) }
+    var message by remember(summary.id) { mutableStateOf<String?>(null) }
+    val saved = stringResource(R.string.social_saved)
+    val failed = stringResource(R.string.details_failed)
+    val ageRequired = stringResource(R.string.social_age_required)
+
+    OutlinedTextField(
+        value = title,
+        onValueChange = { title = it.take(ActivityDetails.MAX_TITLE) },
+        label = { Text(stringResource(R.string.details_title)) },
+        singleLine = true,
+    )
+    OutlinedTextField(
+        value = description,
+        onValueChange = { description = it.take(ActivityDetails.MAX_DESCRIPTION) },
+        label = { Text(stringResource(R.string.details_description)) },
+    )
+    Button(onClick = {
+        scope.launch {
+            val result = app.signed { saveActivityDetails(it, summary.id, ActivityDetails(title, description)) }
+            val stored = result?.value
+            if (stored == null) {
+                message = if (result?.failure?.status == 403) ageRequired else failed
+            } else {
+                title = stored.title.orEmpty()
+                description = stored.description.orEmpty()
+                message = saved
+            }
+        }
+    }) { Text(stringResource(R.string.social_save)) }
+    message?.let { Text(it) }
 }

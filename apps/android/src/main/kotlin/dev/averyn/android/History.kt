@@ -378,7 +378,10 @@ private fun ActivityDetailView(
             Text(stringResource(R.string.quality_value, it.qualityGrade, it.metricsAlgorithmVersion))
         }
         // Who can see it (TDD-0018): only for an activity the server holds.
-        summary?.let { VisibilityControl(app, it) }
+        summary?.let {
+            DetailsEditor(app, it)
+            VisibilityControl(app, it)
+        }
         // The track on a map (TDD-0012): from the copy of the server, so it is there offline too.
         detail.track?.let { track ->
             if (mapStyleUrl != null) {
