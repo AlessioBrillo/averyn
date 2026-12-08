@@ -24,7 +24,7 @@ object Visibilities {
  */
 @Serializable
 data class SocialProfile(
-    /** Lower case; null while the account has none (then it has no public page). */
+    /** Lower case; null while the account has none. In a write, null keeps the current one and empty removes it. */
     val handle: String? = null,
     val displayName: String? = null,
     val bio: String? = null,
@@ -33,7 +33,7 @@ data class SocialProfile(
     val profilePrivate: Boolean = false,
     /** The visibility new activities start with; only the owner changes it, never for an existing activity. */
     val defaultVisibility: String = Visibilities.PRIVATE,
-    /** Sent by the client: the user said they are 16 or older. Needed to set a handle. */
+    /** Sent by the client: the user said they are 16 or older. Needed by every social action. */
     val ageConfirmed: Boolean = false,
     /** Output only. */
     val hasAvatar: Boolean = false,
@@ -43,9 +43,9 @@ data class SocialProfile(
     /** Why this profile cannot be stored, or null when it can. */
     fun problem(): String? =
         when {
-            handle != null && !HANDLE.matches(handle) -> "handle must be 3-30 characters of a-z, 0-9, _ and ."
-            handle != null && handle in RESERVED_HANDLES -> "handle is reserved"
-            handle != null && !ageConfirmed -> "a handle needs the confirmation of an age of 16 or older"
+            !handle.isNullOrEmpty() && !HANDLE.matches(handle) -> "handle must be 3-30 characters of a-z, 0-9, _ and ."
+            !handle.isNullOrEmpty() && handle in RESERVED_HANDLES -> "handle is reserved"
+            !handle.isNullOrEmpty() && !ageConfirmed -> "a handle needs the confirmation of an age of 16 or older"
             displayName != null && displayName.trim().length !in 1..MAX_NAME ->
                 "displayName must be 1-$MAX_NAME characters"
             (bio?.length ?: 0) > MAX_BIO -> "bio is longer than $MAX_BIO characters"

@@ -149,4 +149,18 @@ class SocialClientTest {
                 seen,
             )
         }
+
+    @Test
+    fun aCapReachedIsNotRepeated() =
+        runTest {
+            var calls = 0
+            val api =
+                client {
+                    calls++
+                    respond("{}", HttpStatusCode.TooManyRequests)
+                }
+            val result = api.report("t", ReportRequest(targetUserId = "u", reason = "spam"))
+            assertEquals(429, result.failure?.status)
+            assertEquals(1, calls)
+        }
 }

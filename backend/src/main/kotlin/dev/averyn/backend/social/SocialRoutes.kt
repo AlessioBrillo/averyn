@@ -13,6 +13,7 @@ import dev.averyn.backend.activities.DEFAULT_USER_QUOTA_BYTES
 import dev.averyn.backend.activities.MAX_PAGE_SIZE
 import dev.averyn.backend.activities.PER_IP
 import dev.averyn.backend.activities.PER_USER
+import dev.averyn.backend.activities.PER_USER_OUTREACH
 import dev.averyn.backend.activities.errorBody
 import dev.averyn.backend.activities.owner
 import dev.averyn.backend.activities.perUserRateLimit
@@ -101,7 +102,8 @@ fun Application.social(
                 ) {
                     call.respond(HttpStatusCode.NotFound, errorBody("not found"))
                 } else {
-                    call.respond(activity)
+                    // Whoever holds the link sees the activity, not who the person is.
+                    call.respond(activity.copy(ownerId = ""))
                 }
             }
             get("/v1/shared/{token}/track") {
@@ -131,6 +133,12 @@ fun Application.social(
                         )
                     val problem = p.problem()
                     if (problem != null) return@put call.respond(HttpStatusCode.UnprocessableEntity, errorBody(problem))
+                    if (p.defaultVisibility != Visibilities.PRIVATE &&
+                        !p.ageConfirmed &&
+                        !io { store.ageConfirmed(me) }
+                    ) {
+                        return@put call.respondAgeNotConfirmed()
+                    }
                     when (val result = io { store.putProfile(me, p) }) {
                         is ProfileResult.Saved -> call.respond(result.profile)
                         ProfileResult.HandleTaken ->
@@ -188,6 +196,9 @@ fun Application.social(
                             errorBody("visibility must be one of ${Visibilities.ALL.joinToString()}"),
                         )
                     }
+                    if (request.visibility != Visibilities.PRIVATE && !io { store.ageConfirmed(me) }) {
+                        return@put call.respondAgeNotConfirmed()
+                    }
                     val (found, token) = io { store.setVisibility(me, id, request.visibility, newToken()) }
                     if (!found) return@put call.respondNotFound()
                     call.respond(VisibilityResult(request.visibility, token))
@@ -212,7 +223,7 @@ fun Application.social(
                     val id = call.idParam() ?: return@get
                     val relation = io { access.relation(me, id) }?.takeUnless { !it.self && it.blocked }
                     val key = relation?.let { io { store.avatarKey(id) } } ?: return@get call.respondNotFound()
-                    call.response.header(HttpHeaders.CacheControl, "private, max-age=300")
+                    call.response.header(HttpHeaders.CacheControl, "private, no-cache")
                     call.respondBytes(io { raw.get(key) }, ContentType.Image.JPEG)
                 }
 
@@ -255,24 +266,31 @@ fun Application.social(
                 }
 
                 // ---- follow ----
-                post("/v1/users/{id}/follow") {
-                    val me = call.owner(db) ?: return@post
-                    val id = call.idParam() ?: return@post
-                    if (id ==
-                        me
-                    ) {
-                        return@post call.respond(HttpStatusCode.BadRequest, errorBody("you cannot follow yourself"))
+                rateLimit(PER_USER_OUTREACH) {
+                    post("/v1/users/{id}/follow") {
+                        val me = call.owner(db) ?: return@post
+                        val id = call.idParam() ?: return@post
+                        if (id ==
+                            me
+                        ) {
+                            return@post call.respond(HttpStatusCode.BadRequest, errorBody("you cannot follow yourself"))
+                        }
+                        if (!io { store.ageConfirmed(me) }) return@post call.respondAgeNotConfirmed()
+                        val relation =
+                            io { access.relation(me, id) }?.takeUnless { it.blocked }
+                                ?: return@post call.respondNotFound()
+                        if (relation.followState == null && io { store.tooManyPending(me) }) {
+                            return@post call.respond(
+                                HttpStatusCode.TooManyRequests,
+                                errorBody("too many requests waiting"),
+                            )
+                        }
+                        io { store.follow(me, id) }
+                        call.respond(
+                            io { access.relation(me, id) }?.let { RelationResult(relationName(it)) }
+                                ?: return@post call.respondNotFound(),
+                        )
                     }
-                    val relation =
-                        io { access.relation(me, id) }?.takeUnless { it.blocked } ?: return@post call.respondNotFound()
-                    if (relation.followState == null && io { store.tooManyPending(me) }) {
-                        return@post call.respond(HttpStatusCode.TooManyRequests, errorBody("too many requests waiting"))
-                    }
-                    io { store.follow(me, id) }
-                    call.respond(
-                        io { access.relation(me, id) }?.let { RelationResult(relationName(it)) }
-                            ?: return@post call.respondNotFound(),
-                    )
                 }
 
                 delete("/v1/users/{id}/follow") {
@@ -354,35 +372,42 @@ fun Application.social(
                 }
 
                 // ---- report ----
-                post("/v1/reports") {
-                    val me = call.owner(db) ?: return@post
-                    val request = call.jsonBody(ReportRequest.serializer()) ?: return@post
-                    request.problem()?.let {
-                        return@post call.respond(HttpStatusCode.UnprocessableEntity, errorBody(it))
-                    }
-                    val target = request.targetUserId.toUuidOrNull()
-                    val activity =
-                        request.targetActivityId?.let {
-                            it.toUuidOrNull()
-                                ?: return@post call.respondNotFound()
+                rateLimit(PER_USER_OUTREACH) {
+                    post("/v1/reports") {
+                        val me = call.owner(db) ?: return@post
+                        if (!io { store.ageConfirmed(me) }) return@post call.respondAgeNotConfirmed()
+                        val request = call.jsonBody(ReportRequest.serializer()) ?: return@post
+                        request.problem()?.let {
+                            return@post call.respond(HttpStatusCode.UnprocessableEntity, errorBody(it))
                         }
-                    if (target == null || target == me) {
-                        return@post call.respond(HttpStatusCode.UnprocessableEntity, errorBody("not a user to report"))
-                    }
-                    // A reporter can only report what they can see: the same door as everyone else.
-                    val visible =
-                        io {
-                            val relation = access.relation(me, target)
-                            relation != null &&
-                                !relation.blocked &&
-                                (activity == null || access.activity(me, target, activity) != null)
+                        val target = request.targetUserId.toUuidOrNull()
+                        val activity =
+                            request.targetActivityId?.let {
+                                it.toUuidOrNull()
+                                    ?: return@post call.respondNotFound()
+                            }
+                        if (target == null || target == me) {
+                            return@post call.respond(
+                                HttpStatusCode.UnprocessableEntity,
+                                errorBody("not a user to report"),
+                            )
                         }
-                    if (!visible) return@post call.respondNotFound()
-                    if (io { store.tooManyReports(me) }) {
-                        return@post call.respond(HttpStatusCode.TooManyRequests, errorBody("too many open reports"))
+                        // A reporter can only report what they can see. The one exception: a person the reporter blocked,
+                        // because blocking first is what someone being harassed does.
+                        val visible =
+                            io {
+                                val relation = access.relation(me, target)
+                                relation != null &&
+                                    (relation.blockedByViewer || !relation.blockedViewer) &&
+                                    (activity == null || access.activity(me, target, activity) != null)
+                            }
+                        if (!visible) return@post call.respondNotFound()
+                        if (io { store.tooManyReports(me) }) {
+                            return@post call.respond(HttpStatusCode.TooManyRequests, errorBody("too many open reports"))
+                        }
+                        io { store.report(me, request, target, activity) }
+                        call.respond(HttpStatusCode.Created)
                     }
-                    io { store.report(me, request, target, activity) }
-                    call.respond(HttpStatusCode.Created)
                 }
             }
         }
@@ -392,6 +417,9 @@ fun Application.social(
 private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 
 private suspend fun ApplicationCall.respondNotFound() = respond(HttpStatusCode.NotFound, errorBody("not found"))
+
+private suspend fun ApplicationCall.respondAgeNotConfirmed() =
+    respond(HttpStatusCode.Forbidden, errorBody("age not confirmed"))
 
 private suspend fun ApplicationCall.respondCard(
     me: UUID,

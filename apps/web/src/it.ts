@@ -255,7 +255,6 @@ export const it: Record<string, string> = {
   "A handle is 3 to 30 characters: a-z, 0-9, _ and .": "Un handle ha da 3 a 30 caratteri: a-z, 0-9, _ e .",
   "That handle is reserved.": "Quell'handle è riservato.",
   "I am 16 or older": "Ho almeno 16 anni",
-  "A handle needs the 16+ box. Without a handle the app works as before, with no social features.": "Per un handle serve la casella 16+. Senza handle l'app funziona come prima, senza funzioni social.",
   "Name": "Nome",
   "Bio": "Bio",
   "Private profile: people who do not follow you see only your name": "Profilo privato: chi non ti segue vede solo il tuo nome",
@@ -315,4 +314,8 @@ export const it: Record<string, string> = {
   "Anyone with the link": "Chiunque abbia il link",
   "Link:": "Link:",
   "Copy": "Copia",
+  "Confirm in your public profile that you are 16 or older, then try again.": "Conferma nel tuo profilo pubblico di avere almeno 16 anni, poi riprova.",
+  "You have no private zone: the start and the end of this route will be visible, which can show where you live.": "Non hai zone private: l'inizio e la fine del percorso saranno visibili e possono mostrare dove abiti.",
+  "A handle and every social feature need the 16+ box. Without it the app works as before.": "Per un handle e per ogni funzione social serve la casella 16+. Senza, l'app funziona come prima.",
+  "Continue?": "Continuare?",
 }

@@ -27,16 +27,16 @@ Non-goals: feed, likes, comments, push, groups, segments, search (a person is fo
 | F5 | Health-class data is never in a non-owner view without a separate consent per scope ([ADR-0013](../adr/0013-health-data-special-category.md)). Not part of S1. |
 | F6 | Deleting an account or an activity removes it from every other person's view at once. Follows and blocks of the account go with it. |
 | F7 | A block removes the follow in both directions, hides both people from each other, and refuses a new follow either way. |
-| F8 | A handle is 3-30 chars of `a-z 0-9 _ .`, unique ignoring case, not reserved (`admin`, `averyn`, `support`, `me`, `help`, `root`, `system`, `moderator`...), changed at most once every 30 days. Setting one needs `ageConfirmed = true` (16 or older). |
+| F8 | A handle is 3-30 chars of `a-z 0-9 _ .`, unique ignoring case, not reserved (`admin`, `averyn`, `support`, `me`, `help`, `root`, `system`, `moderator`...), changed at most once every 30 days. Setting one needs `ageConfirmed = true` (16 or older), and so does every visibility other than `private`, a non-private default, a follow and a report (`403`). An empty handle removes it, which counts as a change. |
 | F9 | An avatar is decoded and re-encoded as a 256 px JPEG by the server; the original is discarded, so no metadata survives. Max 5 MB in; the result is small and replaces the previous one, so it is not counted in the quota. |
 | F10 | `link` visibility creates an unguessable token (128-bit random); changing to another visibility clears it. The owner reads the token back as `shareToken` in their own `ActivitySummary` (so the URL survives leaving the page); no non-owner body carries it (test in `SocialTest`). The shared page is served without a login, rate limited per IP. |
 | F11 | Every non-owner response, and every page for `link` and `public`, carries `X-Robots-Tag: noindex` and the web pages a robots meta. |
-| F12 | A report names a user or an activity, one reason from a closed list and an optional note (≤ 500). One open report per (reporter, target). |
+| F12 | A report names a user or an activity, one reason from a closed list and an optional note (≤ 500). One open report per (reporter, target). A person the reporter blocked can still be reported. |
 | F13 | After the account is deleted, the report stays 6 months without the reporter, then the runbook removes it. |
 
 ## 4. Non-functional requirements
 
-Privacy first: an IDOR test for every route with a viewer who is the owner, a stranger, a pending follower, a follower, a blocked user and no one (unauthenticated). A test enumerates the routes under `/v1/users` and `/v1/shared` and fails if one is not registered through `ActivityAccess`. Reads bounded by a cursor and an index on `(owner_id, started_at)`. Writes rate limited per user (`PER_USER`), follows and reports with a lower limit. No new infrastructure and no new dependency (`javax.imageio` for the avatar).
+Privacy first: an IDOR test for every route with a viewer who is the owner, a stranger, a pending follower, a follower, a blocked user and no one (unauthenticated). A test enumerates the routes under `/v1/users` and `/v1/shared` and fails if one is not registered through `ActivityAccess`. Reads bounded by a cursor and an index on `(owner_id, started_at)`. Writes rate limited per user (`PER_USER`), follows and reports with a lower limit (30 a minute). No new infrastructure and no new dependency (`javax.imageio` for the avatar).
 
 ## 5. Design
 

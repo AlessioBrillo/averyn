@@ -20,6 +20,10 @@ const val MAX_PENDING_SENT = 200
 /** Open reports one account may have: a cap against a report spray. */
 const val MAX_OPEN_REPORTS = 20
 
+private const val NOT_BLOCKED =
+    "NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = f.follower_id AND b.blocked_id = f.followed_id) " +
+        "OR (b.blocker_id = f.followed_id AND b.blocked_id = f.follower_id))"
+
 /** People in one list (followers, following, requests, blocks). ponytail: no cursor yet, add one past ~200 people. */
 const val MAX_LIST = 200
 
@@ -74,10 +78,14 @@ class SocialStore(
                 }
         }
 
+    /** True once the user declared an age of 16 or older (ADR-0036): every social action needs it. */
+    fun ageConfirmed(owner: UUID): Boolean =
+        count("SELECT count(*) FROM user_profiles WHERE owner_id = ? AND age_confirmed_at IS NOT NULL", owner) > 0
+
     /**
-     * Saves the public side of the profile. A null `handle` keeps the current one (a handle is never removed by a save);
-     * the first handle is free and so is the first change, after that one change per 30 days. The caller has checked
-     * [SocialProfile.problem] and normalised the text.
+     * Saves the public side of the profile. A null `handle` keeps the current one, an empty one removes it. The first
+     * handle is free and so is the first change, after that one change per 30 days (removing counts, or the limit could
+     * be skipped). The caller has checked [SocialProfile.problem] and normalised the text.
      */
     fun putProfile(
         owner: UUID,
@@ -107,7 +115,9 @@ class SocialStore(
                             changedAt = rs.getTimestamp(2)?.toInstant()
                         }
                     }
-                val changing = p.handle != null && current != null && p.handle != current
+                val removing = p.handle == "" && current != null
+                val changing =
+                    !p.handle.isNullOrEmpty() && p.handle != current && (current != null || changedAt != null)
                 val last = changedAt
                 if (changing && last != null) {
                     val until = last.plus(Duration.ofDays(SocialProfile.HANDLE_CHANGE_DAYS))
@@ -119,8 +129,9 @@ class SocialStore(
                 conn
                     .prepareStatement(
                         """
-                        UPDATE user_profiles SET handle = coalesce(?, handle),
-                            handle_changed_at = CASE WHEN ? THEN now() ELSE handle_changed_at END,
+                        UPDATE user_profiles SET handle = nullif(coalesce(?, handle), ''),
+                            handle_changed_at = CASE WHEN ? THEN now() WHEN ? THEN coalesce(handle_changed_at, now())
+                                ELSE handle_changed_at END,
                             display_name = ?, bio = ?, sport = ?, profile_private = ?, default_visibility = ?,
                             age_confirmed_at = CASE WHEN ? THEN coalesce(age_confirmed_at, now()) ELSE age_confirmed_at END,
                             updated_at = now()
@@ -129,13 +140,14 @@ class SocialStore(
                     ).use { stmt ->
                         stmt.setString(1, p.handle)
                         stmt.setBoolean(2, changing)
-                        stmt.setString(3, p.displayName)
-                        stmt.setString(4, p.bio)
-                        stmt.setString(5, p.sport)
-                        stmt.setBoolean(6, p.profilePrivate)
-                        stmt.setString(7, p.defaultVisibility)
-                        stmt.setBoolean(8, p.ageConfirmed)
-                        stmt.setObject(9, owner)
+                        stmt.setBoolean(3, removing)
+                        stmt.setString(4, p.displayName)
+                        stmt.setString(5, p.bio)
+                        stmt.setString(6, p.sport)
+                        stmt.setBoolean(7, p.profilePrivate)
+                        stmt.setString(8, p.defaultVisibility)
+                        stmt.setBoolean(9, p.ageConfirmed)
+                        stmt.setObject(10, owner)
                         stmt.executeUpdate()
                     }
                 conn.commit()
@@ -163,23 +175,39 @@ class SocialStore(
     fun setAvatarKey(
         owner: UUID,
         key: String?,
-    ): String? {
-        val previous = avatarKey(owner)
+    ): String? =
         db.connection.use { conn ->
-            conn
-                .prepareStatement(
-                    """
-                    INSERT INTO user_profiles (owner_id, units, avatar_key) VALUES (?, 'metric', ?)
-                    ON CONFLICT (owner_id) DO UPDATE SET avatar_key = EXCLUDED.avatar_key, updated_at = now()
-                    """.trimIndent(),
-                ).use { stmt ->
-                    stmt.setObject(1, owner)
-                    stmt.setString(2, key)
-                    stmt.executeUpdate()
-                }
+            conn.autoCommit = false
+            try {
+                run(
+                    conn,
+                    "INSERT INTO user_profiles (owner_id, units) VALUES (?, 'metric') ON CONFLICT (owner_id) DO NOTHING",
+                    owner,
+                )
+                // The row lock makes two uploads at once take turns, so each deletes the object it really replaced.
+                val previous =
+                    conn
+                        .prepareStatement("SELECT avatar_key FROM user_profiles WHERE owner_id = ? FOR UPDATE")
+                        .use { stmt ->
+                            stmt.setObject(1, owner)
+                            stmt.executeQuery().use { rs -> if (rs.next()) rs.getString(1) else null }
+                        }
+                conn
+                    .prepareStatement("UPDATE user_profiles SET avatar_key = ?, updated_at = now() WHERE owner_id = ?")
+                    .use { stmt ->
+                        stmt.setString(1, key)
+                        stmt.setObject(2, owner)
+                        stmt.executeUpdate()
+                    }
+                conn.commit()
+                previous
+            } catch (e: Exception) {
+                conn.rollback()
+                throw e
+            } finally {
+                conn.autoCommit = true
+            }
         }
-        return previous
-    }
 
     fun idByHandle(handle: String): UUID? =
         db.connection.use { conn ->
@@ -240,7 +268,8 @@ class SocialStore(
         follower: UUID,
     ): Boolean =
         update(
-            "UPDATE follows SET state = 'active' WHERE follower_id = ? AND followed_id = ? AND state = 'pending'",
+            "UPDATE follows f SET state = 'active' " +
+                "WHERE f.follower_id = ? AND f.followed_id = ? AND f.state = 'pending' AND $NOT_BLOCKED",
             follower,
             followed,
         ) > 0
@@ -268,7 +297,7 @@ class SocialStore(
             count =
                 count(
                     "SELECT count(*) FROM follows f JOIN users u ON u.id = f.follower_id AND u.deleted_at IS NULL " +
-                        "WHERE f.followed_id = ? AND f.state = 'pending'",
+                        "WHERE f.followed_id = ? AND f.state = 'pending' AND $NOT_BLOCKED",
                     owner,
                 ).toInt(),
             items =
@@ -276,7 +305,8 @@ class SocialStore(
                     "SELECT u.id, p.handle, p.display_name, p.avatar_key IS NOT NULL FROM follows f " +
                         "JOIN users u ON u.id = f.follower_id AND u.deleted_at IS NULL " +
                         "LEFT JOIN user_profiles p ON p.owner_id = u.id " +
-                        "WHERE f.followed_id = ? AND f.state = 'pending' ORDER BY f.created_at LIMIT $MAX_LIST",
+                        "WHERE f.followed_id = ? AND f.state = 'pending' AND $NOT_BLOCKED " +
+                        "ORDER BY f.created_at LIMIT $MAX_LIST",
                     owner,
                 ),
         )
