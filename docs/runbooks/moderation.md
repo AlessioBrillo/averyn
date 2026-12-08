@@ -14,6 +14,7 @@ Answer a report within the time the terms promise. A report of a minor, of a thr
 ## Act
 
 - **Hide a profile's free text:** `UPDATE user_profiles SET bio = NULL, avatar_key = NULL WHERE owner_id = '<id>';` (delete the avatar object with the storage tool; the key is in the row).
+- **Remove an abusive title or description:** `UPDATE activities SET title = NULL, description = NULL WHERE id = '<id>';`
 - **Make an activity private:** `UPDATE activities SET visibility = 'private', share_token = NULL WHERE id = '<id>';`
 - **Block a user from the platform:** delete the account the way the user would (`DELETE /v1/me` path, see [incident](incident.md)), never by deleting rows by hand: raw files and tombstones must go with it.
 - **Close the report:** `UPDATE reports SET resolved_at = now() WHERE id = '<id>';`

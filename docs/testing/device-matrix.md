@@ -18,7 +18,7 @@ OS version · device model/vendor · battery state · signal quality · app stat
 
 ## Launch exit criteria
 
-The public launch ([roadmap](../product/roadmap.md#mvp-l-launch)) needs, on ≥ 2 Android and ≥ 2 iOS devices: S1–S28 green, **and** the rows of every launch feature green: S32–S41 (profile, zones, map, imports, deletion, health platforms, language) and S42–S48 (privacy zones, share card, voice cues, progress, onboarding, accessibility), and S51–S56 (social S1; S57 if the feed ships). S29–S31 and S49–S50 (Synapse) are needed only for the Synapse beta.
+The public launch ([roadmap](../product/roadmap.md#mvp-l-launch)) needs, on ≥ 2 Android and ≥ 2 iOS devices: S1–S28 green, **and** the rows of every launch feature green: S32–S41 (profile, zones, map, imports, deletion, health platforms, language) and S42–S48 (privacy zones, share card, voice cues, progress, onboarding, accessibility), and S51–S57 (social S1 and the feed; run them with the [social session](social-session.md)). S29–S31 and S49–S50 (Synapse) are needed only for the Synapse beta.
 
 ## Scenarios (each run records pass/fail + notes)
 
