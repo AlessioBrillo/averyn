@@ -65,6 +65,13 @@ describe('windowBand', () => {
     expect(b.x).toEqual([...b.x].sort((a, c) => a - c))
   })
 
+  it('keeps a value the band marked not available as a hole, never as a number', () => {
+    const w = signalWindow()
+    w.segments = [{ t0Ms: 0, bucketMs: 1000, bucketSamples: 1, min: [[null, 87]], max: [[null, 87]] }]
+    expect(windowBand(w, 0).min).toEqual([null, 87, null])
+    expect(windowBand(w, 0).max).toEqual([null, 87, null])
+  })
+
   it('is empty for a channel that does not exist', () => {
     expect(windowBand(signalWindow(), 3).x).toEqual([])
   })

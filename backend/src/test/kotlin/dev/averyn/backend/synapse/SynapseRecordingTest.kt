@@ -1,6 +1,7 @@
 package dev.averyn.backend.synapse
 
 import dev.averyn.sensors.SynapseRawStream
+import dev.averyn.sensors.encodeSynapseSidecarRecord
 import dev.averyn.sensors.readSynapseSidecar
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -77,12 +78,15 @@ class SynapseRecordingTest {
         for (segment in window.segments) {
             assertTrue(segment.bucketSamples >= 10, "coarser than the signal: ${segment.bucketSamples}")
             assertTrue(segment.min[0].size <= 100, "within the budget: ${segment.min[0].size}")
-            assertTrue((segment.max[0].max()) >= 900.0, "the R wave survives: ${segment.max[0].max()}")
+            assertTrue(
+                (segment.max[0].filterNotNull().max()) >= 900.0,
+                "the R wave survives: ${segment.max[0].filterNotNull().max()}",
+            )
         }
         for (segment in window.segments) {
             for (i in segment.min[0].indices) {
                 assertTrue(
-                    segment.min[0][i] <= segment.max[0][i],
+                    checkNotNull(segment.min[0][i]) <= checkNotNull(segment.max[0][i]),
                     "min <= max in every bucket",
                 )
             }
@@ -98,7 +102,7 @@ class SynapseRecordingTest {
             acc.segments
                 .first()
                 .max[2]
-                .all { it in 990.0..1010.0 },
+                .all { checkNotNull(it) in 990.0..1010.0 },
         )
         val gyro = assertNotNull(recording.window(SynapseRawStream.GYRO, 0, 61_000, 4_000))
         assertEquals(listOf("dps", "dps", "dps"), gyro.channels.map { it.unit })
@@ -107,7 +111,7 @@ class SynapseRecordingTest {
             gyro.segments
                 .first()
                 .max[0]
-                .all { kotlin.math.abs(it) < 0.2 },
+                .all { kotlin.math.abs(checkNotNull(it)) < 0.2 },
         )
     }
 
@@ -116,6 +120,20 @@ class SynapseRecordingTest {
         val after = assertNotNull(recording.window(SynapseRawStream.ECG, 120_000, 130_000, 100))
         assertTrue(after.segments.isEmpty())
         assertNull(recording.window(SynapseRawStream.POWER, 0, 61_000, 100), "the session has no power stream")
+    }
+
+    @Test
+    fun aBatteryNotAvailableIsNullAndModelledPowerIsCounted() {
+        // The vector `power_model_battery_not_available` of raw_frame_vectors_v1.json (shared/sensors replays it).
+        val frame = "01070400808d5b0002040300881300003c0000002c010000ffffffff"
+        val bytes = ByteArray(frame.length / 2) { frame.substring(2 * it, 2 * it + 2).toInt(16).toByte() }
+        val usb = SynapseRecording.read(encodeSynapseSidecarRecord(2_000_000_000, bytes))
+        val power = usb.summary().streams.single()
+        assertEquals(1, power.modelPowerFrames)
+        val segment = assertNotNull(usb.window(SynapseRawStream.POWER, 0, 3_000, 100)).segments.single()
+        assertEquals(listOf<Double?>(null), segment.min[3], "battery -1 is not -1 %")
+        assertEquals(listOf<Double?>(null), segment.max[3])
+        assertEquals(listOf<Double?>(5_000.0), segment.max[0], "the voltage next to it is a value")
     }
 
     @Test

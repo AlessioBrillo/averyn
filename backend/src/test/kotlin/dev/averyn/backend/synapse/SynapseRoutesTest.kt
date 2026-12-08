@@ -217,7 +217,10 @@ class SynapseRoutesTest {
             assertEquals(listOf("uV"), w.channels.map { it.unit })
             assertEquals(3, w.segments.size, "a restart and a hole make three runs, never one line across them")
             assertTrue(w.segments.all { it.min[0].size <= 200 })
-            assertTrue(w.segments.maxOf { it.max[0].max() } >= 900.0, "the R wave survives the decimation")
+            assertTrue(
+                w.segments.maxOf { it.max[0].filterNotNull().max() } >= 900.0,
+                "the R wave survives the decimation",
+            )
             assertEquals(
                 HttpStatusCode.NotFound,
                 get("/v1/activities/$id/synapse/raw/power") { bearerAuth(alice) }.status,
