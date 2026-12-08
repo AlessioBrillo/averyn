@@ -3,6 +3,8 @@ package dev.averyn.client
 import dev.averyn.api.Track
 import dev.averyn.api.TrackGeometry
 import kotlinx.serialization.json.Json
+import kotlin.math.PI
+import kotlin.math.cos
 
 /**
  * The track of an activity as the phone map needs it (TDD-0012): the GeoJSON both map SDKs read, and the box the
@@ -61,4 +63,31 @@ fun trackMapOf(track: Track?): TrackMap? {
         maxLatitude = maxLat,
         maxLongitude = maxLon,
     )
+}
+
+/**
+ * The route drawing of a feed item (TDD-0019 F4) projected into a [width] x [height] box with y downwards, one list
+ * per line so a hidden stretch stays a gap. Empty when there is nothing to draw. No map tiles: a shape only.
+ */
+fun routeDrawing(
+    lines: List<List<List<Double>>>,
+    width: Float,
+    height: Float,
+): List<List<Pair<Float, Float>>> {
+    val valid = lines.map { line -> line.filter { it.size >= 2 } }.filter { it.size >= 2 }
+    val points = valid.flatten()
+    if (points.isEmpty()) return emptyList()
+    // A degree of longitude shrinks with the latitude.
+    val k = cos(points[0][1] * PI / 180)
+    val minX = points.minOf { it[0] * k }
+    val maxY = points.maxOf { it[1] }
+    val w = points.maxOf { it[0] * k } - minX
+    val h = maxY - points.minOf { it[1] }
+    val scale = minOf(if (w > 0) width / w else Double.MAX_VALUE, if (h > 0) height / h else Double.MAX_VALUE)
+    if (scale == Double.MAX_VALUE) return emptyList()
+    val left = (width - w * scale) / 2
+    val top = (height - h * scale) / 2
+    return valid.map { line ->
+        line.map { (left + (it[0] * k - minX) * scale).toFloat() to (top + (maxY - it[1]) * scale).toFloat() }
+    }
 }

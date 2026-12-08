@@ -231,4 +231,13 @@
     <string name="social_age_required">Confirm in your public profile that you are 16 or older, then try again.</string>
     <string name="vis_no_zone">You have no private zone: the start and the end of this route will be visible, which can show where you live.</string>
     <string name="social_retry">Retry</string>
+    <string name="tab_feed">Feed</string>
+    <string name="feed_follow_someone">Follow someone to see their activities here.</string>
+    <string name="day_morning">Morning</string>
+    <string name="day_afternoon">Afternoon</string>
+    <string name="day_evening">Evening</string>
+    <string name="day_night">Night</string>
+    <string name="details_title">Title</string>
+    <string name="details_description">Description</string>
+    <string name="details_failed">Could not save. Check your connection and try again.</string>
 </resources>

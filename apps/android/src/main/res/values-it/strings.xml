@@ -231,4 +231,13 @@
     <string name="social_age_required">Conferma nel tuo profilo pubblico di avere almeno 16 anni, poi riprova.</string>
     <string name="vis_no_zone">Non hai zone private: l\'inizio e la fine del percorso saranno visibili e possono mostrare dove abiti.</string>
     <string name="social_retry">Riprova</string>
+    <string name="tab_feed">Bacheca</string>
+    <string name="feed_follow_someone">Segui qualcuno per vedere qui le sue attività.</string>
+    <string name="day_morning">Mattina</string>
+    <string name="day_afternoon">Pomeriggio</string>
+    <string name="day_evening">Sera</string>
+    <string name="day_night">Notte</string>
+    <string name="details_title">Titolo</string>
+    <string name="details_description">Descrizione</string>
+    <string name="details_failed">Salvataggio non riuscito. Controlla la connessione e riprova.</string>
 </resources>
