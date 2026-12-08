@@ -416,6 +416,7 @@ export interface SynapseRawStream {
   startMs: number
   endMs: number
   gaps: SynapseGap[]
+  modelPowerFrames: number
 }
 
 export interface SynapseSummary {
@@ -431,8 +432,8 @@ export interface SynapseSegment {
   t0Ms: number
   bucketMs: number
   bucketSamples: number
-  min: number[][]
-  max: number[][]
+  min: (number | null)[][]
+  max: (number | null)[][]
 }
 
 export interface SynapseWindow {

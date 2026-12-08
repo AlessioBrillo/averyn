@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -221,6 +222,7 @@ class SynapseVectorsTest {
             assertEquals(expected.getValue("ts_epoch_wrapped").jsonPrimitive.boolean, h.timestampWrapped, name)
             assertEquals(expected.getValue("sample_format").jsonPrimitive.content, h.format.name.lowercase(), name)
             assertEquals(expected.getValue("dropped").jsonPrimitive.int, h.dropped, name)
+            assertEquals(expected.getValue("power_is_model").jsonPrimitive.boolean, h.powerIsModel, name)
             assertEquals(
                 expected.getValue("values").jsonArray.map { it.jsonPrimitive.int },
                 frame.values.toList(),
@@ -239,6 +241,78 @@ class SynapseVectorsTest {
                 assertIs<SynapseRawResult.Invalid>(result, name).reason.wireName,
                 name,
             )
+        }
+    }
+
+    @Test
+    fun theStreamMetadataBytesDescribeTheStreamsAverynShows() {
+        val metadata = consumer.getValue("stream_metadata").jsonObject
+        val bytes = hex(metadata.getValue("hex").jsonPrimitive.content)
+        val rows = metadata.getValue("rows").jsonArray.map { it.jsonObject }
+        // u8 count, then per stream: u8 id, u8 format, u8 channels, u8 unit code, u16 rate, u16 unit scale (LE).
+        assertEquals(rows.size, bytes[0].toInt())
+        assertEquals(1 + 8 * rows.size, bytes.size)
+
+        fun u8(at: Int) = bytes[at].toInt() and 0xFF
+
+        fun u16(at: Int) = u8(at) or (u8(at + 1) shl 8)
+        rows.forEachIndexed { i, row ->
+            val at = 1 + 8 * i
+            assertEquals(row.wire("stream_id"), u8(at))
+            assertEquals(row.wire("format"), u8(at + 1))
+            assertEquals(row.wire("channels"), u8(at + 2))
+            assertEquals(row.wire("rate_hz"), u16(at + 4))
+            assertEquals(row.wire("unit_scale"), u16(at + 6))
+            val info = SYNAPSE_STREAMS.getValue(checkNotNull(SynapseRawStream.fromId(u8(at))))
+            assertEquals(info.channels, u8(at + 2), "${info.stream} channels")
+            assertEquals(info.rateHz, u16(at + 4), "${info.stream} rate")
+        }
+    }
+
+    @Test
+    fun theControlWritesAreTheBytesTheDeviceRepositoryAccepts() {
+        for (case in consumer
+            .getValue("control")
+            .jsonObject
+            .getValue("accepted")
+            .jsonArray
+            .map { it.jsonObject }) {
+            val name = case.getValue("name").jsonPrimitive.content
+            val arg = case["arg"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.long
+            val built =
+                when (case.getValue("op").jsonPrimitive.content) {
+                    "start" -> SynapseControl.start()
+                    "stop" -> SynapseControl.stop()
+                    "set_feature_rate" -> SynapseControl.setFeatureRate(checkNotNull(arg).toInt())
+                    "set_time" -> SynapseControl.setTime(checkNotNull(arg))
+                    else -> error("an operation Averyn does not know: $name")
+                }
+            assertContentEquals(hex(case.getValue("hex").jsonPrimitive.content), built, name)
+        }
+    }
+
+    @Test
+    fun theStandardHeartRateMeasurementsOfTheBandParse() {
+        for (case in consumer.getValue("heart_rate_measurement").jsonArray.map { it.jsonObject }) {
+            val name = case.getValue("name").jsonPrimitive.content
+            val bytes = hex(case.getValue("hex").jsonPrimitive.content)
+            val (results, consumed) = parseHeartRateFrames(bytes, 0, 0L, 0L)
+            assertEquals(bytes.size, consumed, name)
+            val parsed = assertIs<ParseResult.Complete>(results.single(), name)
+            assertEquals(case.wire("bpm"), parsed.heartRate?.bpm, name)
+            val rr = case.wire("rr_raw")?.let { listOf(Math.round(it * 1000.0 / 1024.0).toInt()) }.orEmpty()
+            assertEquals(rr, parsed.rrIntervals.map { it.rrMs }, name)
+        }
+    }
+
+    @Test
+    fun theFeatureSequenceWrapLosesNothing() {
+        val tracker = SynapseSequenceTracker()
+        for (case in consumer.getValue("feature_sequence_wrap").jsonArray.map { it.jsonObject }) {
+            val result = parseSynapseFeatureFrame(hex(case.getValue("hex").jsonPrimitive.content))
+            val frame = assertIs<SynapseFrameResult.Frame>(result).frame
+            assertEquals(case.wire("sequence"), frame.sequence)
+            assertEquals(SynapseSequenceVerdict.InOrder(0), tracker.classify(frame.sequence))
         }
     }
 

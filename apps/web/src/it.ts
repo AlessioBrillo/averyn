@@ -221,6 +221,7 @@ export const it: Record<string, string> = {
   'via Synapse': 'via Synapse',
   'These signals come from a Synapse band, not from Averyn: they are shown as the band measured them. They are wellness signals, not a medical record and not a diagnosis.': 'Questi segnali vengono da una band Synapse, non da Averyn: sono mostrati come la band li ha misurati. Sono segnali di benessere, non una cartella clinica e non una diagnosi.',
   'Derived values': 'Valori derivati',
+  'Current and power are modelled by the band, not measured ({model} of {frames} frames).': 'Corrente e potenza sono stimate dal modello della band, non misurate ({model} frame su {frames}).',
   'Heart rate (band)': 'Frequenza cardiaca (band)',
   'Signal quality': 'Qualità del segnale',
   'Motion artifact': 'Artefatto di movimento',

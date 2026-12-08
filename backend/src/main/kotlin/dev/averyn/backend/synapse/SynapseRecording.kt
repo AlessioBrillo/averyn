@@ -55,7 +55,7 @@ class SynapseRecording private constructor(
         }
     }
 
-    /** Per-channel minimum and maximum of every bucket, in wire integers. */
+    /** Per-channel minimum and maximum of every bucket, in wire integers; [NOT_AVAILABLE] where there is no value. */
     private class Level(
         val min: Array<IntArray>,
         val max: Array<IntArray>,
@@ -71,11 +71,13 @@ class SynapseRecording private constructor(
                     var l = Int.MAX_VALUE
                     var h = Int.MIN_VALUE
                     for (i in b * 10 until min(buckets, b * 10 + 10)) {
+                        if (min[c][i] == NOT_AVAILABLE) continue
                         l = min(l, min[c][i])
                         h = max(h, max[c][i])
                     }
-                    lo[c][b] = l
-                    hi[c][b] = h
+                    val empty = l == Int.MAX_VALUE
+                    lo[c][b] = if (empty) NOT_AVAILABLE else l
+                    hi[c][b] = if (empty) NOT_AVAILABLE else h
                 }
             }
             return Level(lo, hi)
@@ -103,6 +105,7 @@ class SynapseRecording private constructor(
         var deviceDropped: Int = 0,
         var restarts: Int = 0,
         var outOfOrder: Int = 0,
+        var modelPowerFrames: Int = 0,
     ) {
         fun startMs(): Long = segments.firstOrNull()?.let { it.startMs.toLong() } ?: 0L
 
@@ -125,6 +128,7 @@ class SynapseRecording private constructor(
                         deviceDropped = s.deviceDropped,
                         restarts = s.restarts,
                         outOfOrder = s.outOfOrder,
+                        modelPowerFrames = s.modelPowerFrames,
                         startMs = s.startMs(),
                         endMs = s.endMs(),
                         gaps = s.gaps,
@@ -167,8 +171,8 @@ class SynapseRecording private constructor(
                     t0Ms = seg.startMs + b0 * size * 1000.0 / seg.rateHz,
                     bucketMs = size * 1000.0 / seg.rateHz,
                     bucketSamples = size,
-                    min = List(seg.channels) { c -> (b0 until b1).map { level.min[c][it] * scale } },
-                    max = List(seg.channels) { c -> (b0 until b1).map { level.max[c][it] * scale } },
+                    min = List(seg.channels) { c -> (b0 until b1).map { display(level.min[c][it], scale) } },
+                    max = List(seg.channels) { c -> (b0 until b1).map { display(level.max[c][it], scale) } },
                 )
             }
         return SynapseWindowDto(
@@ -182,6 +186,14 @@ class SynapseRecording private constructor(
     }
 
     companion object {
+        /** A value the band marked "not available": out of the buckets, and null on the way out. */
+        private const val NOT_AVAILABLE = Int.MIN_VALUE
+
+        private fun display(
+            wire: Int,
+            scale: Double,
+        ): Double? = if (wire == NOT_AVAILABLE) null else wire * scale
+
         private fun channelsOf(info: SynapseStreamInfo) =
             info.channelNames.indices.map { SynapseChannelDto(info.channelNames[it], info.channelUnits[it]) }
 
@@ -229,7 +241,11 @@ class SynapseRecording private constructor(
                     s.segments += Segment(startMs, info.channels, info.rateHz)
                 }
                 val seg = s.segments.last()
-                for (v in outcome.values) seg.values.add(v)
+                // The contract sends -1 on the POWER battery channel when the rail is not a LiPo cell (USB).
+                val battery = if (header.stream == SynapseRawStream.POWER) info.channelNames.indexOf("battery") else -1
+                outcome.values.forEachIndexed { i, v ->
+                    seg.values.add(if (i % info.channels == battery && v < 0) NOT_AVAILABLE else v)
+                }
                 s.frames++
                 s.values += header.valueCount
                 s.deviceDropped += header.dropped
@@ -239,6 +255,7 @@ class SynapseRecording private constructor(
                 s.lostFrames = summary.lostFrames
                 s.restarts = summary.restarts
                 s.outOfOrder = summary.outOfOrder
+                s.modelPowerFrames = summary.modelPowerFrames
             }
             return SynapseRecording(data, session.invalidFrames.mapKeys { it.key.wireName }, lastMs)
         }

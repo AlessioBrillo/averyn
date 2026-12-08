@@ -25,7 +25,7 @@ object SynapseHealth {
 }
 
 /**
- * One feature frame, decoded (ADR-0026 level L1, contract 2.2). A field the band marks "not available" is
+ * One feature frame, decoded (ADR-0026 level L1, contract 2.3). A field the band marks "not available" is
  * **null**, never zero: a zero would be read as a measurement (a heart rate of 0, a perfect or a terrible signal).
  * A value outside its physical range is null too.
  *
