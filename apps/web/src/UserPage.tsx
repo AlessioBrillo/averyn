@@ -122,7 +122,7 @@ export function UserPage({
             {items.map((a) => (
               <li key={a.id}>
                 {new Date(a.startedAt).toLocaleDateString()} · {formatSport(a.sport)} · {formatDistance(a.distanceM)} ·{' '}
-                {formatDuration(a.movingMs)} · {formatPace(a.paceSecPerKm)}{' '}
+                {formatDuration(a.movingMs)} · {formatPace(a.paceSecPerKm)}{a.title ? ` · ${a.title}` : ''}{' '}
                 {card.relation !== 'self' && <button onClick={() => setReporting({ activityId: a.id })}>{t('Report')}</button>}
               </li>
             ))}

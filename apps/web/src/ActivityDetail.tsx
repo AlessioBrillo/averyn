@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Analysis } from './Analysis'
+import { DetailsForm } from './DetailsForm'
 import { SynapseSignals } from './SynapseSignals'
 import { TrackMap } from './TrackMap'
 import { VisibilityControl } from './VisibilityControl'
@@ -153,6 +154,7 @@ export function ActivityDetail({
       {analysisError === 'unavailable' && (
         <p role="status">{t('The analysis of this activity is not available. The numbers above are still there.')}</p>
       )}
+      <DetailsForm key={activity.id} activity={activity} onUnauthorized={onUnauthorized} />
       <VisibilityControl activity={activity} onUnauthorized={onUnauthorized} />
       <p className="small">
         {t('Algorithms: {versions}', {

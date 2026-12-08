@@ -43,6 +43,8 @@ export function SharedPage({ token, mapStyleUrl }: { token: string; mapStyleUrl:
       <h2>
         {new Date(activity.startedAt).toLocaleDateString()} · {formatSport(activity.sport)}
       </h2>
+      {activity.title && <h3>{activity.title}</h3>}
+      {activity.description && <p style={{ whiteSpace: 'pre-line' }}>{activity.description}</p>}
       {track?.geometry && <TrackMap track={track} mapStyleUrl={mapStyleUrl} />}
       <dl className="metrics">
         <div>

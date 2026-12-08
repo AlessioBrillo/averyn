@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Account } from './Account'
+import { Feed } from './Feed'
 import { ActivityDetail } from './ActivityDetail'
 import { ActivityList } from './ActivityList'
 import { ImportFile } from './ImportFile'
@@ -99,6 +100,15 @@ export function App() {
         {state.status === 'ready' && state.session.signedIn && (
           <nav>
             <a
+              href="/feed"
+              onClick={(e) => {
+                e.preventDefault()
+                navigate('/feed')
+              }}
+            >
+              {t('Feed')}
+            </a>{' '}
+            <a
               href="/people"
               onClick={(e) => {
                 e.preventDefault()
@@ -172,6 +182,8 @@ export function App() {
             <Account onUnauthorized={expired} onProfileSaved={applyProfile} />
           ) : path === '/profile' ? (
             <PublicProfile onUnauthorized={expired} />
+          ) : path === '/feed' ? (
+            <Feed open={navigate} onUnauthorized={expired} />
           ) : path === '/people' ? (
             <People onUnauthorized={expired} open={navigate} onRequests={setPending} />
           ) : byHandle || byId ? (
