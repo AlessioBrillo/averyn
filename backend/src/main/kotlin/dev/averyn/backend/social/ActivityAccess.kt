@@ -1,11 +1,16 @@
 package dev.averyn.backend.social
 
+import dev.averyn.api.FeedItem
+import dev.averyn.api.FeedPage
+import dev.averyn.api.PrivacyZones
 import dev.averyn.api.PublicActivity
 import dev.averyn.api.PublicActivityPage
+import dev.averyn.api.UserRef
 import dev.averyn.api.Visibilities
 import dev.averyn.backend.activities.ActivityCursor
 import dev.averyn.backend.activities.ActivityIngest
 import dev.averyn.backend.privacy.PrivacyZoneStore
+import dev.averyn.backend.privacy.drawingOf
 import dev.averyn.backend.privacy.hideZonesIn
 import java.sql.ResultSet
 import java.sql.Timestamp
@@ -103,7 +108,7 @@ class ActivityAccess(
                 conn
                     .prepareStatement(
                         """
-                        SELECT $PUBLIC_COLUMNS FROM activities
+                        SELECT $PUBLIC_COLUMNS FROM activities a
                         WHERE owner_id = ? AND visibility = ANY (?)
                             AND (?::timestamptz IS NULL OR (started_at, id) < (?::timestamptz, ?::uuid))
                         ORDER BY started_at DESC, id DESC LIMIT ?
@@ -129,6 +134,95 @@ class ActivityAccess(
         return PublicActivityPage(items, next)
     }
 
+    /**
+     * The viewer's own activities and those of the people they follow, newest first (TDD-0019 F1-F4). Whose and which
+     * is decided now, at the time of the read.
+     *
+     * ponytail: one track read per item; store a simplified line if it is measured slow.
+     */
+    fun feed(
+        viewer: UUID,
+        limit: Int,
+        after: ActivityCursor?,
+    ): FeedPage {
+        // What an accepted follower may see, from the one rule.
+        val followed =
+            Relation(
+                self = false,
+                followState = "active",
+                blockedByViewer = false,
+                blockedViewer = false,
+                profilePrivate = false,
+            ).visibleVisibilities()
+        val rows =
+            db.connection.use { conn ->
+                conn
+                    .prepareStatement(
+                        """
+                        SELECT $PUBLIC_COLUMNS, p.handle, p.display_name, p.avatar_key IS NOT NULL
+                        FROM activities a
+                        JOIN users u ON u.id = a.owner_id AND u.deleted_at IS NULL
+                        LEFT JOIN user_profiles p ON p.owner_id = a.owner_id
+                        WHERE (a.owner_id = ?::uuid OR (
+                                a.visibility = ANY (?)
+                                AND a.owner_id IN (
+                                    SELECT followed_id FROM follows WHERE follower_id = ?::uuid AND state = 'active')
+                                AND NOT EXISTS (
+                                    SELECT 1 FROM blocks WHERE (blocker_id = ?::uuid AND blocked_id = a.owner_id)
+                                        OR (blocker_id = a.owner_id AND blocked_id = ?::uuid))))
+                            AND (?::timestamptz IS NULL OR (a.started_at, a.id) < (?::timestamptz, ?::uuid))
+                        ORDER BY a.started_at DESC, a.id DESC LIMIT ?
+                        """.trimIndent(),
+                    ).use { stmt ->
+                        val cursorTime = after?.let { Timestamp.from(it.startedAt) }
+                        stmt.setObject(1, viewer)
+                        stmt.setArray(2, conn.createArrayOf("text", followed.toTypedArray()))
+                        stmt.setObject(3, viewer)
+                        stmt.setObject(4, viewer)
+                        stmt.setObject(5, viewer)
+                        stmt.setTimestamp(6, cursorTime)
+                        stmt.setTimestamp(7, cursorTime)
+                        stmt.setObject(8, after?.id)
+                        stmt.setInt(9, limit + 1)
+                        stmt.executeQuery().use { rs ->
+                            buildList {
+                                while (rs.next()) {
+                                    val activity = rs.toPublic()
+                                    add(
+                                        FeedItem(
+                                            activity,
+                                            UserRef(
+                                                activity.ownerId,
+                                                rs.getString("handle"),
+                                                rs.getString("display_name"),
+                                                rs.getBoolean(rs.metaData.columnCount),
+                                            ),
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                    }
+            }
+        val zonesOf = mutableMapOf<UUID, PrivacyZones>()
+        val items =
+            rows.take(limit).map { item ->
+                val owner = UUID.fromString(item.owner.id)
+                val track = ingest.trackGeoJson(owner, UUID.fromString(item.activity.id))
+                val ownerZones = zonesOf.getOrPut(owner) { zones.get(owner) }
+                item.copy(line = track?.let { drawingOf(hideZonesIn(it, ownerZones)) }.orEmpty())
+            }
+        val next =
+            if (rows.size > limit) {
+                items.last().activity.let {
+                    ActivityCursor(Instant.parse(it.startedAt), UUID.fromString(it.id)).toString()
+                }
+            } else {
+                null
+            }
+        return FeedPage(items, next)
+    }
+
     /** One activity of [owner] as [viewer] may see it, or null: not visible and not existing look the same. */
     fun activity(
         viewer: UUID,
@@ -141,7 +235,7 @@ class ActivityAccess(
         return db.connection.use { conn ->
             conn
                 .prepareStatement(
-                    "SELECT $PUBLIC_COLUMNS FROM activities WHERE id = ? AND owner_id = ? AND visibility = ANY (?)",
+                    "SELECT $PUBLIC_COLUMNS FROM activities a WHERE id = ? AND owner_id = ? AND visibility = ANY (?)",
                 ).use { stmt ->
                     stmt.setObject(1, id)
                     stmt.setObject(2, owner)
@@ -167,8 +261,7 @@ class ActivityAccess(
             conn
                 .prepareStatement(
                     """
-                    SELECT a.id, a.owner_id, a.sport, a.started_at, a.distance_m, a.elapsed_ms, a.moving_ms,
-                        a.average_speed_mps, a.pace_sec_per_km
+                    SELECT $PUBLIC_COLUMNS
                     FROM activities a JOIN users u ON u.id = a.owner_id
                     WHERE a.share_token = ? AND a.visibility = 'link' AND u.deleted_at IS NULL
                     """.trimIndent(),
@@ -191,7 +284,8 @@ class ActivityAccess(
 
     private companion object {
         const val PUBLIC_COLUMNS =
-            "id, owner_id, sport, started_at, distance_m, elapsed_ms, moving_ms, average_speed_mps, pace_sec_per_km"
+            "a.id, a.owner_id, a.sport, a.started_at, a.distance_m, a.elapsed_ms, a.moving_ms, a.average_speed_mps, " +
+                "a.pace_sec_per_km, a.title, a.description"
     }
 }
 
@@ -206,4 +300,6 @@ private fun ResultSet.toPublic(): PublicActivity =
         movingMs = getLong(7),
         averageSpeedMps = getDouble(8),
         paceSecPerKm = getDouble(9).takeUnless { wasNull() },
+        title = getString(10),
+        description = getString(11),
     )

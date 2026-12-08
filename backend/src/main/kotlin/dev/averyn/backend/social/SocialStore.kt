@@ -1,5 +1,6 @@
 package dev.averyn.backend.social
 
+import dev.averyn.api.ActivityDetails
 import dev.averyn.api.FollowRequests
 import dev.averyn.api.Relations
 import dev.averyn.api.ReportRequest
@@ -443,6 +444,24 @@ class SocialStore(
                     stmt.setObject(4, id)
                     stmt.setObject(5, owner)
                     stmt.executeQuery().use { rs -> if (rs.next()) true to rs.getString(1) else false to null }
+                }
+        }
+
+    /** Title and description of an own activity (TDD-0019 F5); false when it is not the owner's. */
+    fun setDetails(
+        owner: UUID,
+        id: UUID,
+        details: ActivityDetails,
+    ): Boolean =
+        db.connection.use { conn ->
+            conn
+                .prepareStatement("UPDATE activities SET title = ?, description = ? WHERE id = ? AND owner_id = ?")
+                .use { stmt ->
+                    stmt.setString(1, details.title)
+                    stmt.setString(2, details.description)
+                    stmt.setObject(3, id)
+                    stmt.setObject(4, owner)
+                    stmt.executeUpdate() == 1
                 }
         }
 

@@ -1,5 +1,6 @@
 package dev.averyn.backend.social
 
+import dev.averyn.api.ActivityDetails
 import dev.averyn.api.RelationResult
 import dev.averyn.api.ReportRequest
 import dev.averyn.api.SocialProfile
@@ -63,12 +64,15 @@ private val TOKEN = Regex("[A-Za-z0-9_-]{20,64}")
 /** Largest JSON body of a social call: every one of them is a handful of short fields. */
 private const val MAX_JSON_BYTES = 4 * 1024
 
+/** A 1000 character description, escaped, does not fit [MAX_JSON_BYTES]. */
+private const val MAX_DETAILS_BYTES = 8 * 1024
+
 /** Every response on a path that shows someone else's data carries this: no search engine may keep it (F11). */
 private val noIndex =
     createApplicationPlugin("NoIndexForOthers") {
         onCall { call ->
             val path = call.request.path()
-            if (path.startsWith("/v1/users/") || path.startsWith("/v1/shared/")) {
+            if (path.startsWith("/v1/users/") || path.startsWith("/v1/shared/") || path == "/v1/feed") {
                 call.response.header("X-Robots-Tag", "noindex, nofollow")
             }
         }
@@ -87,7 +91,8 @@ fun Application.social(
     quotaBytes: Long = DEFAULT_USER_QUOTA_BYTES,
     zoneStore: PrivacyZoneStore = PrivacyZoneStore(db),
     store: SocialStore = SocialStore(db),
-    access: ActivityAccess = ActivityAccess(db, ActivityIngest(db, raw, quotaBytes), zoneStore),
+    ingest: ActivityIngest = ActivityIngest(db, raw, quotaBytes),
+    access: ActivityAccess = ActivityAccess(db, ingest, zoneStore),
 ) {
     perUserRateLimit()
     if (pluginOrNull(noIndex) == null) install(noIndex)
@@ -204,6 +209,33 @@ fun Application.social(
                     call.respond(VisibilityResult(request.visibility, token))
                 }
 
+                put("/v1/activities/{id}/details") {
+                    val me = call.owner(db) ?: return@put
+                    val id = call.idParam() ?: return@put
+                    val body =
+                        call.jsonBody(ActivityDetails.serializer(), MAX_DETAILS_BYTES)?.normalized() ?: return@put
+                    body.problem()?.let {
+                        return@put call.respond(HttpStatusCode.UnprocessableEntity, errorBody(it))
+                    }
+                    val current = io { ingest.find(me, id) } ?: return@put call.respondNotFound()
+                    // Text on a private activity is shown to nobody; on any other it is social (ADR-0036).
+                    if (current.visibility != Visibilities.PRIVATE &&
+                        (body.title != null || body.description != null) &&
+                        !io { store.ageConfirmed(me) }
+                    ) {
+                        return@put call.respondAgeNotConfirmed()
+                    }
+                    if (!io { store.setDetails(me, id, body) }) return@put call.respondNotFound()
+                    call.respond(body)
+                }
+
+                // ---- the feed ----
+                get("/v1/feed") {
+                    val me = call.owner(db) ?: return@get
+                    val (limit, after) = call.pageParams() ?: return@get
+                    call.respond(io { access.feed(me, limit, after) })
+                }
+
                 // ---- other people ----
                 get("/v1/users/by-handle/{handle}") {
                     val me = call.owner(db) ?: return@get
@@ -230,22 +262,7 @@ fun Application.social(
                 get("/v1/users/{id}/activities") {
                     val me = call.owner(db) ?: return@get
                     val id = call.idParam() ?: return@get
-                    val rawLimit = call.request.queryParameters["limit"]
-                    val limit =
-                        if (rawLimit == null) {
-                            DEFAULT_PAGE_SIZE
-                        } else {
-                            rawLimit.toIntOrNull()?.takeIf { it in 1..MAX_PAGE_SIZE }
-                                ?: return@get call.respond(
-                                    HttpStatusCode.BadRequest,
-                                    errorBody("limit must be 1..$MAX_PAGE_SIZE"),
-                                )
-                        }
-                    val after =
-                        call.request.queryParameters["cursor"]?.let {
-                            ActivityCursor.parseOrNull(it)
-                                ?: return@get call.respond(HttpStatusCode.BadRequest, errorBody("malformed cursor"))
-                        }
+                    val (limit, after) = call.pageParams() ?: return@get
                     val page = io { access.page(me, id, limit, after) } ?: return@get call.respondNotFound()
                     call.respond(page)
                 }
@@ -438,11 +455,31 @@ private suspend fun ApplicationCall.idParam(name: String = "id"): UUID? =
         null
     }
 
-/** A JSON body of at most [MAX_JSON_BYTES]; a body that is not one answers `422` and returns null. */
-private suspend fun <T> ApplicationCall.jsonBody(serializer: KSerializer<T>): T? {
-    val bytes = receiveChannel().readRemaining(MAX_JSON_BYTES + 1L).readByteArray()
+/** `limit` and `cursor` of a list; a bad one answers `400` and returns null. */
+private suspend fun ApplicationCall.pageParams(): Pair<Int, ActivityCursor?>? {
+    val rawLimit = request.queryParameters["limit"]
+    val limit = if (rawLimit == null) DEFAULT_PAGE_SIZE else rawLimit.toIntOrNull()?.takeIf { it in 1..MAX_PAGE_SIZE }
+    if (limit == null) {
+        respond(HttpStatusCode.BadRequest, errorBody("limit must be 1..$MAX_PAGE_SIZE"))
+        return null
+    }
+    val rawCursor = request.queryParameters["cursor"]
+    val cursor = rawCursor?.let { ActivityCursor.parseOrNull(it) }
+    if (rawCursor != null && cursor == null) {
+        respond(HttpStatusCode.BadRequest, errorBody("malformed cursor"))
+        return null
+    }
+    return limit to cursor
+}
+
+/** A JSON body of at most [maxBytes]; a body that is not one answers `422` and returns null. */
+private suspend fun <T> ApplicationCall.jsonBody(
+    serializer: KSerializer<T>,
+    maxBytes: Int = MAX_JSON_BYTES,
+): T? {
+    val bytes = receiveChannel().readRemaining(maxBytes + 1L).readByteArray()
     val parsed =
-        if (bytes.size > MAX_JSON_BYTES) {
+        if (bytes.size > maxBytes) {
             null
         } else {
             try {

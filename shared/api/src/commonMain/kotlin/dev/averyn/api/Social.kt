@@ -129,6 +129,8 @@ data class PublicActivity(
     val movingMs: Long,
     val averageSpeedMps: Double,
     val paceSecPerKm: Double?,
+    val title: String? = null,
+    val description: String? = null,
 )
 
 @Serializable
@@ -136,6 +138,52 @@ data class PublicActivityPage(
     val items: List<PublicActivity>,
     val nextCursor: String?,
 )
+
+/** One activity of the feed (TDD-0019 F4). */
+@Serializable
+data class FeedItem(
+    val activity: PublicActivity,
+    val owner: UserRef,
+    /** The route drawing: `[longitude, latitude]` pairs line by line, privacy zones already cut out. */
+    val line: List<List<List<Double>>> = emptyList(),
+)
+
+@Serializable
+data class FeedPage(
+    val items: List<FeedItem>,
+    val nextCursor: String?,
+)
+
+/**
+ * Title and description of an own activity (`PUT /v1/activities/{id}/details`); null or blank clears one.
+ * Plain text: only the description may have line breaks.
+ */
+@Serializable
+data class ActivityDetails(
+    val title: String? = null,
+    val description: String? = null,
+) {
+    fun normalized() =
+        ActivityDetails(
+            title?.trim()?.takeIf { it.isNotEmpty() },
+            description?.replace("\r\n", "\n")?.trim()?.takeIf { it.isNotEmpty() },
+        )
+
+    fun problem(): String? =
+        when {
+            (title?.length ?: 0) > MAX_TITLE -> "title is longer than $MAX_TITLE characters"
+            (description?.length ?: 0) > MAX_DESCRIPTION -> "description is longer than $MAX_DESCRIPTION characters"
+            title?.any { it.isISOControl() } == true -> "title has control characters"
+            description?.any { it.isISOControl() && it != '\n' && it != '\t' } == true ->
+                "description has control characters"
+            else -> null
+        }
+
+    companion object {
+        const val MAX_TITLE = 80
+        const val MAX_DESCRIPTION = 1000
+    }
+}
 
 @Serializable
 data class VisibilityRequest(

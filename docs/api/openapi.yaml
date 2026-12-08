@@ -657,6 +657,49 @@ paths:
         "401": { description: Missing or invalid token }
         "403": { description: The account was deleted }
         "429": { description: "Per-user request limit reached, retry after the Retry-After seconds (TDD-0005)" }
+  /v1/activities/{id}/details:
+    put:
+      summary: Write the title and description of one of the caller's activities (TDD-0019 F5)
+      description: Plain text. A null or blank value clears one. They follow the activity's visibility; on an activity that is not private a value needs the age confirmation.
+      security: [{ oidc: [] }]
+      tags: [Social]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivityDetails" }
+      responses:
+        "200":
+          description: Stored, as normalised
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ActivityDetails" }
+        "401": { description: Missing or invalid token }
+        "403": { description: "Age not confirmed, or the account was deleted" }
+        "404": { description: Not the caller's activity }
+        "422": { description: "Too long, or with control characters" }
+        "429": { description: Per-user request limit reached }
+  /v1/feed:
+    get:
+      summary: The caller's activities and those of the people they follow, newest first (TDD-0019)
+      description: Visibility is read at the time of the request; a visibility of link of another person is never listed. No heart-rate, RR, HRV or stress value. Carries X-Robots-Tag noindex.
+      security: [{ oidc: [] }]
+      tags: [Social]
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: One page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedPage" }
+        "400": { description: Bad limit or cursor }
+        "401": { description: Missing or invalid token }
+        "403": { description: The account was deleted }
+        "429": { description: Per-user request limit reached }
   /v1/users/by-handle/{handle}:
     get:
       summary: The card of a person by handle
@@ -1105,6 +1148,8 @@ components:
         hrAlgorithmVersion: { type: string, description: "The algorithm that computed the heart rate of this row" }
         source: { type: string, enum: [device, gpx, fit, tcx], description: "Where the activity comes from: recorded or imported (TDD-0008)" }
         shareToken: { type: [string, "null"], description: "The token of the link visibility, only in the owner's own reads (TDD-0018 F10); null for any other visibility" }
+        title: { type: [string, "null"], maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 1000 }
     ActivityAnalysis:
       type: object
       required: [schemaVersion, algorithmVersions, splitLengthM, totals, splits, series]
@@ -1391,6 +1436,37 @@ components:
         movingMs: { type: integer, format: int64 }
         averageSpeedMps: { type: number }
         paceSecPerKm: { type: [number, "null"] }
+        title: { type: [string, "null"] }
+        description: { type: [string, "null"] }
+    ActivityDetails:
+      type: object
+      properties:
+        title: { type: [string, "null"], maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 1000 }
+    FeedPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [activity, owner]
+            properties:
+              activity: { $ref: "#/components/schemas/PublicActivity" }
+              owner:
+                type: object
+                required: [id, hasAvatar]
+                properties:
+                  id: { type: string, format: uuid }
+                  handle: { type: [string, "null"] }
+                  displayName: { type: [string, "null"] }
+                  hasAvatar: { type: boolean }
+              line:
+                type: array
+                description: "Route drawing, at most 64 [longitude, latitude] pairs in separate lines, privacy zones cut out"
+                items: { type: array, items: { type: array, items: { type: number } } }
+        nextCursor: { type: [string, "null"] }
     PublicActivityPage:
       type: object
       required: [items]
