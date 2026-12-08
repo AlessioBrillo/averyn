@@ -43,6 +43,9 @@ export interface ActivitySummary {
   source: string
   /** The token of a `link` activity: only the owner's own reads carry it (TDD-0018 F10). */
   shareToken?: string | null
+  /** Written by the owner (TDD-0019). */
+  title?: string | null
+  description?: string | null
 }
 
 /** Which algorithm produced which number of the analysis (TDD-0009). */
@@ -508,7 +511,29 @@ export interface PublicActivity {
   movingMs: number
   averageSpeedMps: number
   paceSecPerKm: number | null
+  title?: string | null
+  description?: string | null
 }
+
+export interface FeedItem {
+  activity: PublicActivity
+  owner: UserRef
+  /** The route drawing: `[longitude, latitude]` pairs line by line, privacy zones already cut out. */
+  line?: number[][][]
+}
+
+export const getFeed = (cursor?: string) =>
+  get<{ items: FeedItem[]; nextCursor: string | null }>(`/v1/feed?limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
+
+export interface ActivityDetails {
+  title: string | null
+  description: string | null
+}
+
+export const putDetails = async (id: string, details: ActivityDetails): Promise<ActivityDetails> =>
+  (await (
+    await request(`/v1/activities/${encodeURIComponent(id)}/details`, 'PUT', JSON.stringify(details), 'application/json')
+  ).json()) as ActivityDetails
 
 export const getPublicProfile = () => get<SocialProfile>('/v1/me/public-profile')
 

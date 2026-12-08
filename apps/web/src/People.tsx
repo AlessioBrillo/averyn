@@ -9,13 +9,12 @@ import {
   getFollowers,
   getFollowing,
   getPublicProfile,
-  getUserByHandle,
   removeFollower,
   unblockUser,
 } from './api'
 import { Avatar } from './Avatar'
+import { FindByHandle } from './FindByHandle'
 import { t } from './i18n'
-import { cleanHandle, handleProblem } from './social'
 
 function Row({ u, open, children }: { u: UserRef; open: (u: UserRef) => void; children?: ReactNode }) {
   return (
@@ -46,7 +45,6 @@ export function People({
   /** Tells the header how many requests are waiting (the badge). */
   onRequests: (count: number) => void
 }) {
-  const [query, setQuery] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const [requests, setRequests] = useState<UserRef[]>([])
   const [followers, setFollowers] = useState<UserRef[]>([])
@@ -86,18 +84,6 @@ export function People({
 
   const go = (u: UserRef) => open(u.handle ? `/u/${u.handle}` : `/users/${u.id}`)
 
-  async function find() {
-    const h = cleanHandle(query)
-    if (handleProblem(h) !== null || h === '') return setMessage(t('Type a full handle, like @name.'))
-    setMessage(null)
-    try {
-      open(`/u/${(await getUserByHandle(h)).handle ?? h}`)
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 404) setMessage(t('No one with that handle.'))
-      else fail(e)
-    }
-  }
-
   const act = (fn: () => Promise<void>) => async () => {
     try {
       await fn()
@@ -110,12 +96,7 @@ export function People({
   return (
     <section>
       <h2>{t('People')}</h2>
-      <p>
-        <label>
-          {t('Find by handle')} <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="@name" />
-        </label>{' '}
-        <button onClick={() => void find()}>{t('Open')}</button>
-      </p>
+      <FindByHandle open={open} onUnauthorized={onUnauthorized} />
       {message && <p role="status">{message}</p>}
       <h3>{t('Follow requests')}</h3>
       {requests.length === 0 ? <p className="small">{t('None.')}</p> : null}
