@@ -279,6 +279,14 @@ export function SynapseSignals({ activityId }: { activityId: string }) {
               total: formatDuration(total),
             })}
           </p>
+          {current && current.modelPowerFrames > 0 && (
+            <p className="small">
+              {t('Current and power are modelled by the band, not measured ({model} of {frames} frames).', {
+                model: current.modelPowerFrames,
+                frames: current.frames,
+              })}
+            </p>
+          )}
           {windowFailed && <p role="alert">{t('Could not load that part of the signal. Try again.')}</p>}
           {loadedWindow && loadedWindow.stream === stream && <SignalChart window={loadedWindow} channel={channel} />}
 

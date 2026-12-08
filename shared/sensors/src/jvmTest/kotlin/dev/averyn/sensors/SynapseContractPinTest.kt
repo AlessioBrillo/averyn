@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The contract files of the device repository (`SYNAPSE-24` master at `0b04af6d`, contract 2.3), vendored here and
+ * The contract files of the device repository (`SYNAPSE-24` MVP-2.20, contract 2.3), vendored here and
  * pinned by checksum so that a change of the contract is a decision and not an accident (ADR-0030). The constants
  * of this module are compared with the vendored JSON: a UUID, a size or a unit that drifts fails the build.
  *
@@ -27,7 +27,7 @@ class SynapseContractPinTest {
             "gatt_v2.json" to "ede7b591109b6f24153217d62c84c4776956228146069a7ba603745ae8241b00",
             "raw_frame_v1.json" to "eabc15036594f7c7bafe59f13dcb520275ab3bb360000c2bf08109526e1be7e6",
             "consumer_v2_vectors.json" to "d9db318e057773b5e664d73efe1c4665a77d78597ecf232351da4b46ff498e73",
-            "raw_frame_vectors_v1.json" to "fc3b66f2701912ef7760e16fad5fd1dbdc182aedbf91df34b36d7b7488edc73a",
+            "raw_frame_vectors_v1.json" to "a89cef203d21f068a036a749ec704655dc1e6b867e041cbd010d5359c73e420f",
             "band_scenarios_v1.json" to "a5a600f134c6bcf540d0cd18e92482d93d22bdb5af2d9c38036985398a25b14f",
             "session_60s.expected.json" to "a6d333ee250dbb4acec0dd27316609cbc346c0a7cb3dcc36ddfc0c8c7a6dc118",
             "session_60s.synapse.bin" to "e3abdd4471eaef9b0da0689ff1b82ea259214e4e58ff05e7e416808030e3f9c8",

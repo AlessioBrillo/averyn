@@ -302,7 +302,7 @@ paths:
           description: The summary; a field is null when its sidecar is absent or its consent was withdrawn
           content:
             application/json:
-              schema: { type: object, description: SynapseSummaryDto in shared/api }
+              schema: { type: object, description: "SynapseSummaryDto in shared/api; a raw stream's `modelPowerFrames` counts power frames that are modelled, not measured" }
         "401": { description: Missing or invalid token }
         "404": { description: The activity does not exist or is not owned by the caller }
   /v1/activities/{id}/synapse/raw/{stream}:
@@ -334,7 +334,7 @@ paths:
           description: The window, in the contract's units
           content:
             application/json:
-              schema: { type: object, description: SynapseWindowDto in shared/api }
+              schema: { type: object, description: "SynapseWindowDto in shared/api; `min`/`max` are null where the band marked a value not available" }
         "400": { description: Malformed activity id or an empty window }
         "401": { description: Missing or invalid token }
         "403": { description: The `raw_signals` consent is not granted }

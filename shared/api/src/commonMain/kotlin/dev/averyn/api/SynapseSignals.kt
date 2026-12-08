@@ -92,6 +92,8 @@ data class SynapseRawStreamDto(
     val startMs: Long,
     val endMs: Long,
     val gaps: List<SynapseGapDto>,
+    /** POWER frames whose current and power are the band's model, not a measurement. Zero for every other stream. */
+    val modelPowerFrames: Int = 0,
 )
 
 /**
@@ -117,7 +119,7 @@ data class SynapseSegmentDto(
     val bucketMs: Double,
     /** Samples per bucket: 1 is the signal itself, then 10, 100, ... */
     val bucketSamples: Int,
-    /** `[channel][bucket]`, in the channel's unit. */
-    val min: List<List<Double>>,
-    val max: List<List<Double>>,
+    /** `[channel][bucket]`, in the channel's unit; null where the band marked the value "not available". */
+    val min: List<List<Double?>>,
+    val max: List<List<Double?>>,
 )
