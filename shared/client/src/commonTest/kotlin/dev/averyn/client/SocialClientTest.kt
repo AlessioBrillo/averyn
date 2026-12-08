@@ -1,5 +1,6 @@
 package dev.averyn.client
 
+import dev.averyn.api.ActivityDetails
 import dev.averyn.api.ReportRequest
 import dev.averyn.api.SocialProfile
 import io.ktor.client.HttpClient
@@ -32,6 +33,32 @@ class SocialClientTest {
             sleeper = {},
             nowMs = { 0L },
         )
+
+    @Test
+    fun `the feed is paged and the details are a PUT of the whole pair`() =
+        runTest {
+            val seen = mutableListOf<HttpRequestData>()
+            val c =
+                client {
+                    seen.add(it)
+                    val body = if (it.method == HttpMethod.Get) """{"items":[],"nextCursor":null}""" else "{}"
+                    respond(body, HttpStatusCode.OK, jsonHeaders)
+                }
+            assertEquals(emptyList(), c.feed("t", "c1").value?.items)
+            assertNotNull(c.saveActivityDetails("t", "a1", ActivityDetails(title = "Hill")).value)
+            assertEquals("https://server.example/v1/feed?limit=20&cursor=c1", seen[0].url.toString())
+            assertEquals(HttpMethod.Put, seen[1].method)
+            assertEquals("/v1/activities/a1/details", seen[1].url.encodedPath)
+            assertEquals("""{"title":"Hill","description":null}""", (seen[1].body as TextContent).text)
+        }
+
+    @Test
+    fun `the part of the day of a default title`() {
+        assertEquals(
+            listOf(DayPart.NIGHT, DayPart.MORNING, DayPart.AFTERNOON, DayPart.EVENING, DayPart.NIGHT),
+            listOf(4, 5, 12, 18, 22).map(DayPart::of),
+        )
+    }
 
     @Test
     fun `a follow is a POST to the person and answers the relation`() =
