@@ -28,6 +28,10 @@ updates:
     groups:
       docker-images:
         patterns: ["*"]
+    ignore:
+      # The project is on JDK 21 (build, CI and runtime together); a new major is a decision, not an update.
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
     labels: [dependencies]
     commit-message: { prefix: "chore(deps)" }
   - package-ecosystem: docker-compose
