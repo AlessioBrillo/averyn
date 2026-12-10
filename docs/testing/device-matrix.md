@@ -18,7 +18,7 @@ OS version · device model/vendor · battery state · signal quality · app stat
 
 ## Launch exit criteria
 
-The public launch ([roadmap](../product/roadmap.md#mvp-l-launch)) needs, on ≥ 2 Android and ≥ 2 iOS devices: S1–S28 green, **and** the rows of every launch feature green: S32–S41 (profile, zones, map, imports, deletion, health platforms, language) and S42–S48 (privacy zones, share card, voice cues, progress, onboarding, accessibility), and S51–S57 (social S1 and the feed; run them with the [social session](social-session.md)). S29–S31 and S49–S50 (Synapse) are needed only for the Synapse beta.
+The public launch ([roadmap](../product/roadmap.md#mvp-l-launch)) needs, on ≥ 2 Android and ≥ 2 iOS devices: S1–S28 green, **and** the rows of every launch feature green: S32–S41 (profile, zones, map, imports, deletion, health platforms, language) and S42–S48 (privacy zones, share card, voice cues, progress, onboarding, accessibility), and S51–S57 (social S1 and the feed; S58 if likes and comments ship; run them with the [social session](social-session.md)). S29–S31 and S49–S50 (Synapse) are needed only for the Synapse beta.
 
 ## Scenarios (each run records pass/fail + notes)
 
@@ -83,6 +83,7 @@ Setup common to all: fully charged unless the scenario says otherwise, precise l
 | S55 | Report | Report a profile and an activity; read them with the SQL of the [moderation runbook](../runbooks/moderation.md) | One open report per target; the reporter's id is stored; after the reporter deletes the account the row stays with no reporter |
 | S56 | Shared link page | Open a `link` page signed out on a phone; change the activity back to `private` | The page has `X-Robots-Tag: noindex` and a robots meta; after the change the old link answers `404`; the track is cut |
 | S57 | Feed | A follows B (accepted); B has a zone at the start and activities `private`, `followers`, `public` and `link`, one with a title and a description; B then blocks A | Before the accept nothing of B is listed; after it the `followers` and `public` ones appear newest first with title and description, never `private` or `link`; the route drawing has no point in the zone; no heart-rate value; after the block they are gone |
+| S58 | Likes and comments | A follows B (accepted), C does not; B has a `public` and a `followers` activity. A likes and comments both, C likes the public one and tries to comment; B opens the app; B deletes a comment; B makes the `followers` one private | C's comment is refused; B's in-app list shows the likes and comments with a count that clears when read; a deleted comment is gone for everyone; after the change to private nobody but B sees its likes and comments |
 
 ### Recovery loss (S5/S6)
 
