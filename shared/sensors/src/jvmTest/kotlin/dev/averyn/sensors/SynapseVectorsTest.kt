@@ -139,6 +139,8 @@ class SynapseVectorsTest {
         assertEquals(327.66, checkNotNull(f.temperatureCelsius), 1e-9)
         assertTrue(f.leadOff)
         assertTrue(f.clockWrapped)
+        assertTrue(f.linkStart)
+        assertTrue(f.ecgSignalAbsent)
         assertEquals(true, f.charging)
     }
 
@@ -223,6 +225,7 @@ class SynapseVectorsTest {
             assertEquals(expected.getValue("sample_format").jsonPrimitive.content, h.format.name.lowercase(), name)
             assertEquals(expected.getValue("dropped").jsonPrimitive.int, h.dropped, name)
             assertEquals(expected.getValue("power_is_model").jsonPrimitive.boolean, h.powerIsModel, name)
+            assertEquals(expected.getValue("link_start").jsonPrimitive.boolean, h.linkStart, name)
             assertEquals(
                 expected.getValue("values").jsonArray.map { it.jsonPrimitive.int },
                 frame.values.toList(),

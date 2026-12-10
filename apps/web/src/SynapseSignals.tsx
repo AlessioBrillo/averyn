@@ -34,6 +34,8 @@ function gapReason(gap: SynapseGap): string {
       return t('Frames lost on the link')
     case 'device_dropped':
       return t('Samples dropped by the band')
+    case 'reconnect':
+      return t('The phone lost the band and found it again')
     default:
       return t('The band restarted')
   }

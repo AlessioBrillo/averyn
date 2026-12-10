@@ -379,7 +379,7 @@ export const getRecords = () => get<PersonalRecords>('/v1/me/records')
 export interface SynapseGap {
   tMs: number
   durMs: number
-  reason: 'lost_frames' | 'device_dropped' | 'restart'
+  reason: 'lost_frames' | 'device_dropped' | 'restart' | 'reconnect'
   count: number
 }
 

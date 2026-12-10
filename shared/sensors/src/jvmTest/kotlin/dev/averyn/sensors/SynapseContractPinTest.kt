@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The contract files of the device repository (`SYNAPSE-24` MVP-2.20, contract 2.3), vendored here and
+ * The contract files of the device repository (`SYNAPSE-24` MVP-2.21, contract 2.4), vendored here and
  * pinned by checksum so that a change of the contract is a decision and not an accident (ADR-0030). The constants
  * of this module are compared with the vendored JSON: a UUID, a size or a unit that drifts fails the build.
  *
@@ -24,14 +24,14 @@ class SynapseContractPinTest {
         mapOf(
             // Retired, byte-identical: kept only because the research service UUIDs live in it, not in v2.
             "gatt_v1.json" to "0c6b9e38fccbf5510ea82741ed5b40c2b2338ce08fe47a7e5655f75a6b0688a9",
-            "gatt_v2.json" to "ede7b591109b6f24153217d62c84c4776956228146069a7ba603745ae8241b00",
-            "raw_frame_v1.json" to "eabc15036594f7c7bafe59f13dcb520275ab3bb360000c2bf08109526e1be7e6",
-            "consumer_v2_vectors.json" to "d9db318e057773b5e664d73efe1c4665a77d78597ecf232351da4b46ff498e73",
-            "raw_frame_vectors_v1.json" to "a89cef203d21f068a036a749ec704655dc1e6b867e041cbd010d5359c73e420f",
-            "band_scenarios_v1.json" to "a5a600f134c6bcf540d0cd18e92482d93d22bdb5af2d9c38036985398a25b14f",
-            "session_60s.expected.json" to "a6d333ee250dbb4acec0dd27316609cbc346c0a7cb3dcc36ddfc0c8c7a6dc118",
-            "session_60s.synapse.bin" to "e3abdd4471eaef9b0da0689ff1b82ea259214e4e58ff05e7e416808030e3f9c8",
-            "session_60s.synapse-raw.bin" to "7fe291e0c7596fb49a074996ae8f3013bab0037ce908f600a07ec1e91b30b3b4",
+            "gatt_v2.json" to "36e86e0e4199e5583c20c9d39cf41be812c366cd259f4411217a239d0eca39d5",
+            "raw_frame_v1.json" to "0766dc8eed00e0f13a60d3e3039c9f6c176a7941105b5f3a27411390813d63a7",
+            "consumer_v2_vectors.json" to "12124541f5812b1f1cdd99abcc639ce8ad2dc366c1df2419ae442b306d655f7a",
+            "raw_frame_vectors_v1.json" to "cd1f5362a8a7de619a3fcd9f697dac18fd0f59e306afb6653260332bd210ef7e",
+            "band_scenarios_v1.json" to "7c5748855a9b43c3a8990a69f031336c758b14e8cd5c8702bcff0b090a6b3697",
+            "session_60s.expected.json" to "987673e2207a4ee6c108325ff266034778861569130f9f990e00b032aa639287",
+            "session_60s.synapse.bin" to "04182ed2eaba73ec5b0f66016386e9bb86b495ffd40d947567f2bd55db430403",
+            "session_60s.synapse-raw.bin" to "1a9443c5e6c18bdd851b7fe8ccfbe678e3898a145cd7032d79a22b8d666cbd4d",
         )
 
     private fun bytes(name: String): ByteArray =
@@ -48,8 +48,8 @@ class SynapseContractPinTest {
     }
 
     @Test
-    fun theVendoredContractIsVersion23() {
-        assertEquals("2.3", gatt.getValue("version").jsonPrimitive.content)
+    fun theVendoredContractIsVersion24() {
+        assertEquals("2.4", gatt.getValue("version").jsonPrimitive.content)
     }
 
     /** Since 2.3 the research UUIDs live in gatt_v2 too; the retired gatt_v1 copy must keep agreeing with them. */
@@ -89,7 +89,7 @@ class SynapseContractPinTest {
     fun theRawFrameFlagBitsAreTheContractsOwn() {
         val raw = Json.parseToJsonElement(bytes("raw_frame_v1.json").toString(Charsets.UTF_8)).jsonObject
         val bits = raw.getValue("flag_bits").jsonObject.mapValues { it.value.jsonPrimitive.int }
-        assertEquals(mapOf("ts_epoch_wrapped" to 0, "power_is_model" to 1), bits)
+        assertEquals(mapOf("ts_epoch_wrapped" to 0, "power_is_model" to 1, "link_start" to 2), bits)
         assertEquals(1 shl bits.getValue("ts_epoch_wrapped"), SYNAPSE_RAW_FLAG_TS_EPOCH_WRAPPED)
         assertEquals(1 shl bits.getValue("power_is_model"), SYNAPSE_RAW_FLAG_POWER_IS_MODEL)
     }
@@ -274,7 +274,17 @@ class SynapseContractPinTest {
     @Test
     fun theFlagsAndHealthBitsAreTheOnesTheParserTests() {
         val flags = gatt.getValue("flags").jsonObject.mapValues { it.value.jsonPrimitive.int }
-        assertEquals(mapOf("charging" to 0, "lead_off" to 1, "transmitting" to 2, "clock_wrapped" to 3), flags)
+        assertEquals(
+            mapOf(
+                "charging" to 0,
+                "lead_off" to 1,
+                "transmitting" to 2,
+                "clock_wrapped" to 3,
+                "link_start" to 4,
+                "ecg_signal_absent" to 5,
+            ),
+            flags,
+        )
         val health = gatt.getValue("sensor_health_bits").jsonObject.mapValues { it.value.jsonPrimitive.int }
         assertEquals(
             mapOf(

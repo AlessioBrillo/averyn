@@ -40,6 +40,13 @@ a commit on `main`; the upgrade runbook uses commit ids.
 
 ### Fixed
 
+- Synapse band contract 2.4: the band restarts its sequence counters at every
+  BLE connection and now flags the first frame of each stream (`link_start`).
+  A reconnect is a reconnect (a `reconnect` gap on the web view), no longer up
+  to a minute of frames thrown away as late, nor a band reboot. The feature
+  flag `ecg_signal_absent` is decoded. Android counts and logs control-point
+  writes (set_time, start, stop) the band refused.
+
 - The license metadata: `README`, `CONTRIBUTING` and `NOTICE` now agree on
   AGPL-3.0-or-later.
 - The OpenAPI document declares its license, servers, tags and contact, and the

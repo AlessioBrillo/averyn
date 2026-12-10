@@ -42,6 +42,7 @@ fun buildFeatures(
     val gaps = ArrayList<SynapseGapDto>()
     var unknown = 0
     var statuses = 0
+    var previousDeviceMillis: Long? = null
     for (record in file.records) {
         if (record.frame.size == SYNAPSE_STATUS_BYTES) {
             statuses++
@@ -54,11 +55,17 @@ fun buildFeatures(
         }
         val f = (parsed as? SynapseFrameResult.Frame)?.frame ?: continue
         val ms = record.receivedNanos / 1_000_000
-        when (val verdict = tracker.classify(f.sequence)) {
+        val clockFell = previousDeviceMillis?.let { f.deviceMillis < it } ?: false
+        previousDeviceMillis = f.deviceMillis
+        when (val verdict = tracker.classify(f.sequence, f.linkStart, clockFell)) {
             SynapseSequenceVerdict.OutOfOrder -> continue // a repeat or a late frame adds no point
             SynapseSequenceVerdict.Restart -> {
                 val last = elapsed.lastOrNull() ?: ms
                 gaps += SynapseGapDto(last, max(0L, ms - last), "restart", 1)
+            }
+            SynapseSequenceVerdict.Reconnect -> {
+                val last = elapsed.lastOrNull() ?: ms
+                gaps += SynapseGapDto(last, max(0L, ms - last), "reconnect", 1)
             }
             is SynapseSequenceVerdict.InOrder ->
                 if (verdict.missed > 0) {

@@ -60,6 +60,7 @@ class SynapseFixturesTest {
             assertEquals(e.getValue("lost_frames").jsonPrimitive.int, s.lostFrames, "$name/$stream lost")
             assertEquals(e.getValue("out_of_order").jsonPrimitive.int, s.outOfOrder, "$name/$stream out_of_order")
             assertEquals(e.getValue("restarts").jsonPrimitive.int, s.restarts, "$name/$stream restarts")
+            assertEquals(e["reconnects"]?.jsonPrimitive?.int ?: 0, s.reconnects, "$name/$stream reconnects")
             assertEquals(
                 e.getValue("timeline_us").jsonArray.map { it.jsonPrimitive.long },
                 s.timelineUs,
@@ -88,7 +89,8 @@ class SynapseFixturesTest {
     @Test
     fun everyRawScenarioDrawsTheSameConclusionsAsTheReference() {
         val scenarios = json("band_scenarios_v1.json").getValue("raw").jsonArray.map { it.jsonObject }
-        assertEquals(7, scenarios.size) // clean, lost, restart, wrap, device-reported loss, invalid, repeat and late
+        // clean, lost, restart, two reconnects, wrap, device-reported loss, invalid, repeat and late
+        assertEquals(9, scenarios.size)
         for (scenario in scenarios) {
             val name = scenario.getValue("name").jsonPrimitive.content
             val session = SynapseRawSession()
@@ -112,13 +114,16 @@ class SynapseFixturesTest {
         val tracker = SynapseSequenceTracker()
         var unknown = 0
         var accepted = 0
+        var lastMillis: Long? = null
         for (entry in l1.getValue("frames").jsonArray.map { it.jsonObject }) {
             val frame = hex(entry.getValue("hex").jsonPrimitive.content)
             when (val parsed = parseSynapseFeatureFrame(frame)) {
                 is SynapseFrameResult.UnknownVersion -> unknown++
                 is SynapseFrameResult.Frame -> {
                     accepted++
-                    tracker.classify(parsed.frame.sequence)
+                    val f = parsed.frame
+                    tracker.classify(f.sequence, f.linkStart, lastMillis?.let { f.deviceMillis < it } ?: false)
+                    lastMillis = f.deviceMillis
                     val values = entry.getValue("values").jsonObject
                     // Warm-up frames carry sentinels: nothing but the heart rate is known yet.
                     val expectedSqi = values["ppg_sqi"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.int
@@ -129,6 +134,7 @@ class SynapseFixturesTest {
         }
         assertEquals(expected.getValue("lost_frames").jsonPrimitive.int, tracker.lostFrames)
         assertEquals(expected.getValue("restarts").jsonPrimitive.int, tracker.restarts)
+        assertEquals(expected.getValue("reconnects").jsonPrimitive.int, tracker.reconnects)
         assertEquals(expected.getValue("out_of_order").jsonPrimitive.int, tracker.outOfOrderFrames)
         assertEquals(expected.getValue("unknown_version_frames").jsonPrimitive.int, unknown)
         assertEquals(expected.getValue("accepted_frames").jsonPrimitive.int, accepted)
@@ -173,7 +179,7 @@ class SynapseFixturesTest {
                     when (val parsed = parseSynapseFeatureFrame(record.frame)) {
                         is SynapseFrameResult.Frame -> {
                             features++
-                            tracker.classify(parsed.frame.sequence)
+                            tracker.classify(parsed.frame.sequence, parsed.frame.linkStart)
                         }
                         is SynapseFrameResult.UnknownVersion -> unknown++
                         is SynapseFrameResult.Truncated -> error("a feature record is cut")

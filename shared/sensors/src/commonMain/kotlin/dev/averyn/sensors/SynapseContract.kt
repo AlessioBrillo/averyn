@@ -1,6 +1,6 @@
 package dev.averyn.sensors
 
-// The GATT identifiers of a Synapse band, contract 2.2 (`contracts/gatt_v2.json` and `gatt_v1.json` of the device
+// The GATT identifiers of a Synapse band, contract 2.4 (`contracts/gatt_v2.json` and `gatt_v1.json` of the device
 // repository; vendored and pinned by checksum in the tests, ADR-0030). They are constants and not parsed at run
 // time: a test compares each one with the vendored contract, so a change of the contract fails the build.
 

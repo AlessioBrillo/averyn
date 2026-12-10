@@ -19,6 +19,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.ParcelUuid
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.content.ContextCompat
 import dev.averyn.sensors.HeartRateSample
 import dev.averyn.sensors.ParseResult
@@ -51,6 +52,7 @@ private val HEART_RATE_MEASUREMENT = UUID.fromString("00002a37-0000-1000-8000-00
 private val CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 private const val SCAN_TIMEOUT_MS = 15_000L
 private const val STEP_TIMEOUT_MS = 5_000L
+private const val LOG_TAG = "SynapseBle"
 
 /** MTU exchange plus service discovery; a band that does not answer in this time is reconnected. */
 private const val SERVICES_TIMEOUT_MS = 15_000L
@@ -114,6 +116,15 @@ class SynapseBleAdapter(
 
     @Volatile
     private var stepper = GattStepper()
+
+    /**
+     * Control-point writes (set_time, start, stop) the band refused or that never completed. The band answers a bad
+     * write with an ATT error; before, the result was dropped and a band without a clock or with its raw streams off
+     * looked like a working one.
+     */
+    @Volatile
+    var refusedControlWrites: Int = 0
+        private set
 
     @Volatile
     private var recorder: SynapseRecorder? = null
@@ -342,10 +353,16 @@ class SynapseBleAdapter(
         gatt.getService(HEART_RATE_SERVICE)?.getCharacteristic(HEART_RATE_MEASUREMENT)?.let { hr ->
             steps.step(STEP_TIMEOUT_MS) { enableNotifications(gatt, hr) }
         }
-        steps.step(STEP_TIMEOUT_MS) { writeControl(gatt, SynapseControl.setTime(System.currentTimeMillis())) }
-        steps.step(STEP_TIMEOUT_MS) {
-            writeControl(gatt, if (rawAllowed) SynapseControl.start() else SynapseControl.stop())
-        }
+        controlResult(
+            "set_time",
+            steps.step(STEP_TIMEOUT_MS) { writeControl(gatt, SynapseControl.setTime(System.currentTimeMillis())) },
+        )
+        controlResult(
+            if (rawAllowed) "start" else "stop",
+            steps.step(STEP_TIMEOUT_MS) {
+                writeControl(gatt, if (rawAllowed) SynapseControl.start() else SynapseControl.stop())
+            },
+        )
         return featureOk
     }
 
@@ -397,7 +414,16 @@ class SynapseBleAdapter(
     private fun writeControlAsync(bytes: ByteArray) {
         val gatt = currentGatt ?: return
         val steps = stepper
-        scope.launch { steps.step(STEP_TIMEOUT_MS) { writeControl(gatt, bytes) } }
+        scope.launch { controlResult("control", steps.step(STEP_TIMEOUT_MS) { writeControl(gatt, bytes) }) }
+    }
+
+    private fun controlResult(
+        what: String,
+        ok: Boolean,
+    ) {
+        if (ok) return
+        refusedControlWrites++
+        Log.w(LOG_TAG, "Synapse band refused or did not complete the $what control write")
     }
 
     private fun onHeartRate(data: ByteArray) {

@@ -15,6 +15,12 @@ const val SYNAPSE_RAW_FLAG_TS_EPOCH_WRAPPED = 0x01
  */
 const val SYNAPSE_RAW_FLAG_POWER_IS_MODEL = 0x02
 
+/**
+ * Header `flags` bit 2 (contract 2.4): the first frame of this stream since the connection opened. The band restarts
+ * its sequence there; its clock keeps running.
+ */
+const val SYNAPSE_RAW_FLAG_LINK_START = 0x04
+
 /** The streams of the research service. Ids are the wire values of the frame header. */
 enum class SynapseRawStream(
     val id: Int,
@@ -111,6 +117,8 @@ data class SynapseRawHeader(
      * false on the other streams: the bit means nothing there.
      */
     val powerIsModel: Boolean = false,
+    /** The first frame of this stream on a new connection (contract 2.4): the sequence restarts here. */
+    val linkStart: Boolean = false,
 )
 
 /** Why a raw frame was refused. Each is counted and the frame is never interpreted (contract: "counted as a loss"). */
@@ -181,6 +189,7 @@ fun decodeSynapseRawFrame(data: ByteArray): SynapseRawResult {
             format = format,
             dropped = u8(11),
             powerIsModel = stream == SynapseRawStream.POWER && u8(8) and SYNAPSE_RAW_FLAG_POWER_IS_MODEL != 0,
+            linkStart = u8(8) and SYNAPSE_RAW_FLAG_LINK_START != 0,
         ),
         values,
     )
