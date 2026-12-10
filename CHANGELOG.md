@@ -12,6 +12,13 @@ a commit on `main`; the upgrade runbook uses commit ids.
 
 ### Added
 
+- Social, slice S1 ([TDD-0018](docs/design/TDD-0018-social-graph.md)): public profile and handle, follow with
+  approval, block, report, per-activity visibility (`private`, `followers`, `public`, `link`), shared link page,
+  on web and Android.
+- Social, slice S2 ([TDD-0019](docs/design/TDD-0019-feed.md)): a chronological feed of your own activities and
+  of the people you follow, with a route drawing cut by your privacy zones; title and description of an activity.
+- Design of slice S3, likes, comments and in-app notifications ([TDD-0020](docs/design/TDD-0020-likes-comments.md)).
+- `AGENTS.md`, the guide for AI coding agents (`CLAUDE.md` imports it).
 - `NOTICE` with the copyright notice and the explicit AGPL-3.0-or-later grant.
 - `tools/ci/ci-local.sh` (and the Windows shim) so the Woodpecker gate can be run
   from a clone, without a server.

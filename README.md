@@ -4,17 +4,34 @@
 
 An open-source, self-hostable sports platform for iOS, Android and Web: recording, analysis, history and export, with no paywall on core features.
 
-**Status: pre-alpha.** The MVP-1 code, most of MVP-2 and several MVP-L slices are in place and covered by automated tests. **Nothing is verified on a real device yet**: the [device matrix](docs/testing/device-matrix.md) has 0 of 50 scenarios filled, and a feature is not "done" until its row is green ([ADR-0028](docs/adr/0028-consumer-launch-target.md)). The remaining launch work, with owners and estimates, is in [mvp-launch.md](docs/product/mvp-launch.md).
+## In plain words
+
+Averyn is an app to record your runs, rides, walks and hikes with your phone's GPS, see what you did (distance,
+pace, splits, heart rate if you wear a strap) and keep the history on a server **you or someone you trust runs**.
+You can share an activity with the people you follow, with everyone signed in, or with a private link; nothing is
+shared until you choose it, the place where you live can be hidden from every map, and your heart data is never
+shown to anyone else. There are no ads built on your data and no paywall on the core features.
+
+**Can I use it today?** Not yet as an everyday app: it is **pre-alpha**, there is no app in the stores, and it has not
+been tested on real phones. If you are curious, star or watch the repository; if you run your own servers, the
+[quickstart](#quickstart-self-hosting) starts a local copy.
+
+**Status: pre-alpha.** The MVP-1 code, most of MVP-2 and several MVP-L slices, including the first social slices
+(profiles, follows, a feed), are in place and covered by automated tests. **Nothing is verified on a real device
+yet**: the [device matrix](docs/testing/device-matrix.md) has 0 of 58 scenarios filled, and a feature is not "done"
+until its row is green ([ADR-0028](docs/adr/0028-consumer-launch-target.md)). The remaining launch work is in
+[mvp-launch.md](docs/product/mvp-launch.md).
 
 ## Status at a glance
 
 | Area | In code | Verified on a device | Notes |
 |---|---|---|---|
-| Tracking (Android, iOS) | yes, with tests | **no** | the device matrix is empty (0/50); emulators are not evidence |
+| Tracking (Android, iOS) | yes, with tests | **no** | the device matrix is empty (0/58); emulators are not evidence |
 | Backend, sync, account | yes, with tests | **no** | Testcontainers integration tests; one Ktor modular monolith |
 | Web app | yes, with tests | **no** | activity list and detail, map, analysis; **there is no admin interface** ([overview](docs/architecture/overview.md)) |
 | Analysis and records | yes, with tests | **no** | splits, elevation, series, best efforts, heart rate, zones |
 | Imports and export | GPX, FIT, archive | **no** | TCX is after MVP-L; export and deletion are implemented |
+| Social | profiles, follows, block, report, visibility, feed (web, Android) | **no** | likes and comments are designed ([TDD-0020](docs/design/TDD-0020-likes-comments.md)); iOS screens later |
 | Self-hosting | yes | **no** | Compose stack with PostgreSQL/PostGIS, object storage, Zitadel IdP and the web app |
 | iOS build | yes | **no** | built on macOS, not covered by CI; see [apps/ios](apps/ios/README.md) |
 
@@ -63,7 +80,7 @@ There are **no tagged releases yet**. Self-host from a commit on `main`; the fir
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Significant decisions go through an [ADR](docs/adr/README.md); non-trivial features start with a design doc ([docs/design](docs/design/template.md)). Security issues go through [SECURITY.md](SECURITY.md), never a public issue.
+Read [CONTRIBUTING.md](CONTRIBUTING.md). AI coding agents start at [AGENTS.md](AGENTS.md). Significant decisions go through an [ADR](docs/adr/README.md); non-trivial features start with a design doc ([docs/design](docs/design/template.md)). Security issues go through [SECURITY.md](SECURITY.md), never a public issue.
 
 ## License
 

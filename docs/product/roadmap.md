@@ -30,7 +30,7 @@ Exit criteria (each one is verifiable; the checklist with owners and issues is [
 5. **Sensors.** Standard BLE HR on both platforms (a Synapse band works as a plain strap, level L0). The Synapse feature frame stays a beta that starts when the prototype exists.
 6. **Managed cloud.** Open sign-up with email verification, an EU instance, off-site backups proven by a restore, monitoring and alerting, a high published anti-abuse limit per account ([ADR-0032](../adr/0032-revenue-model.md)).
 7. **Legal and stores.** Privacy policy and terms, Apple privacy label, Play data safety, in-app account deletion, store accounts (personal), the closed test that a new personal Play account requires.
-8. **Quality.** The checks of the [CI gate](../../CLAUDE.md) are green on the final tree; iOS and the signed-in round trip have a recorded run (CI or the documented manual pre-release check) until their jobs are ported to Woodpecker.
+8. **Quality.** The checks of the [CI gate](../../AGENTS.md#ci-gate) are green on the final tree; iOS and the signed-in round trip have a recorded run (CI or the documented manual pre-release check) until their jobs are ported to Woodpecker.
 
 Out of MVP-L: TCX, reading from HealthKit / Health Connect, the Synapse inference worker, laps, offline maps and navigation (MVP-3), segments and the later social slices (MVP-4; the first social slice S1 is in the launch, [ADR-0036](../adr/0036-social-in-the-launch.md)).
 
