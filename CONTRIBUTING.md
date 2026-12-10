@@ -2,8 +2,8 @@
 
 ## Ground rules
 
-1. **Nothing lands on `main` without a PR and a green Woodpecker gate.** `main` is protected (PR required, linear history). The Woodpecker server is not connected to the repository yet: until it is, run `tools/ci/ci-local.sh` before opening the PR, and the check will be made required when the server reports it.
-2. **Conventional Commits** for PR titles (`feat(tracking): …`, `fix(backend): …`, `docs: …`, `chore: …`). Scopes: `tracking`, `metrics`, `domain`, `backend`, `android`, `ios`, `web`, `sync`, `import`, `records`, `infra`, `docs`, `deps`, `ci`.
+1. **Nothing lands on `main` without a PR and a green Woodpecker gate.** `main` is protected (PR required, linear history); PRs are squash-merged with the PR title as the commit title, and the branch is deleted on merge. The Woodpecker server is not connected to the repository yet: until it is, run `tools/ci/ci-local.sh` before opening the PR, and the check will be made required when the server reports it.
+2. **Conventional Commits** for PR titles (`feat(tracking): …`, `fix(backend): …`, `docs: …`, `chore: …`). Scopes: `tracking`, `metrics`, `domain`, `backend`, `android`, `ios`, `web`, `sync`, `import`, `records`, `social`, `api`, `client`, `synapse`, `infra`, `docs`, `deps`, `ci`.
 3. **Decisions are written down.** Anything that is hard to reverse (framework, storage format, protocol, license, public API shape) needs an ADR in `docs/adr/` in the same PR or before it.
 4. **Non-trivial features start with a design doc** in `docs/design/` (copy `template.md`). Trivial changes don't.
 5. **Tests ship with logic.** Tracking, metrics and sync code without tests will not be merged. GPS behavior is tested against fixtures in `tests/gps-fixtures/`.

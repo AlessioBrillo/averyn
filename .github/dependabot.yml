@@ -1,3 +1,5 @@
+# Weekly dependency updates, one grouped PR per ecosystem. The gate is Woodpecker (run `tools/ci/ci-local.sh` on
+# the PR branch before merging); GitHub Actions is not used, so it is not tracked here.
 version: 2
 updates:
   - package-ecosystem: gradle
@@ -6,6 +8,11 @@ updates:
     groups:
       gradle-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # Compose 1.13 (BOM 2026.12) needs compileSdk 37.1; lift this together with the compileSdk change.
+      - dependency-name: "androidx.compose:compose-bom"
+        versions: [">= 2026.12.00"]
+    labels: [dependencies]
     commit-message: { prefix: "chore(deps)" }
   - package-ecosystem: npm
     directory: /apps/web
@@ -13,16 +20,21 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    labels: [dependencies]
     commit-message: { prefix: "chore(deps)" }
-  - package-ecosystem: github-actions
-    directory: /
-    schedule: { interval: weekly }
-    commit-message: { prefix: "chore(ci)" }
   - package-ecosystem: docker
     directory: /infrastructure/docker
     schedule: { interval: weekly }
+    groups:
+      docker-images:
+        patterns: ["*"]
+    labels: [dependencies]
     commit-message: { prefix: "chore(deps)" }
   - package-ecosystem: docker-compose
     directory: /infrastructure/compose
     schedule: { interval: weekly }
+    groups:
+      compose-images:
+        patterns: ["*"]
+    labels: [dependencies]
     commit-message: { prefix: "chore(deps)" }

@@ -16,4 +16,4 @@
 
 ## How it was tested
 
-<!-- Commands run; for tracking changes, device + OS + scenario from docs/testing/device-matrix.md -->
+<!-- The gate (tools/ci/ci-local.sh) and other commands run; for tracking changes, device + OS + scenario from docs/testing/device-matrix.md. Say what was NOT verified (device, iOS, browser). -->
