@@ -56,7 +56,7 @@ data class SynapseGapDto(
     /** Where it starts, milliseconds since the recording began. */
     val tMs: Long,
     val durMs: Long,
-    /** `lost_frames`, `device_dropped` or `restart`. */
+    /** `lost_frames`, `device_dropped`, `restart` or `reconnect` (the link dropped and came back). */
     val reason: String,
     /** Frames or samples, depending on the reason. */
     val count: Int,

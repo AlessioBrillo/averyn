@@ -210,6 +210,7 @@ export const it: Record<string, string> = {
   'Frames lost on the link': 'Frame persi sul collegamento',
   'Samples dropped by the band': 'Campioni scartati dalla band',
   'The band restarted': 'La band si è riavviata',
+  'The phone lost the band and found it again': "Il telefono ha perso la band e l'ha ritrovata",
   'No gaps: the band sent everything the phone received.': 'Nessun buco: la band ha inviato tutto ciò che il telefono ha ricevuto.',
   'Gaps in the data': 'Buchi nei dati',
   'Length': 'Durata',

@@ -222,6 +222,7 @@ class SynapseRecording private constructor(
                     when {
                         current == null -> null
                         outcome.restart -> "restart"
+                        outcome.reconnect -> "reconnect"
                         outcome.missed > 0 -> "lost_frames"
                         header.dropped > 0 -> "device_dropped"
                         else -> null

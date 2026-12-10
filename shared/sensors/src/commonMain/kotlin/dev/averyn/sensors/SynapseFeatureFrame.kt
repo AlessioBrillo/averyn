@@ -63,6 +63,10 @@ data class SynapseFeatureFrame(
     val leadOff: Boolean,
     val transmitting: Boolean,
     val clockWrapped: Boolean,
+    /** Contract 2.4: the first feature frame of this connection; the sequence restarts here. */
+    val linkStart: Boolean = false,
+    /** Contract 2.4: the ECG input has not moved for seconds (front end dead or unplugged). */
+    val ecgSignalAbsent: Boolean = false,
 )
 
 /**
@@ -147,6 +151,8 @@ fun parseSynapseFeatureFrame(data: ByteArray): SynapseFrameResult {
             leadOff = flags and 0x02 != 0,
             transmitting = flags and 0x04 != 0,
             clockWrapped = flags and 0x08 != 0,
+            linkStart = flags and 0x10 != 0,
+            ecgSignalAbsent = flags and 0x20 != 0,
         ),
     )
 }

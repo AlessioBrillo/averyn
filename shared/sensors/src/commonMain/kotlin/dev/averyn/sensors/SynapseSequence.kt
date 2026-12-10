@@ -10,8 +10,14 @@ sealed class SynapseSequenceVerdict {
     /** A repeat, or a late frame: counted apart, adds nothing, and does not move the counter back. */
     data object OutOfOrder : SynapseSequenceVerdict()
 
-    /** The counter fell by more than the out-of-order window: the band rebooted. Its clock restarts too. */
+    /** The band rebooted: its counter and its clock restarted. Do not join this run to the old one. */
     data object Restart : SynapseSequenceVerdict()
+
+    /**
+     * Contract 2.4 `link_start` with a clock that kept running: the link dropped and came back. The counter restarts
+     * with every connection; the timeline continues, with a hole as long as the outage.
+     */
+    data object Reconnect : SynapseSequenceVerdict()
 }
 
 /**
@@ -39,15 +45,35 @@ class SynapseSequenceTracker {
     var outOfOrderFrames: Int = 0
         private set
 
-    /** How many times the counter restarted (the band rebooted or reconnected). */
+    /** How many times the band rebooted. */
     var restarts: Int = 0
         private set
 
-    /** Notes the sequence of a frame and says how it stands. */
-    fun classify(sequence: Int): SynapseSequenceVerdict {
+    /** How many times the link dropped and came back (contract 2.4 `link_start`). */
+    var reconnects: Int = 0
+        private set
+
+    /**
+     * Notes the sequence of a frame and says how it stands. [linkStart] is the frame's contract 2.4 bit: the band
+     * restarts every counter at each connection, so the step back says nothing; [clockFell] (the band's clock went
+     * backwards since the previous frame) then tells a reboot from a reconnect.
+     */
+    fun classify(
+        sequence: Int,
+        linkStart: Boolean = false,
+        clockFell: Boolean = false,
+    ): SynapseSequenceVerdict {
         val previous = last
         last = sequence
         if (previous == null) return SynapseSequenceVerdict.InOrder(0)
+        if (linkStart) {
+            if (clockFell) {
+                restarts++
+                return SynapseSequenceVerdict.Restart
+            }
+            reconnects++
+            return SynapseSequenceVerdict.Reconnect
+        }
         val missed = (sequence - previous - 1) and 0xFFFF
         // A distance over half the counter is a step backwards (or a repeat), not 60 000 lost frames.
         if (missed >= 0x8000) {

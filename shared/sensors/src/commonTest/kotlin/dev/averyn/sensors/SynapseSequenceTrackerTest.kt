@@ -72,4 +72,29 @@ class SynapseSequenceTrackerTest {
         assertEquals(0, tracker.onFrame(40_000))
         assertEquals(0, tracker.lostFrames)
     }
+
+    @Test
+    fun aReconnectWithinTheWindowIsNotLateFrames() {
+        // Contract 2.4: the band restarts its counter at every connection. Without link_start, a link that dropped
+        // after 10 frames made the next 10 look like repeats and they were thrown away.
+        val tracker = SynapseSequenceTracker()
+        for (seq in 0..10) tracker.classify(seq)
+
+        assertEquals(SynapseSequenceVerdict.Reconnect, tracker.classify(0, linkStart = true))
+        assertEquals(SynapseSequenceVerdict.InOrder(0), tracker.classify(1))
+        assertEquals(1, tracker.reconnects)
+        assertEquals(0, tracker.restarts)
+        assertEquals(0, tracker.outOfOrderFrames)
+        assertEquals(0, tracker.lostFrames)
+    }
+
+    @Test
+    fun aLinkStartWithAClockThatFellIsARestart() {
+        val tracker = SynapseSequenceTracker()
+        tracker.classify(3)
+
+        assertEquals(SynapseSequenceVerdict.Restart, tracker.classify(0, linkStart = true, clockFell = true))
+        assertEquals(1, tracker.restarts)
+        assertEquals(0, tracker.reconnects)
+    }
 }
