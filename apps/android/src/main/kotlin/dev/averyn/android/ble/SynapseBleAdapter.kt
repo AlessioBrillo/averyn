@@ -94,16 +94,18 @@ class SynapseBleAdapter(
 
     /**
      * The consents in force, set by the application after each read of the server's answer. The recorder reads them
-     * before every write; a raw consent withdrawn mid-recording also stops the band's raw streams. One granted
-     * mid-recording takes effect on the next connection (the streams are subscribed when connecting).
+     * before every write. Nothing is subscribed without its grant (ADR-0026): `signal_quality` turns the feature and
+     * status notifications on or off on the running connection; a raw consent withdrawn mid-recording also stops the
+     * band's raw streams, one granted mid-recording takes effect on the next connection.
      */
     @Volatile
     var consents: SynapseConsents = SynapseConsents.NONE
         set(value) {
-            val rawRevoked = field.rawSignals && !value.rawSignals
+            val previous = field
             field = value
             recorder?.consents = value
-            if (rawRevoked) writeControlAsync(SynapseControl.stop())
+            if (previous.signalQuality != value.signalQuality) setFeatureNotificationsAsync(value.signalQuality)
+            if (previous.rawSignals && !value.rawSignals) writeControlAsync(SynapseControl.stop())
         }
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -309,17 +311,22 @@ class SynapseBleAdapter(
                         status: Int,
                     ) = steps.done(status == BluetoothGatt.GATT_SUCCESS)
 
+                    // Android 13+ hands the value as an argument: reading `characteristic.value` there can see the
+                    // next notification's bytes, and a raw stream sends them fast. Older systems call the deprecated
+                    // overload (the same split as BleHrAdapter).
+                    override fun onCharacteristicChanged(
+                        gatt: BluetoothGatt,
+                        characteristic: BluetoothGattCharacteristic,
+                        value: ByteArray,
+                    ) = onNotification(characteristic.uuid, value)
+
+                    @Deprecated("Deprecated in Java")
                     override fun onCharacteristicChanged(
                         gatt: BluetoothGatt,
                         characteristic: BluetoothGattCharacteristic,
                     ) {
-                        val data = characteristic.value ?: return
-                        if (characteristic.uuid == HEART_RATE_MEASUREMENT) {
-                            onHeartRate(data)
-                        } else {
-                            val sinceStart = (SystemClock.elapsedRealtimeNanos() - startNanos).coerceAtLeast(0L)
-                            recorder?.onNotify(characteristic.uuid.toString(), data, sinceStart)
-                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+                        onNotification(characteristic.uuid, characteristic.value ?: return)
                     }
                 }
             val gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
@@ -338,14 +345,18 @@ class SynapseBleAdapter(
         }
     }
 
-    /** Subscribes, then gives the band its clock and starts or stops the raw streams. False when the feature stream is lost. */
+    /**
+     * Subscribes, then gives the band its clock and starts or stops the raw streams. False when the feature stream
+     * was wanted (under `signal_quality`) and is lost; without that consent the band is a heart-rate sensor only.
+     */
     private suspend fun setUp(
         gatt: BluetoothGatt,
         steps: GattStepper,
     ): Boolean {
-        val rawAllowed = consents.rawSignals
-        var featureOk = false
-        for (uuid in synapseNotifyPlan(rawAllowed)) {
+        val granted = consents
+        val rawAllowed = granted.rawSignals
+        var featureOk = !granted.signalQuality
+        for (uuid in synapseNotifyPlan(granted)) {
             val ok = steps.step(STEP_TIMEOUT_MS) { enableNotifications(gatt, characteristic(gatt, uuid)) }
             if (uuid == dev.averyn.sensors.SYNAPSE_FEATURE_CHARACTERISTIC_UUID) featureOk = ok
         }
@@ -389,11 +400,29 @@ class SynapseBleAdapter(
     private fun enableNotifications(
         gatt: BluetoothGatt,
         characteristic: BluetoothGattCharacteristic?,
+        enable: Boolean = true,
     ): Boolean {
-        if (characteristic == null || !gatt.setCharacteristicNotification(characteristic, true)) return false
+        if (characteristic == null || !gatt.setCharacteristicNotification(characteristic, enable)) return false
         val descriptor = characteristic.getDescriptor(CCCD) ?: return false
-        descriptor.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+        descriptor.setValue(
+            if (enable) {
+                BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+            } else {
+                BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
+            },
+        )
         return gatt.writeDescriptor(descriptor)
+    }
+
+    /** The feature and status notifications switched on the running connection, after a change of `signal_quality`. */
+    private fun setFeatureNotificationsAsync(enable: Boolean) {
+        val gatt = currentGatt ?: return
+        val steps = stepper
+        scope.launch {
+            for (uuid in synapseFeatureCharacteristics) {
+                steps.step(STEP_TIMEOUT_MS) { enableNotifications(gatt, characteristic(gatt, uuid), enable) }
+            }
+        }
     }
 
     private fun writeControl(
@@ -424,6 +453,18 @@ class SynapseBleAdapter(
         if (ok) return
         refusedControlWrites++
         Log.w(LOG_TAG, "Synapse band refused or did not complete the $what control write")
+    }
+
+    private fun onNotification(
+        uuid: UUID,
+        data: ByteArray,
+    ) {
+        if (uuid == HEART_RATE_MEASUREMENT) {
+            onHeartRate(data)
+        } else {
+            val sinceStart = (SystemClock.elapsedRealtimeNanos() - startNanos).coerceAtLeast(0L)
+            recorder?.onNotify(uuid.toString(), data, sinceStart)
+        }
     }
 
     private fun onHeartRate(data: ByteArray) {

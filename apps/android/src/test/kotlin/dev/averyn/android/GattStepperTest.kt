@@ -6,6 +6,7 @@ import dev.averyn.android.ble.synapseNotifyPlan
 import dev.averyn.sensors.SYNAPSE_FEATURE_CHARACTERISTIC_UUID
 import dev.averyn.sensors.SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS
 import dev.averyn.sensors.SYNAPSE_STATUS_CHARACTERISTIC_UUID
+import dev.averyn.sensors.SynapseConsents
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -73,10 +74,15 @@ class GattStepperTest {
         }
 
     @Test
-    fun rawStreamsAreSubscribedOnlyUnderTheRawConsent() {
-        val base = listOf(SYNAPSE_FEATURE_CHARACTERISTIC_UUID, SYNAPSE_STATUS_CHARACTERISTIC_UUID)
-        assertEquals(base, synapseNotifyPlan(rawAllowed = false))
-        assertEquals(base + SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS.values, synapseNotifyPlan(rawAllowed = true))
+    fun nothingIsSubscribedWithoutItsConsent() {
+        val features = listOf(SYNAPSE_FEATURE_CHARACTERISTIC_UUID, SYNAPSE_STATUS_CHARACTERISTIC_UUID)
+        val raw = SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS.values.toList()
+        assertEquals(emptyList(), synapseNotifyPlan(SynapseConsents.NONE))
+        // Stress alone writes nothing (the recorder needs signal_quality), so it subscribes to nothing either.
+        assertEquals(emptyList(), synapseNotifyPlan(SynapseConsents(stressMonitoring = true)))
+        assertEquals(features, synapseNotifyPlan(SynapseConsents(signalQuality = true)))
+        assertEquals(raw, synapseNotifyPlan(SynapseConsents(rawSignals = true)))
+        assertEquals(features + raw, synapseNotifyPlan(SynapseConsents(signalQuality = true, rawSignals = true)))
     }
 
     @Test
