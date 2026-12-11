@@ -443,9 +443,9 @@ class SocialTest {
             assertEquals(HttpStatusCode.UnprocessableEntity, setProfile(alice, "has space").status)
             assertEquals(HttpStatusCode.UnprocessableEntity, setProfile(alice, "admin").status, "reserved")
             assertEquals(
-                HttpStatusCode.UnprocessableEntity,
+                HttpStatusCode.Forbidden,
                 setProfile(alice, "alice") { copy(ageConfirmed = false) }.status,
-                "a handle needs the age confirmation",
+                "a handle needs the age confirmation (TDD-0018 F8: 403)",
             )
             assertEquals(HttpStatusCode.OK, setProfile(alice, "  Alice.Runs ").status)
             val mine =
@@ -457,6 +457,11 @@ class SocialTest {
                 )
             assertEquals("alice.runs", mine.handle)
             assertTrue(mine.ageConfirmed)
+            assertEquals(
+                HttpStatusCode.OK,
+                setProfile(alice, "alice.runs") { copy(ageConfirmed = false) }.status,
+                "a confirmation given before holds",
+            )
             assertEquals(HttpStatusCode.Conflict, setProfile(bob, "ALICE.runs").status, "unique ignoring case")
 
             // The first change is free, the second one waits 30 days.
@@ -831,6 +836,10 @@ class SocialTest {
             )
             assertEquals(
                 HttpStatusCode.UnprocessableEntity,
+                report("""{"targetUserId":"$aliceId","targetActivityId":"not-an-id","reason":"privacy"}""").status,
+            )
+            assertEquals(
+                HttpStatusCode.UnprocessableEntity,
                 report("""{"targetUserId":"$bobId","reason":"spam"}""").status,
                 "not yourself",
             )
@@ -876,9 +885,16 @@ class SocialTest {
         app {
             val aliceId = idOf(alice)
             val bobId = idOf(bob)
+            val shown = insertActivity(bobId, Visibilities.PUBLIC)
+            val hidden = insertActivity(bobId, Visibilities.PRIVATE)
             send("PUT", "/v1/me/blocks/$bobId", alice)
             val againstBob = """{"targetUserId":"$bobId","reason":"abuse"}"""
             assertEquals(HttpStatusCode.Created, send("POST", "/v1/reports", alice, againstBob).status)
+            // An activity counts as what the reporter could see without the block; a private one still cannot be.
+            val onShown = """{"targetUserId":"$bobId","targetActivityId":"$shown","reason":"abuse"}"""
+            assertEquals(HttpStatusCode.Created, send("POST", "/v1/reports", alice, onShown).status)
+            val onHidden = """{"targetUserId":"$bobId","targetActivityId":"$hidden","reason":"abuse"}"""
+            assertEquals(HttpStatusCode.NotFound, send("POST", "/v1/reports", alice, onHidden).status)
             val againstAlice = """{"targetUserId":"$aliceId","reason":"abuse"}"""
             assertEquals(HttpStatusCode.NotFound, send("POST", "/v1/reports", bob, againstAlice).status)
         }
@@ -1009,8 +1025,11 @@ class SocialTest {
             assertFalse(rawExists(before), "the old object is gone")
             assertTrue(rawExists(after))
 
+            assertTrue(get("/v1/users/$aliceId") { bearerAuth(bob) }.bodyAsText().contains("\"hasAvatar\":true"))
             send("PUT", "/v1/me/blocks/${idOf(bob)}", alice)
             assertEquals(HttpStatusCode.NotFound, get("/v1/users/$aliceId/avatar") { bearerAuth(bob) }.status)
+            val card = get("/v1/users/$aliceId") { bearerAuth(bob) }.bodyAsText()
+            assertFalse(card.contains("\"hasAvatar\":true"), "the card does not promise an avatar it will not serve")
             assertEquals(HttpStatusCode.NoContent, send("DELETE", "/v1/me/avatar", alice).status)
             assertFalse(rawExists(after))
         }

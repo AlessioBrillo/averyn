@@ -598,7 +598,7 @@ paths:
         "409": { description: "The handle is taken, or it changed less than 30 days ago" }
         "422": { description: "Not a valid profile; nothing was stored" }
         "401": { description: Missing or invalid token }
-        "403": { description: The account was deleted }
+        "403": { description: "The account was deleted, or a handle or a non-private default without the age confirmation (`age not confirmed`, TDD-0018 F8); a confirmation given before holds" }
         "429": { description: "Per-user request limit reached, retry after the Retry-After seconds (TDD-0005)" }
   /v1/me/avatar:
     put:
@@ -1033,7 +1033,7 @@ paths:
   /v1/reports:
     post:
       summary: Report a profile or an activity (TDD-0018 F12)
-      description: Needs the age confirmation (403 `age not confirmed`). The reporter can only report what they can see, plus a person they blocked. The same open report twice is one. At most 20 may be open. Kept 6 months, without the reporter once that account is deleted (ADR-0036).
+      description: Needs the age confirmation (403 `age not confirmed`). The reporter can only report what they can see, plus a person they blocked (and the activities of that person the reporter could see without the block). The same open report twice is one. At most 20 may be open. Kept 6 months, without the reporter once that account is deleted (ADR-0036).
       security: [{ oidc: [] }]
       tags: [Social]
       requestBody:
@@ -1044,7 +1044,7 @@ paths:
       responses:
         "201": { description: Filed }
         "404": { description: The target is not visible to the caller }
-        "422": { description: "Not a valid report, or the caller reported themselves" }
+        "422": { description: "Not a valid report (a `targetActivityId` that is not an id included), or the caller reported themselves" }
         "401": { description: Missing or invalid token }
         "403": { description: "The account was deleted, or the age is not confirmed" }
         "429": { description: "A request limit (30 a minute for follow and report, with Retry-After) or the cap of 20 open reports (without it)" }

@@ -136,14 +136,13 @@ fun Application.social(
                             bio = body.bio?.trim()?.takeIf { it.isNotEmpty() },
                             sport = body.sport?.trim()?.takeIf { it.isNotEmpty() },
                         )
-                    val problem = p.problem()
-                    if (problem != null) return@put call.respond(HttpStatusCode.UnprocessableEntity, errorBody(problem))
-                    if (p.defaultVisibility != Visibilities.PRIVATE &&
-                        !p.ageConfirmed &&
-                        !io { store.ageConfirmed(me) }
-                    ) {
+                    // The age is a 403, like every other social action (TDD-0018 F8); a confirmation given before holds.
+                    val aged = p.ageConfirmed || io { store.ageConfirmed(me) }
+                    if (!aged && (!p.handle.isNullOrEmpty() || p.defaultVisibility != Visibilities.PRIVATE)) {
                         return@put call.respondAgeNotConfirmed()
                     }
+                    val problem = p.copy(ageConfirmed = aged).problem()
+                    if (problem != null) return@put call.respond(HttpStatusCode.UnprocessableEntity, errorBody(problem))
                     when (val result = io { store.putProfile(me, p) }) {
                         is ProfileResult.Saved -> call.respond(result.profile)
                         ProfileResult.HandleTaken ->
@@ -401,7 +400,10 @@ fun Application.social(
                         val activity =
                             request.targetActivityId?.let {
                                 it.toUuidOrNull()
-                                    ?: return@post call.respondNotFound()
+                                    ?: return@post call.respond(
+                                        HttpStatusCode.UnprocessableEntity,
+                                        errorBody("targetActivityId is not an id"),
+                                    )
                             }
                         if (target == null || target == me) {
                             return@post call.respond(
@@ -410,13 +412,21 @@ fun Application.social(
                             )
                         }
                         // A reporter can only report what they can see. The one exception: a person the reporter blocked,
-                        // because blocking first is what someone being harassed does.
+                        // because blocking first is what someone being harassed does; their activities count as what
+                        // the reporter could see without the blocks.
                         val visible =
                             io {
                                 val relation = access.relation(me, target)
                                 relation != null &&
                                     (relation.blockedByViewer || !relation.blockedViewer) &&
-                                    (activity == null || access.activity(me, target, activity) != null)
+                                    (
+                                        activity == null ||
+                                            access.activity(
+                                                relation.copy(blockedByViewer = false, blockedViewer = false),
+                                                target,
+                                                activity,
+                                            ) != null
+                                    )
                             }
                         if (!visible) return@post call.respondNotFound()
                         if (io { store.tooManyReports(me) }) {

@@ -235,7 +235,8 @@ class SocialStore(
             displayName = p.displayName,
             bio = p.bio.takeUnless { restricted },
             sport = p.sport.takeUnless { restricted },
-            hasAvatar = p.hasAvatar,
+            // The avatar route answers 404 across a block: the card does not promise a picture it will not serve.
+            hasAvatar = p.hasAvatar && (relation.self || !relation.blocked),
             relation = relationName(relation),
             restricted = restricted,
         )
