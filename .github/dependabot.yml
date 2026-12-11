@@ -40,5 +40,8 @@ updates:
     groups:
       compose-images:
         patterns: ["*"]
+    ignore:
+      # Held at 4.48: 4.50 failed the restore drill (issue #142). Lift this after three green restore drills in a row.
+      - dependency-name: "chrislusf/seaweedfs"
     labels: [dependencies]
     commit-message: { prefix: "chore(deps)" }
