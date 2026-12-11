@@ -13,6 +13,8 @@ import dev.averyn.android.ble.HrSensor
 import dev.averyn.android.ble.SynapseBleAdapter
 import dev.averyn.api.ConsentGrant
 import dev.averyn.api.UnitSystem
+import dev.averyn.client.ApiFailureKind
+import dev.averyn.client.ApiResult
 import dev.averyn.client.AverynClient
 import dev.averyn.client.HistoryRepository
 import dev.averyn.sensors.HeartRateSample
@@ -33,7 +35,12 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 
 class AverynApplication : Application() {
-    val auth: AuthManager by lazy { AuthManager(this) { clearServerCache() } }
+    val auth: AuthManager by lazy {
+        AuthManager(this) {
+            clearServerCache()
+            consentCache.edit().clear().apply()
+        }
+    }
     val store: ActivityStore by lazy { ActivityStore(Path(filesDir.absolutePath, "activities")) }
 
     /** More than one reader of the recorder's state (the screen, the service): a single slot made one erase the other. */
@@ -170,26 +177,29 @@ class AverynApplication : Application() {
                 },
         )
 
+    /** The last consents the server confirmed for the signed-in account; emptied when the session ends. */
+    private val consentCache by lazy { getSharedPreferences("averyn_consents", MODE_PRIVATE) }
+
     /**
      * Asks the server which consents the user has and caches them (ADR-0021). The server is authoritative:
      * a revocation there stops the recording here at the next refresh. Uses the shared client so the
-     * consent read path is implemented once, not per platform.
+     * consent read path is implemented once, not per platform. Offline, the last answer holds (ADR-0021: the device
+     * caches the grant): a short outage no longer turns every consent off and stops the band in the middle of a run.
      */
     fun refreshConsents() {
         appScope.launch {
-            val scopes: Set<String> =
+            val result: ApiResult<List<ConsentGrant>>? =
                 try {
                     // freshAccessToken() throws on transient trouble (no network): inside the try, like the call
                     // below, so a signed-in phone that is offline keeps recording instead of dying here.
                     val token = auth.freshAccessToken() ?: return@launch
-                    val client = history().client
-                    val result = client.consents(token)
-                    val grants = result.value ?: listOf<ConsentGrant>()
-                    grants.map { it.scope }.toSet()
+                    history().client.consents(token)
                 } catch (e: Exception) {
-                    // The answer is the server's; without it nothing is granted, and the app keeps recording.
-                    emptySet<String>()
+                    null
                 }
+            val cached = consentCache.getStringSet(CONSENT_SCOPES_KEY, null).orEmpty()
+            val scopes = consentScopesAfterRead(result, cached)
+            if (scopes != cached) consentCache.edit().putStringSet(CONSENT_SCOPES_KEY, scopes).apply()
             setRrConsent(scopes.contains(rrConsentScope))
             synapseConsents =
                 dev.averyn.sensors.SynapseConsents
@@ -244,5 +254,24 @@ fun AverynApplication.feedRrInterval(rr: RrInterval) {
     } catch (_: IOException) {
         // A full disk: the interval is lost and counted, and the main thread (where this runs) stays up.
         recorder.recordDroppedInput(DroppedInputReason.STORAGE_WRITE_FAILED)
+    }
+}
+
+private const val CONSENT_SCOPES_KEY = "scopes"
+
+/**
+ * The consent scopes in force after a read of `GET /v1/consents` ([result] null when the call threw). The server's
+ * answer when there is one; the [cached] one when the server could not be reached (ADR-0021: offline-safe within a
+ * session); nothing when the server refused (signed out, account gone: fail closed).
+ */
+internal fun consentScopesAfterRead(
+    result: ApiResult<List<ConsentGrant>>?,
+    cached: Set<String>,
+): Set<String> {
+    val grants = result?.value
+    return when {
+        grants != null -> grants.map { it.scope }.toSet()
+        result == null || result.failure?.kind == ApiFailureKind.TRANSIENT -> cached
+        else -> emptySet()
     }
 }

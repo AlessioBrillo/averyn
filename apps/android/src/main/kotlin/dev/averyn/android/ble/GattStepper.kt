@@ -3,6 +3,7 @@ package dev.averyn.android.ble
 import dev.averyn.sensors.SYNAPSE_FEATURE_CHARACTERISTIC_UUID
 import dev.averyn.sensors.SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS
 import dev.averyn.sensors.SYNAPSE_STATUS_CHARACTERISTIC_UUID
+import dev.averyn.sensors.SynapseConsents
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -43,16 +44,19 @@ internal class GattStepper {
     }
 }
 
+/** The consumer service's notifications the recorder writes under `signal_quality` (ADR-0030). */
+internal val synapseFeatureCharacteristics =
+    listOf(SYNAPSE_FEATURE_CHARACTERISTIC_UUID, SYNAPSE_STATUS_CHARACTERISTIC_UUID)
+
 /**
- * The characteristics to subscribe to after connecting, in order (ADR-0030): the feature and status notifications
- * always (small, and the recorder decides what to write); the raw research streams only under `raw_signals`, since
- * they are the heaviest on the radio and the battery.
+ * The characteristics to subscribe to after connecting, in order. Nothing without its grant (ADR-0026): the feature
+ * and status notifications under `signal_quality` (the only scope under which the recorder writes them), the raw
+ * research streams under `raw_signals`. The standard heart rate needs no consent and is not in this plan.
  */
-internal fun synapseNotifyPlan(rawAllowed: Boolean): List<String> =
+internal fun synapseNotifyPlan(consents: SynapseConsents): List<String> =
     buildList {
-        add(SYNAPSE_FEATURE_CHARACTERISTIC_UUID)
-        add(SYNAPSE_STATUS_CHARACTERISTIC_UUID)
-        if (rawAllowed) addAll(SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS.values)
+        if (consents.signalQuality) addAll(synapseFeatureCharacteristics)
+        if (consents.rawSignals) addAll(SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS.values)
     }
 
 /** How long a connection attempt may take before it is counted as failed and retried with the backoff. */
