@@ -621,6 +621,9 @@ export const getSharedTrack = async (token: string) =>
 export const REPORT_REASONS = ['spam', 'abuse', 'impersonation', 'privacy', 'minor', 'illegal', 'other'] as const
 export type ReportReason = (typeof REPORT_REASONS)[number]
 
+export const getUserActivity = (userId: string, activityId: string) =>
+  get<PublicActivity>(`/v1/users/${encodeURIComponent(userId)}/activities/${encodeURIComponent(activityId)}`)
+
 export const getUserTrack = (userId: string, activityId: string) =>
   get<Track>(`/v1/users/${encodeURIComponent(userId)}/activities/${encodeURIComponent(activityId)}/track`)
 

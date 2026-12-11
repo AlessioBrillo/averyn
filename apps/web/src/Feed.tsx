@@ -5,7 +5,7 @@ import { Avatar } from './Avatar'
 import { FindByHandle } from './FindByHandle'
 import { ReportForm } from './ReportForm'
 import { defaultTitle, drawingPath } from './feedRules'
-import { formatDistance, formatDuration, formatPace } from './format'
+import { formatDateTime, formatDistance, formatDuration, formatPace } from './format'
 import { t } from './i18n'
 
 /** The caller's activities and those of the people they follow, newest first (TDD-0019). */
@@ -88,9 +88,9 @@ export function Feed({ open, onUnauthorized }: { open: (to: string) => void; onU
                 owner.handle ? `/u/${owner.handle}` : `/users/${owner.id}`,
                 owner.displayName ?? (owner.handle ? `@${owner.handle}` : t('Someone')),
               )}{' '}
-              · {new Date(a.startedAt).toLocaleString()}
+              · {formatDateTime(a.startedAt)}
             </p>
-            <h3>{own ? link(`/activities/${a.id}`, title) : title}</h3>
+            <h3>{link(own ? `/activities/${a.id}` : `/users/${owner.id}/activities/${a.id}`, title)}</h3>
             {a.description && <p style={{ whiteSpace: 'pre-line' }}>{a.description}</p>}
             <p>
               {formatDistance(a.distanceM)} · {formatDuration(a.movingMs)} · {formatPace(a.paceSecPerKm)}

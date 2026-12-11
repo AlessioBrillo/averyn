@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, listActivities } from './api'
 import type { ActivitySummary } from './api'
-import { formatDistance, formatDuration, formatQuality, formatRate, formatSport } from './format'
+import { formatDateTime, formatDistance, formatDuration, formatQuality, formatRate, formatSport } from './format'
 import { t } from './i18n'
 
 export function ActivityList({
@@ -91,7 +91,7 @@ export function ActivityList({
                     open(a.id)
                   }}
                 >
-                  {new Date(a.startedAt).toLocaleString()}
+                  {formatDateTime(a.startedAt)}
                 </a>
                 {a.finalState === 'FAILED' && ` (${t('interrupted')})`}
               </td>

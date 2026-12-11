@@ -6,7 +6,7 @@ import { TrackMap } from './TrackMap'
 import { VisibilityControl } from './VisibilityControl'
 import { ApiError, deleteActivity, getActivity, getAnalysis, getTrack } from './api'
 import type { ActivityAnalysis, ActivitySummary, Track } from './api'
-import { formatDistance, formatDuration, formatQuality, formatRate, formatSport } from './format'
+import { formatDateTime, formatDistance, formatDuration, formatQuality, formatRate, formatSport } from './format'
 import { t } from './i18n'
 
 type Loaded = { activity: ActivitySummary; track: Track }
@@ -123,7 +123,7 @@ export function ActivityDetail({
   return (
     <>
       <h2>
-        {new Date(activity.startedAt).toLocaleString()} · {formatSport(activity.sport)}
+        {formatDateTime(activity.startedAt)} · {formatSport(activity.sport)}
       </h2>
       {activity.source !== 'device' && (
         <p role="status">

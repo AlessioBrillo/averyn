@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { PublicActivity, Track } from './api'
-import { getShared, getSharedTrack } from './api'
-import { formatDistance, formatDuration, formatPace, formatSport } from './format'
+import { ApiError, getShared, getSharedTrack, getUserActivity, getUserTrack } from './api'
+import { formatDate, formatDistance, formatDuration, formatPace, formatSport } from './format'
 import { t } from './i18n'
 import { TrackMap } from './TrackMap'
 
@@ -38,10 +38,68 @@ export function SharedPage({ token, mapStyleUrl }: { token: string; mapStyleUrl:
 
   if (failed) return <p role="alert">{t('This link is not valid, or the owner stopped sharing it.')}</p>
   if (!activity) return <p>{t('Loading…')}</p>
+  return <PublicActivityView activity={activity} track={track} mapStyleUrl={mapStyleUrl} />
+}
+
+/**
+ * Someone else's activity, opened from the feed or their page: what the server lets this viewer see (TDD-0018 F3),
+ * with the owner's zones already cut out of the track. Hidden and missing look the same.
+ */
+export function UserActivityPage({
+  userId,
+  activityId,
+  mapStyleUrl,
+  onUnauthorized,
+}: {
+  userId: string
+  activityId: string
+  mapStyleUrl: string
+  onUnauthorized: () => void
+}) {
+  const [activity, setActivity] = useState<PublicActivity | null>(null)
+  const [track, setTrack] = useState<Track | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    let current = true
+    getUserActivity(userId, activityId).then(
+      (a) => current && setActivity(a),
+      (e: unknown) => {
+        if (!current) return
+        if (e instanceof ApiError && e.status === 401) return onUnauthorized()
+        setMessage(
+          e instanceof ApiError && e.status === 404 ? t('This page does not exist.') : t('Something went wrong. Try again.'),
+        )
+      },
+    )
+    getUserTrack(userId, activityId).then(
+      (tr) => current && setTrack(tr),
+      () => undefined,
+    )
+    return () => {
+      current = false
+    }
+  }, [userId, activityId, onUnauthorized])
+
+  if (message) return <p role="alert">{message}</p>
+  if (!activity) return <p>{t('Loading…')}</p>
+  return <PublicActivityView activity={activity} track={track} mapStyleUrl={mapStyleUrl} />
+}
+
+/** The summary of an activity seen by someone other than its owner: no health field exists in it. */
+function PublicActivityView({
+  activity,
+  track,
+  mapStyleUrl,
+}: {
+  activity: PublicActivity
+  track: Track | null
+  mapStyleUrl: string
+}) {
   return (
     <>
       <h2>
-        {new Date(activity.startedAt).toLocaleDateString()} · {formatSport(activity.sport)}
+        {formatDate(activity.startedAt)} · {formatSport(activity.sport)}
       </h2>
       {activity.title && <h3>{activity.title}</h3>}
       {activity.description && <p style={{ whiteSpace: 'pre-line' }}>{activity.description}</p>}

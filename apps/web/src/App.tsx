@@ -8,7 +8,7 @@ import { LegalLinks } from './LegalLinks'
 import { People } from './People'
 import { PublicProfile } from './PublicProfile'
 import { Records } from './Records'
-import { SharedPage } from './SharedPage'
+import { SharedPage, UserActivityPage } from './SharedPage'
 import { UserPage } from './UserPage'
 import { getFollowRequests, getProfile } from './api'
 import type { UserProfile } from './api'
@@ -81,6 +81,7 @@ export function App() {
   const shared = SHARE_PATH.exec(path)
   const byHandle = /^\/u\/([a-z0-9_.]{3,30})$/.exec(path)
   const byId = /^\/users\/([0-9a-fA-F-]{36})$/.exec(path)
+  const theirs = /^\/users\/([0-9a-fA-F-]{36})\/activities\/([0-9a-fA-F-]{36})$/.exec(path)
   const detail = /^\/activities\/([0-9a-fA-F-]{36})$/.exec(path)
 
   return (
@@ -186,8 +187,16 @@ export function App() {
             <Feed open={navigate} onUnauthorized={expired} />
           ) : path === '/people' ? (
             <People onUnauthorized={expired} open={navigate} onRequests={setPending} />
+          ) : theirs ? (
+            <UserActivityPage
+              key={path}
+              userId={theirs[1]}
+              activityId={theirs[2]}
+              mapStyleUrl={state.session.config.mapStyleUrl}
+              onUnauthorized={expired}
+            />
           ) : byHandle || byId ? (
-            <UserPage key={path} handle={byHandle?.[1]} id={byId?.[1]} onUnauthorized={expired} />
+            <UserPage key={path} handle={byHandle?.[1]} id={byId?.[1]} open={navigate} onUnauthorized={expired} />
           ) : path === '/import' ? (
             <ImportFile
               onUnauthorized={expired}

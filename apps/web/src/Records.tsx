@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError, getRecords } from './api'
 import type { PersonalRecords } from './api'
-import { formatDuration, formatQuality, formatRate, formatSport, formatTargetDistance } from './format'
+import { formatDateTime, formatDuration, formatQuality, formatRate, formatSport, formatTargetDistance } from './format'
 import { t } from './i18n'
 
 /**
@@ -116,7 +116,7 @@ export function RecordsView({
                           : '—'}
                       </td>
                       <td>
-                        {record ? new Date(record.achievedAt).toLocaleString() : '—'}
+                        {record ? formatDateTime(record.achievedAt) : '—'}
                       </td>
                       <td>
                         {record ? (

@@ -1,5 +1,7 @@
 import { afterEach, expect, test } from 'vitest'
 import {
+  formatDate,
+  formatDateTime,
   formatDistance,
   formatDuration,
   formatElevation,
@@ -11,6 +13,7 @@ import {
   formatTargetDistance,
   setUnits,
 } from './format'
+import { setLang } from './i18n'
 
 afterEach(() => setUnits('metric'))
 
@@ -69,4 +72,18 @@ test('the distance of a record keeps its name whatever the units', () => {
 test('the units are metric until the profile says otherwise', () => {
   expect(formatDistance(1000)).toBe('1.00 km')
   expect(formatElevation(100)).toBe('100 m')
+})
+
+test('dates follow the language of the pages, not the browser', () => {
+  const iso = '2026-03-05T15:00:00Z'
+  try {
+    setLang('it')
+    expect(formatDateTime(iso)).toBe(new Date(iso).toLocaleString('it'))
+    expect(formatDate(iso)).toBe(new Date(iso).toLocaleDateString('it'))
+    setLang('en')
+    expect(formatDateTime(iso)).toBe(new Date(iso).toLocaleString('en'))
+    expect(new Date(iso).toLocaleString('it')).not.toBe(new Date(iso).toLocaleString('en'))
+  } finally {
+    setLang('en')
+  }
 })

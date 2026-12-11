@@ -12,7 +12,7 @@ import {
 } from './api'
 import { Avatar } from './Avatar'
 import { ReportForm } from './ReportForm'
-import { formatDistance, formatDuration, formatPace, formatSport } from './format'
+import { formatDate, formatDistance, formatDuration, formatPace, formatSport } from './format'
 import { t } from './i18n'
 import { followAction } from './social'
 
@@ -20,10 +20,12 @@ import { followAction } from './social'
 export function UserPage({
   handle,
   id,
+  open,
   onUnauthorized,
 }: {
   handle?: string
   id?: string
+  open: (path: string) => void
   onUnauthorized: () => void
 }) {
   const [card, setCard] = useState<UserCard | null>(null)
@@ -121,7 +123,16 @@ export function UserPage({
           <ul>
             {items.map((a) => (
               <li key={a.id}>
-                {new Date(a.startedAt).toLocaleDateString()} · {formatSport(a.sport)} · {formatDistance(a.distanceM)} ·{' '}
+                <a
+                  href={`/users/${card.id}/activities/${a.id}`}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    open(`/users/${card.id}/activities/${a.id}`)
+                  }}
+                >
+                  {formatDate(a.startedAt)} · {formatSport(a.sport)}
+                </a>{' '}
+                · {formatDistance(a.distanceM)} ·{' '}
                 {formatDuration(a.movingMs)} · {formatPace(a.paceSecPerKm)}{a.title ? ` · ${a.title}` : ''}{' '}
                 {card.relation !== 'self' && <button onClick={() => setReporting({ activityId: a.id })}>{t('Report')}</button>}
               </li>

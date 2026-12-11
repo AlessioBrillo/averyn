@@ -11,6 +11,7 @@ import {
   revokeConsent,
 } from './api'
 import { signOut } from './auth'
+import { formatDateTime } from './format'
 import { t } from './i18n'
 import { MAX_MAX_HR_BPM, MIN_MAX_HR_BPM, parseMaxHr } from './profile'
 
@@ -246,8 +247,8 @@ export function Account({
                     <br />
                     <small>{scopeDescription(g.scope)}</small>
                   </td>
-                  <td>{new Date(g.grantedAt).toLocaleString()}</td>
-                  <td>{g.revokedAt == null ? '—' : new Date(g.revokedAt).toLocaleString()}</td>
+                  <td>{formatDateTime(g.grantedAt)}</td>
+                  <td>{g.revokedAt == null ? '—' : formatDateTime(g.revokedAt)}</td>
                   <td>
                     {g.revokedAt == null ? (
                       <button onClick={() => revoke(g.scope)} disabled={busy}>
