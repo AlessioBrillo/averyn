@@ -442,9 +442,10 @@ class SocialTest {
             assertEquals(HttpStatusCode.UnprocessableEntity, setProfile(alice, "ab").status, "too short")
             assertEquals(HttpStatusCode.UnprocessableEntity, setProfile(alice, "has space").status)
             assertEquals(HttpStatusCode.UnprocessableEntity, setProfile(alice, "admin").status, "reserved")
+            // erin never confirmed her age; alice, bob, carol and dave did, in the fixture.
             assertEquals(
                 HttpStatusCode.Forbidden,
-                setProfile(alice, "alice") { copy(ageConfirmed = false) }.status,
+                setProfile(erin, "erin.runs") { copy(ageConfirmed = false) }.status,
                 "a handle needs the age confirmation (TDD-0018 F8: 403)",
             )
             assertEquals(HttpStatusCode.OK, setProfile(alice, "  Alice.Runs ").status)
