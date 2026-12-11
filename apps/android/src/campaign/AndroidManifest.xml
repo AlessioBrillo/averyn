@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Campaign build only: HTTPS still required, but a user-installed CA is trusted, so the phone can sync with the
+         test stack on the LAN (docs/deployment/tester-builds.md). Release builds keep the platform defaults. -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>

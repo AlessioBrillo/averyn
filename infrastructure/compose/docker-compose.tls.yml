@@ -28,6 +28,7 @@ services:
       AVERYN_IDP_ORIGIN: https://${IDP_HOST}
       IDP_HOST: ${IDP_HOST}
       IDP_PORT: ${IDP_PORT:-8081}
+      AVERYN_LOCAL_CERTS: ${AVERYN_LOCAL_CERTS:-}
     volumes:
       - ./Caddyfile.tls:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
