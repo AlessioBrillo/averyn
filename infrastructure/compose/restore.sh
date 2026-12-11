@@ -11,6 +11,9 @@ env_file="${ENV_FILE:-.env}"
 B="${1:?the directory of the backup}"
 B=$(cd "$B" && pwd)
 [ -s "$B/db.sql.gz" ] || { echo "$B is not a backup (no db.sql.gz)" >&2; exit 1; }
+# A corrupt dump would only show halfway through the load below, where the pipe hides gunzip's exit code (POSIX sh has
+# no pipefail): check it before anything is touched.
+gunzip -t "$B/db.sql.gz" || { echo "$B/db.sql.gz is corrupt" >&2; exit 1; }
 db_user=$(sed -n 's/^POSTGRES_USER=//p' "$B/.env" | head -n 1)
 db_user="${db_user:-averyn}"
 
