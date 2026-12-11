@@ -61,3 +61,5 @@ The raw research service (ECG/PPG/IMU samples) is never subscribed to by Averyn 
 A second sensor vendor wants a vendor-specific channel (then the rules above become a general template), or L3 starts (job credentials and the DPIA extension need their own ADR).
 
 *Editorial note, 2026-11-07:* of the requests to the Synapse repository, the contract JSON with the layout and the size, and golden vectors from the SDK encoder, are done in contract 2.2 (see ADR-0030; the feature frame is 27 bytes, not 23). The real RR is carried by the v2 feature frame behind a flag that stays off until the bench run; it is still not sent in `0x2A37`.
+
+*Editorial note, 2026-12-11:* the sidecar is `<id>.synapse.bin` and the frame is version 2 of the consumer service ([ADR-0030](0030-synapse-contract-v2-1-and-raw-signals.md)), not `.synapse.jsonl` and "feature frame v1" as written above; the pinned contract is 2.4. The `devices` table is `V17`.
