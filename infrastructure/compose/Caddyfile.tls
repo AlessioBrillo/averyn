@@ -3,6 +3,9 @@
 # caddy-data volume, root at /data/caddy/pki/authorities/local/root.crt). No `log` directive (W3).
 {
 	admin off
+	# AVERYN_LOCAL_CERTS=local_certs: every name gets a certificate from the local CA, also a LAN name such as
+	# 192-168-1-20.nip.io that ACME cannot reach (the device campaign's test stack, docs/deployment/tester-builds.md).
+	{$AVERYN_LOCAL_CERTS:}
 }
 
 {$AVERYN_DOMAIN} {

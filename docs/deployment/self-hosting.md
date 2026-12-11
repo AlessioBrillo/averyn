@@ -71,7 +71,7 @@ The backend reaches the identity provider inside the network (`AVERYN_OIDC_INTER
 2. In the console (`http://<IDP_HOST>:8081/ui/console`, see above) create a user.
 3. In the app enter the server URL `http://<host-lan-ip>:8080` (the `BACKEND_PORT`), tap **Sign in**, log in as that user in the browser sheet, and finish an activity (or tap **Sync now**): the status line shows `READY` once the server has it.
 
-Debug builds allow plain HTTP for this; release builds need the TLS stack (server URL `https://AVERYN_DOMAIN`, no port).
+Debug builds allow plain HTTP for this; release builds need the TLS stack (server URL `https://AVERYN_DOMAIN`, no port). The `campaign` build also needs TLS but trusts a user-installed CA: the LAN recipe is in [tester-builds.md](tester-builds.md#by-hand-before-any-store-account-campaign-start).
 
 ## Security notes
 
