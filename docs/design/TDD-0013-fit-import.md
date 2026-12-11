@@ -84,7 +84,7 @@ No migration: `activities.source` already allows `fit` ([ADR-0022](../adr/0022-i
 | # | Question | Status |
 |---|---|---|
 | Q1 | Import `lap` and the session's own totals? | Closed for v1: the numbers are computed from the points, like for every activity |
-| Q2 | Read the `synapse_*` developer fields? | Open, after S35 ([ADR-0026](../adr/0026-averyn-synapse-link.md) L2) |
+| Q2 | Read the `synapse_*` developer fields? | Designed in [TDD-0021](TDD-0021-synapse-fit-fields.md) (draft) |
 | Q3 | TCX? | Out of MVP-L ([roadmap](../product/roadmap.md)) |
 
 ## 10. What is implemented
