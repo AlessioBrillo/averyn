@@ -59,8 +59,9 @@ infrastructure/compose/seaweedfs-s3.local.json
 backups/
 *.sql.gz
 
-# graphify: graph.json, GRAPH_REPORT.md and manifest.json are tracked; the rest is local
+# graphify: graph.json and manifest.json are tracked (the report fails the markdown lint); the rest is local
 graphify-out/cache/
 graphify-out/graph.html
 graphify-out/cost.json
 graphify-out/.graphify_*
+graphify-out/GRAPH_REPORT.md
