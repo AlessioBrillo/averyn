@@ -58,3 +58,9 @@ infrastructure/compose/seaweedfs-s3.local.json
 # Backups hold the data of every user and the instance secrets (infrastructure/compose/backup.sh writes outside the repo by default)
 backups/
 *.sql.gz
+
+# graphify: graph.json, GRAPH_REPORT.md and manifest.json are tracked; the rest is local
+graphify-out/cache/
+graphify-out/graph.html
+graphify-out/cost.json
+graphify-out/.graphify_*
