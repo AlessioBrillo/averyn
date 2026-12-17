@@ -112,6 +112,16 @@ that pipeline is green on the final tree.
 No real email addresses, no personal GPS traces, no competitor names, no
 secrets. See `CONTRIBUTING.md` and `SECURITY.md`.
 
+## Knowledge graph
+
+`graphify-out/graph.json` is a graph of the code and the docs. **Query it before reading the repo**:
+`graphify query "<question>"`, or `graphify def|callers|callees|importers|tests|outline NAME`, then read only the
+files and lines it points to. Plain search stays fine for literal strings and config values. The graph can be
+stale or have wrong `INFERRED` edges: trust the source over the graph.
+
+Keep it current: `.githooks/pre-commit` runs `graphify update .` (code only, no LLM) and stages the graph in the
+same commit. After larger doc changes run `/graphify . --update`. Only `graph.json` and `manifest.json` are tracked.
+
 ## Working on a change (agents)
 
 1. Find the issue of the current milestone and the design doc it names; if there is none, ask before writing code.

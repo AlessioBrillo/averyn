@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Keeps the knowledge graph (graphify-out/) in step with the code: when a commit
+# touches anything outside graphify-out/, rebuild the code graph (AST, no LLM,
+# a few seconds) and add it to the same commit. Skipped silently if graphify is
+# not installed. Doc changes need `/graphify --update` in the AI assistant.
+# Enable with: git config core.hooksPath .githooks
+command -v graphify >/dev/null 2>&1 || exit 0
+git diff --cached --name-only | grep -qv '^graphify-out/' || exit 0
+graphify update . >/dev/null 2>&1 || { echo "pre-commit: graphify update failed, graph not refreshed" >&2; exit 0; }
+git add graphify-out/graph.json graphify-out/manifest.json

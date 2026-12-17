@@ -872,98 +872,98 @@
   "backend/src/main/resources/db/migration/V10__activity_analysis.sql": {
     "mtime": 1792535974.8829038,
     "seen": 1797537627.0688124,
-    "ast_hash": "d77b95f8681d1bada58b1271dcbffa56",
-    "semantic_hash": "d77b95f8681d1bada58b1271dcbffa56"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V11__activity_best_efforts.sql": {
     "mtime": 1792620646.2821982,
     "seen": 1797537627.0688124,
-    "ast_hash": "1433d096cf01ec354cdcd02cb324f3f6",
-    "semantic_hash": "1433d096cf01ec354cdcd02cb324f3f6"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V12__user_profile.sql": {
     "mtime": 1792957093.9483297,
     "seen": 1797537627.0688124,
-    "ast_hash": "0352f610ed1ea1a8a770255caab81e05",
-    "semantic_hash": "0352f610ed1ea1a8a770255caab81e05"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V13__privacy_zones.sql": {
     "mtime": 1793909509.6230202,
     "seen": 1797537627.0688124,
-    "ast_hash": "c5f09edbf4561c7ee04b278a56c2549f",
-    "semantic_hash": "c5f09edbf4561c7ee04b278a56c2549f"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V14__synapse_sidecars.sql": {
     "mtime": 1794143948.8341658,
     "seen": 1797537627.0688124,
-    "ast_hash": "b6ae0f24ceb6cb40fff6b4c73a1e45a8",
-    "semantic_hash": "b6ae0f24ceb6cb40fff6b4c73a1e45a8"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V15__social.sql": {
     "mtime": 1795227209.20101,
     "seen": 1797537627.0688124,
-    "ast_hash": "aed4616ff1d4ca2f5060e94491fed63f",
-    "semantic_hash": "aed4616ff1d4ca2f5060e94491fed63f"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V16__activity_details.sql": {
     "mtime": 1796752946.0557482,
     "seen": 1797537627.0688124,
-    "ast_hash": "30270cab8f9f3dbcfb99342279271fbd",
-    "semantic_hash": "30270cab8f9f3dbcfb99342279271fbd"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V1__enable_postgis.sql": {
     "mtime": 1790448300.1129384,
     "seen": 1797537627.0688124,
-    "ast_hash": "5f4cf6257586179c379bcae7f25d9084",
-    "semantic_hash": "5f4cf6257586179c379bcae7f25d9084"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V2__users.sql": {
     "mtime": 1791010360.6666558,
     "seen": 1797537627.0688124,
-    "ast_hash": "c0d43825ab193b8bfcc0e61ac3654e70",
-    "semantic_hash": "c0d43825ab193b8bfcc0e61ac3654e70"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V3__activities.sql": {
     "mtime": 1791010360.6666558,
     "seen": 1797537627.0688124,
-    "ast_hash": "3b375bb7804fa6d9852402d7a481ee61",
-    "semantic_hash": "3b375bb7804fa6d9852402d7a481ee61"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V4__activity_speed.sql": {
     "mtime": 1791214641.0653422,
     "seen": 1797537627.0688124,
-    "ast_hash": "c3ab08135e8b97774cb4fbee6a3181f8",
-    "semantic_hash": "c3ab08135e8b97774cb4fbee6a3181f8"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V5__data_deletion.sql": {
     "mtime": 1791569818.7502673,
     "seen": 1797537627.0688124,
-    "ast_hash": "7522e3fdc646cf7f3f612642aa2052ae",
-    "semantic_hash": "7522e3fdc646cf7f3f612642aa2052ae"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V6__activity_heart_rate.sql": {
     "mtime": 1792310754.7750118,
     "seen": 1797537627.0688124,
-    "ast_hash": "b31aeec7994e737a54c0d6939f0a6255",
-    "semantic_hash": "b31aeec7994e737a54c0d6939f0a6255"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V7__deleted_rr.sql": {
     "mtime": 1792310754.7750118,
     "seen": 1797537627.0688124,
-    "ast_hash": "9115295017172d4129715f7d6e9f5ab8",
-    "semantic_hash": "9115295017172d4129715f7d6e9f5ab8"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V8__consents.sql": {
     "mtime": 1792296182.764955,
     "seen": 1797537627.0688124,
-    "ast_hash": "d797a197dd8bf77b285318f6844db99b",
-    "semantic_hash": "d797a197dd8bf77b285318f6844db99b"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/main/resources/db/migration/V9__imported_activities.sql": {
     "mtime": 1792447065.331187,
     "seen": 1797537627.0688124,
-    "ast_hash": "d2e94ead96daecf2b17880a870113090",
-    "semantic_hash": "d2e94ead96daecf2b17880a870113090"
+    "ast_hash": "",
+    "semantic_hash": ""
   },
   "backend/src/test/kotlin/dev/averyn/backend/ClientConfigTest.kt": {
     "mtime": 1792998242.2742136,
@@ -2776,5 +2776,53 @@
     "seen": 1797537627.0688124,
     "ast_hash": "7e840862161341271697daa99a40d76b",
     "semantic_hash": "7e840862161341271697daa99a40d76b"
+  },
+  "AGENTS.md": {
+    "mtime": 1797538955.8049483,
+    "seen": 1797538963.8974004,
+    "ast_hash": "2f4bb5613252b4dbdf212e13e012b89d",
+    "semantic_hash": ""
+  },
+  "SECURITY.md": {
+    "mtime": 1795119456.3238566,
+    "seen": 1797538944.9151068,
+    "ast_hash": "63a1c2a5165dce47683d4bda3fa36588",
+    "semantic_hash": ""
+  },
+  "docs/strategy/00-visione-strategica-completa.md": {
+    "mtime": 1795119456.4380774,
+    "seen": 1797538944.9227982,
+    "ast_hash": "3afd95817e89c8c683950bf9690ab4ae",
+    "semantic_hash": ""
+  },
+  "docs/strategy/01-synapse24-restructure-plan.md": {
+    "mtime": 1795119456.4420311,
+    "seen": 1797538944.9227982,
+    "ast_hash": "28baf2f9c04fc77e51f867314e155480",
+    "semantic_hash": ""
+  },
+  "docs/strategy/02-averyn-synapse-integration.md": {
+    "mtime": 1795119456.4432316,
+    "seen": 1797538944.9227982,
+    "ast_hash": "f5a7e2f94c1bbf46c7f41a41b4163f1b",
+    "semantic_hash": ""
+  },
+  "docs/strategy/03-synapse-cloud-adr.md": {
+    "mtime": 1795119456.4479249,
+    "seen": 1797538944.9227982,
+    "ast_hash": "696599068b7e1cd6a14531ec1e0ec88d",
+    "semantic_hash": ""
+  },
+  ".githooks/pre-commit": {
+    "mtime": 1797538955.5868561,
+    "seen": 1797538963.865904,
+    "ast_hash": "38c1f1f2cc12d81b66cf46be4aa6fca0",
+    "semantic_hash": ""
+  },
+  "apps/web/package-lock.json": {
+    "mtime": 1796882261.3130314,
+    "seen": 1797538944.9248023,
+    "ast_hash": "caf0a70622c9fd9c1fc7400224af4f77",
+    "semantic_hash": ""
   }
 }
