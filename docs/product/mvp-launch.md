@@ -44,7 +44,7 @@ Each increment lists its files and the matrix rows it needs. The order is in the
 | 9 | Onboarding and accessibility | both apps | S46, S48 |
 | 10 | Cloud, legal, stores | `infrastructure/compose/`, `docs/privacy/dpia.md`, store listings | beta feedback |
 | S2 | Feed, title and description (#225) | `backend/.../social/`, `V16__activity_details.sql`, `shared/api`, `shared/client`, `apps/web`, `apps/android` | S57 |
-| S3 | Likes, comments, in-app notifications ([TDD-0020](../design/TDD-0020-likes-comments.md)) | `backend/.../social/`, `V18__likes_comments.sql`, `shared/api`, `shared/client`, `apps/web`, `apps/android` | S58 |
+| S3 | **On hold** until the first campaign session and the Android structure are done. Likes, comments, in-app notifications ([TDD-0020](../design/TDD-0020-likes-comments.md)) | `backend/.../social/`, `V18__likes_comments.sql`, `shared/api`, `shared/client`, `apps/web`, `apps/android` | S58 |
 | S1 | Social foundation | `backend/.../social/`, `V15__social.sql`, `shared/api`, `shared/client`, `apps/web`, `apps/android` | S51–S56 |
 | 11 | Synapse L1 beta | `shared/sensors`, both native adapters, `V17__devices.sql` | S30, S31 |
 
@@ -55,7 +55,7 @@ Already built and waiting for the campaign: the profile, zones and phone map (S3
 1. The public name, before the store listing ([ADR-0008](../adr/0008-project-codename.md)).
 2. Store accounts as a natural person (Apple Developer, Play Console) and the signing secrets.
 3. The hosting provider and region ([ADR-0027](../adr/0027-managed-cloud-baseline.md)), SMTP, the off-site backup target.
-4. The approval of the design (mockups) before the screens are built.
+4. The approval of the design (mockups) before the look of the screens is built (tokens, font, recording screen). The structure does not wait for it ([TDD-0015](../design/TDD-0015-consumer-ux.md) v0.2).
 5. A decision on the controller's liability before the cloud opens to the public (a company, or an accepted risk).
 6. The Synapse prototype, for L1.
 

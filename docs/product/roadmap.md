@@ -46,11 +46,13 @@ Everything below is **code in place, not verified on a device**: the device matr
 
 ### Work order
 
+The social slice S2 was built ahead of this order. S3 (likes, comments, notifications, [TDD-0020](../design/TDD-0020-likes-comments.md)) is on hold until the first campaign session and the Android structure of Inc 3 are done.
+
 | Inc | What | Notes |
 |---|---|---|
 | 1 | Campaign and builds: tester builds by hand (APK; iOS from the Mac), S1–S28, the fixes | Starts now, runs in parallel with everything; a red row in the tracking stops new features |
 | 2 | Design system and mockups for the three moments, onboarding and settings | The owner approves before any screen is built; design doc `TDD-0015` |
-| 3 | Experience on Android | Navigation (Record / Activities / Progress / Settings), theme tokens, the server address under "Advanced" |
+| 3 | Experience on Android | Navigation (Record / Activities / Progress / People, Settings from the top bar), the server address under "Advanced", then theme tokens. The structure does not wait for the mockups |
 | 4 | Experience on iOS, with a test target | Same structure |
 | 5 | Progress: weekly and monthly totals, calendar | Computed in the shared client from the history, no new endpoint |
 | 6 | Privacy zones | Display-only cut, raw samples untouched; own design doc |

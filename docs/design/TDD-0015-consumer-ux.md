@@ -1,14 +1,14 @@
 # TDD-0015: The consumer experience: design system and the three moments
 
 - **Status:** draft
-- **Version:** 0.1
+- **Version:** 0.2
 - **Author:** @AlessioBrillo
-- **Date:** 2026-10-31
+- **Date:** 2026-10-31, revised 2026-12-18
 - **Related:** [ADR-0028](../adr/0028-consumer-launch-target.md), [launch checklist](../product/mvp-launch.md), [device matrix](../testing/device-matrix.md) rows S43-S48, issues #122 (this design), #123 (Android), #124 (iOS), #125 (progress), #127 (share card), #128 (voice cues), #129 (onboarding and accessibility), [TDD-0011](TDD-0011-mobile-read-path.md)
 
 ## 1. Summary
 
-The main screen of both apps is a developer screen today: a server field, a column of buttons, raw numbers. This design fixes the look and the structure of the three moments the owner chose in ADR-0028 (recording, the summary right after, history and progress), plus the first run, so the two apps can be built against one reference. **It is a draft until the owner approves the mockups**; no screen is built before ([launch checklist](../product/mvp-launch.md), gate 4).
+The main screen of both apps is a developer screen today: a server field, a column of buttons, raw numbers. This design fixes the look and the structure of the three moments the owner chose in ADR-0028 (recording, the summary right after, history and progress), plus the first run, so the two apps can be built against one reference. **It is a draft until the owner approves the mockups** ([launch checklist](../product/mvp-launch.md), gate 4). Since v0.2 the **structure** (navigation, settings, summary, progress) is built before the approval, with the default Material theme; the **look** (tokens, font, the recording screen of U2) waits for it.
 
 The mockups are four phone screens and a token sheet, shared with the owner as a private canvas (recording, summary, history and progress, first run, tokens). This document records the decisions behind them, so they survive the canvas.
 
@@ -21,13 +21,13 @@ Goals:
 - Both phones look the same in structure and say the same things (the numbers come from `shared/`).
 - Accessible by construction: contrast, large text, screen readers, targets (S48).
 
-Non-goals: a map style, a logo or a public name (owner's decision, ADR-0008), social features, a watch app, a tablet layout, a dark theme beyond the token mapping below.
+Non-goals: a map style, a logo or a public name (owner's decision, ADR-0008), the design of the social screens ([ADR-0036](../adr/0036-social-in-the-launch.md) put them in the launch; TDD-0018 and TDD-0019 own them), a watch app, a tablet layout, a dark theme beyond the token mapping below.
 
 ## 3. Functional requirements
 
 | Id | Requirement |
 |---|---|
-| U1 | **Navigation** is four tabs: Record, Activities, Progress, Settings. The recording screen is full screen and has no tab bar while an activity runs. |
+| U1 | **Navigation** is four tabs: Record, Activities, Progress, People (the feed is the first section of People, [TDD-0019](TDD-0019-feed.md)). Settings opens from an icon in the top bar. The recording screen is full screen and has no tab bar while an activity runs. |
 | U2 | **Recording** shows, in this order of size: the moving time, the distance and the pace, the heart rate with its zone, the last kilometre and the voice-cue setting. The controls are Pause (the largest target) and a press-and-hold Finish, so a pocket cannot end an activity. GPS and strap state are two small chips, never hidden. |
 | U3 | **Units** follow the profile (km or miles, min/km or min/mi) everywhere, including the voice cues. The Android screens already follow the profile (`UnitFormat`, since 2026-11-05); the iOS ones are checked by S45 and S47. |
 | U4 | **Summary**, shown at once when an activity ends: date and name, the distance as the hero, time, pace and average heart rate, the route with the private zones drawn as hidden, the kilometre splits, the GPS quality and the count of samples lost, where the activity lives (on this phone only, or synced). Actions: Done, Share card. The diagnostics dump is not this screen: it stays in the history, under export. |
@@ -69,7 +69,7 @@ Shape: cards radius 20, buttons are pills, spacing 4, 8, 12, 16, 24, 32.
 
 ### 5.2 Structure of the code
 
-- Android: `MainActivity.kt` (about 1,000 lines) splits into `ui/theme/`, `ui/record/`, `ui/summary/`, `ui/progress/`, `ui/settings/`, `ui/onboarding/`; navigation is a single `NavHost`. The state stays where it is (`AverynApplication`, `TrackingService`).
+- Android: `MainActivity.kt` (about 1,000 lines) splits into `ui/theme/`, `ui/record/`, `ui/summary/`, `ui/progress/`, `ui/settings/`, `ui/onboarding/` (or one file per screen while the files stay small); the tabs stay an enum held by `rememberSaveable`, with no navigation library. The state stays where it is (`AverynApplication`, `TrackingService`).
 - iOS: `ContentView.swift` splits the same way into views and a view model per screen; a test target is added to `project.yml` with the first view model that has logic (Progress).
 - Shared: units and formatting stay in `shared/client` (`UnitFormat.kt`); progress in `Progress.kt`; the cues in `SplitCueTracker` (#131). A new shared object, if one is needed, goes there and not in a phone.
 
@@ -79,7 +79,7 @@ Every control has a label; the charts have a text equivalent (a table the screen
 
 ### 5.4 What is deliberately not here
 
-A map on the recording screen (it costs battery and attention while moving; the summary has it), social, a feed, coaching, a paywall (ADR-0028).
+A map on the recording screen (it costs battery and attention while moving; the summary has it), social (on the recording screen), coaching, a paywall (ADR-0028).
 
 ## 6. Test strategy
 
@@ -89,7 +89,7 @@ A map on the recording screen (it costs battery and attention while moving; the 
 
 ## 7. Rollout and migration
 
-Order: approve this design (owner), tokens file, Android screens (#123), iOS screens (#124, needs the Mac), progress (#125), share card (#127), voice cues (#128), first run and accessibility (#129). The old screen stays reachable under Advanced until the new ones are verified on the matrix.
+Order: Android structure (navigation, settings, summary, progress; #123), approve this design (owner), tokens file, the look of the Android screens, iOS screens (#124, needs the Mac), progress (#125), share card (#127), voice cues (#128), first run and accessibility (#129). The old screen stays reachable under Advanced until the new ones are verified on the matrix.
 
 ## 8. Risks and mitigations
 
