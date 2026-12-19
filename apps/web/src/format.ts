@@ -1,6 +1,6 @@
 // Display only: every metric is computed by the backend (TDD-0003 W2), these just turn numbers into text.
 
-import { t } from './i18n'
+import { getLang, t } from './i18n'
 
 export type Units = 'metric' | 'imperial'
 
@@ -128,3 +128,9 @@ export function formatTargetDistance(meters: number): string {
   const km = meters / 1000
   return `${Number.isInteger(km) ? km : km.toFixed(1)} km`
 }
+
+/** A date and time in the language of the pages, not the browser's (an Italian page read in an English browser). */
+export const formatDateTime = (iso: string): string => new Date(iso).toLocaleString(getLang())
+
+/** A date, in the language of the pages. */
+export const formatDate = (iso: string): string => new Date(iso).toLocaleDateString(getLang())
