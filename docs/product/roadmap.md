@@ -23,7 +23,7 @@ MVP-L is the first public release: **a free, privacy-first app that is good to u
 
 Exit criteria (each one is verifiable; the checklist with owners and issues is [mvp-launch.md](mvp-launch.md)):
 
-1. **Reliability.** The device matrix is green on ≥ 2 Android and ≥ 2 iOS devices with a reference HR strap: S1–S28, and the row of every launch feature (S32–S41, S42–S48). No feature is `verified` before its row is green.
+1. **Reliability.** The device matrix is green on ≥ 2 Android and ≥ 2 iOS devices with a reference HR strap: S1–S28, and the row of every launch feature (S32–S41, S42–S48, and S51–S57 for social S1 and the feed; S58 if likes and comments ship). No feature is `verified` before its row is green.
 2. **The three moments.** Recording (readable, voice cues), the summary right after (with a share card), history and progress (weeks, months, records, calendar). A design system is applied to them on both phones, approved by the owner on mockups first.
 3. **Privacy you can see.** Recording and viewing work with no account; private zones hide the start and the end in every view and in the card; export and deletion are in the app.
 4. **Data in and out.** GPX and FIT import (single files and an exported archive), full export, write-only HealthKit / Health Connect.
@@ -32,9 +32,9 @@ Exit criteria (each one is verifiable; the checklist with owners and issues is [
 7. **Legal and stores.** Privacy policy and terms, Apple privacy label, Play data safety, in-app account deletion, store accounts (personal), the closed test that a new personal Play account requires.
 8. **Quality.** The checks of the [CI gate](../../AGENTS.md#ci-gate) are green on the final tree; iOS and the signed-in round trip have a recorded run (CI or the documented manual pre-release check) until their jobs are ported to Woodpecker.
 
-Out of MVP-L: TCX, reading from HealthKit / Health Connect, the Synapse inference worker, laps, offline maps and navigation (MVP-3), segments and the later social slices (MVP-4; the first social slice S1 is in the launch, [ADR-0036](../adr/0036-social-in-the-launch.md)).
+Out of MVP-L: TCX, reading from HealthKit / Health Connect, the Synapse inference worker, laps, offline maps and navigation (MVP-3), segments and the later social slices (MVP-4; the social slices S1 and S2 are in the launch, S3 if it is ready in time, [ADR-0036](../adr/0036-social-in-the-launch.md)).
 
-**Cut line**, in this order, if the effort slips: social slices after S1 → Synapse L1 → voice cues → archive import (single FIT stays) → heart-rate zones. **Never cut:** the device campaign, the three moments, privacy zones, in-app account deletion, backup and restore, the legal texts.
+**Cut line**, in this order, if the effort slips: social slices after S2 (S3 first) → Synapse L1 → voice cues → archive import (single FIT stays) → heart-rate zones. **Never cut:** the device campaign, the three moments, privacy zones, in-app account deletion, backup and restore, the legal texts.
 
 ### What is done
 
@@ -46,11 +46,13 @@ Everything below is **code in place, not verified on a device**: the device matr
 
 ### Work order
 
+The social slice S2 was built ahead of this order. S3 (likes, comments, notifications, [TDD-0020](../design/TDD-0020-likes-comments.md)) is on hold until the first campaign session and the Android structure of Inc 3 are done.
+
 | Inc | What | Notes |
 |---|---|---|
 | 1 | Campaign and builds: tester builds by hand (APK; iOS from the Mac), S1–S28, the fixes | Starts now, runs in parallel with everything; a red row in the tracking stops new features |
 | 2 | Design system and mockups for the three moments, onboarding and settings | The owner approves before any screen is built; design doc `TDD-0015` |
-| 3 | Experience on Android | Navigation (Record / Activities / Progress / Settings), theme tokens, the server address under "Advanced" |
+| 3 | Experience on Android | Navigation (Record / Activities / Progress / People, Settings from the top bar), the server address under "Advanced", then theme tokens. The structure does not wait for the mockups |
 | 4 | Experience on iOS, with a test target | Same structure |
 | 5 | Progress: weekly and monthly totals, calendar | Computed in the shared client from the history, no new endpoint |
 | 6 | Privacy zones | Display-only cut, raw samples untouched; own design doc |
