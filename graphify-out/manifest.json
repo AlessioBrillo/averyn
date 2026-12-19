@@ -96,10 +96,10 @@
     "semantic_hash": "3aa556db740c4b04bd0d7d12ff5962ba"
   },
   "apps/android/src/main/kotlin/dev/averyn/android/MainActivity.kt": {
-    "mtime": 1796754591.5661192,
-    "seen": 1797537627.0688124,
-    "ast_hash": "c9e1652430e9193639665748c6ccd004",
-    "semantic_hash": "c9e1652430e9193639665748c6ccd004"
+    "mtime": 1797693643.7349398,
+    "seen": 1797693667.1673882,
+    "ast_hash": "f70c0aea2621224e0d9d706e28e04378",
+    "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/OptionalPermissions.kt": {
     "mtime": 1793909509.6001787,
@@ -336,22 +336,22 @@
     "semantic_hash": "2909d3cc29c6b1dcc90f96498ce83a54"
   },
   "apps/web/src/Account.tsx": {
-    "mtime": 1794143948.8107255,
-    "seen": 1797537627.0688124,
-    "ast_hash": "89726e7eb096819a914ddf7561222715",
-    "semantic_hash": "89726e7eb096819a914ddf7561222715"
+    "mtime": 1797693351.3867855,
+    "seen": 1797693667.1714094,
+    "ast_hash": "71aad10a420eb2419599d186d20acfb1",
+    "semantic_hash": ""
   },
   "apps/web/src/ActivityDetail.tsx": {
-    "mtime": 1796754029.972743,
-    "seen": 1797537627.0688124,
-    "ast_hash": "4352546ca5dda806e6b2c1bf7f28149e",
-    "semantic_hash": "4352546ca5dda806e6b2c1bf7f28149e"
+    "mtime": 1797693351.388464,
+    "seen": 1797693667.1714094,
+    "ast_hash": "d4624613f0b0426d1316e371546f46cd",
+    "semantic_hash": ""
   },
   "apps/web/src/ActivityList.tsx": {
-    "mtime": 1792999576.531339,
-    "seen": 1797537627.0688124,
-    "ast_hash": "502f3cfd05affbd9a566277ca9d49650",
-    "semantic_hash": "502f3cfd05affbd9a566277ca9d49650"
+    "mtime": 1797693351.390066,
+    "seen": 1797693667.1714094,
+    "ast_hash": "c68ae0967c985bc7f0d43d23ade1f335",
+    "semantic_hash": ""
   },
   "apps/web/src/Analysis.test.ts": {
     "mtime": 1792999229.802802,
@@ -372,10 +372,10 @@
     "semantic_hash": "bb0ea7ff45f84ec6cd0c9ff1688e8a26"
   },
   "apps/web/src/App.tsx": {
-    "mtime": 1796754029.9752502,
-    "seen": 1797537627.0688124,
-    "ast_hash": "20e8fc12d3394a6471ad7390cb8fb316",
-    "semantic_hash": "20e8fc12d3394a6471ad7390cb8fb316"
+    "mtime": 1797693351.391168,
+    "seen": 1797693667.1729128,
+    "ast_hash": "cc785574658d303eaaa0fb9f812f79cf",
+    "semantic_hash": ""
   },
   "apps/web/src/Avatar.tsx": {
     "mtime": 1796598467.1609192,
@@ -390,10 +390,10 @@
     "semantic_hash": "a0d874cbecb481ee99ef346367b2c584"
   },
   "apps/web/src/Feed.tsx": {
-    "mtime": 1796754029.9762566,
-    "seen": 1797537627.0688124,
-    "ast_hash": "ca6475caca544bb08e7a3429cd8004ad",
-    "semantic_hash": "ca6475caca544bb08e7a3429cd8004ad"
+    "mtime": 1797693351.3929422,
+    "seen": 1797693667.1729128,
+    "ast_hash": "8fc32ac7c3dd05b4c3c1a4d11aaf06df",
+    "semantic_hash": ""
   },
   "apps/web/src/FindByHandle.tsx": {
     "mtime": 1796754029.977256,
@@ -444,10 +444,10 @@
     "semantic_hash": "941de444c1c0f4ba7865df005d5836e9"
   },
   "apps/web/src/Records.tsx": {
-    "mtime": 1792999576.53385,
-    "seen": 1797537627.0688124,
-    "ast_hash": "f479c42e2f05e305d7f63ff5898f12be",
-    "semantic_hash": "f479c42e2f05e305d7f63ff5898f12be"
+    "mtime": 1797693351.395143,
+    "seen": 1797693667.173553,
+    "ast_hash": "96af22e2043fa58718bcf214a0c5c1f7",
+    "semantic_hash": ""
   },
   "apps/web/src/ReportForm.tsx": {
     "mtime": 1796751695.3482056,
@@ -456,10 +456,10 @@
     "semantic_hash": "d67fd741bfe330201b9c9a61b59208fb"
   },
   "apps/web/src/SharedPage.tsx": {
-    "mtime": 1796754029.9810636,
-    "seen": 1797537627.0688124,
-    "ast_hash": "93badb9bfaf7e2fadb3c0798e8814844",
-    "semantic_hash": "93badb9bfaf7e2fadb3c0798e8814844"
+    "mtime": 1797693351.396805,
+    "seen": 1797693667.173553,
+    "ast_hash": "3688e95ea45ccd48b586aa4c60bbb965",
+    "semantic_hash": ""
   },
   "apps/web/src/SynapseSignals.tsx": {
     "mtime": 1797007959.6096208,
@@ -474,10 +474,10 @@
     "semantic_hash": "472b5b3f985da0b76da35c02dec08c81"
   },
   "apps/web/src/UserPage.tsx": {
-    "mtime": 1796754029.9830859,
-    "seen": 1797537627.0688124,
-    "ast_hash": "50d84c28f04f9075b0f8a1efcbdbc6c9",
-    "semantic_hash": "50d84c28f04f9075b0f8a1efcbdbc6c9"
+    "mtime": 1797693351.398432,
+    "seen": 1797693667.173553,
+    "ast_hash": "0246593f33aa7a47cb6c568fe0e98ee6",
+    "semantic_hash": ""
   },
   "apps/web/src/VisibilityControl.tsx": {
     "mtime": 1796751695.3502367,
@@ -498,10 +498,10 @@
     "semantic_hash": "728b1c397c22518d551e69dbc2196a37"
   },
   "apps/web/src/api.ts": {
-    "mtime": 1797007959.6202931,
-    "seen": 1797537627.0688124,
-    "ast_hash": "2ed26298e1192f2a8f7bf6aa28e92b8f",
-    "semantic_hash": "2ed26298e1192f2a8f7bf6aa28e92b8f"
+    "mtime": 1797693351.40004,
+    "seen": 1797693667.173553,
+    "ast_hash": "0db8c4c9109fa72bca77e9ca8a2fb659",
+    "semantic_hash": ""
   },
   "apps/web/src/auth.ts": {
     "mtime": 1792999229.8158274,
@@ -522,16 +522,16 @@
     "semantic_hash": "ce40c14678728875408e20c44973fa91"
   },
   "apps/web/src/format.test.ts": {
-    "mtime": 1792999229.8198378,
-    "seen": 1797537627.0688124,
-    "ast_hash": "fb857dd788c834ab07835b8e36bdb240",
-    "semantic_hash": "fb857dd788c834ab07835b8e36bdb240"
+    "mtime": 1797693351.4017515,
+    "seen": 1797693667.173553,
+    "ast_hash": "9faa313af9390d0a15e926d4fcef005d",
+    "semantic_hash": ""
   },
   "apps/web/src/format.ts": {
-    "mtime": 1792999576.53385,
-    "seen": 1797537627.0688124,
-    "ast_hash": "e264438e08c281e68e14e7c9a3c41d26",
-    "semantic_hash": "e264438e08c281e68e14e7c9a3c41d26"
+    "mtime": 1797693351.4034245,
+    "seen": 1797693667.173553,
+    "ast_hash": "3ece19c36352e6c90dc07ec42fa25743",
+    "semantic_hash": ""
   },
   "apps/web/src/i18n.test.ts": {
     "mtime": 1792999576.5348504,
@@ -810,10 +810,10 @@
     "semantic_hash": "c51cdf607d66087e4dfcc962c0842144"
   },
   "backend/src/main/kotlin/dev/averyn/backend/social/ActivityAccess.kt": {
-    "mtime": 1796752946.0531254,
-    "seen": 1797537627.0688124,
-    "ast_hash": "65db6690dee3172936f4e0c07b304fb3",
-    "semantic_hash": "65db6690dee3172936f4e0c07b304fb3"
+    "mtime": 1797693351.40561,
+    "seen": 1797693667.178203,
+    "ast_hash": "0025fc61144472272ffaa3364f648868",
+    "semantic_hash": ""
   },
   "backend/src/main/kotlin/dev/averyn/backend/social/Avatar.kt": {
     "mtime": 1795227209.1918406,
@@ -822,16 +822,16 @@
     "semantic_hash": "2e791e9b95143d32be9ef409295bb41b"
   },
   "backend/src/main/kotlin/dev/averyn/backend/social/SocialRoutes.kt": {
-    "mtime": 1796752946.0541458,
-    "seen": 1797537627.0688124,
-    "ast_hash": "dc9ff72796d1e0ee0afb4013c6a6ab33",
-    "semantic_hash": "dc9ff72796d1e0ee0afb4013c6a6ab33"
+    "mtime": 1797693351.407385,
+    "seen": 1797693667.178203,
+    "ast_hash": "de1f26489beb304ea7c65f5ed57d951f",
+    "semantic_hash": ""
   },
   "backend/src/main/kotlin/dev/averyn/backend/social/SocialStore.kt": {
-    "mtime": 1796752946.0541458,
-    "seen": 1797537627.0688124,
-    "ast_hash": "82abc26ee026cfefa189517484f2cbfa",
-    "semantic_hash": "82abc26ee026cfefa189517484f2cbfa"
+    "mtime": 1797693351.4095058,
+    "seen": 1797693667.178203,
+    "ast_hash": "f7e9f0ee3fb4c0f8ad930ba3df4226b3",
+    "semantic_hash": ""
   },
   "backend/src/main/kotlin/dev/averyn/backend/storage/RawObjectStore.kt": {
     "mtime": 1793656325.2813232,
@@ -1080,10 +1080,10 @@
     "semantic_hash": "ff19b321e8a62e71776745f611aff286"
   },
   "backend/src/test/kotlin/dev/averyn/backend/social/SocialTest.kt": {
-    "mtime": 1796752946.0568006,
-    "seen": 1797537627.0688124,
-    "ast_hash": "25ab0d8a00e669da6583dfd08e0e9ab4",
-    "semantic_hash": "25ab0d8a00e669da6583dfd08e0e9ab4"
+    "mtime": 1797693351.4127443,
+    "seen": 1797693667.1807277,
+    "ast_hash": "452a07c3a1569b339a40f55ef32960ba",
+    "semantic_hash": ""
   },
   "backend/src/test/kotlin/dev/averyn/backend/synapse/SynapseFeaturesTest.kt": {
     "mtime": 1794143948.8368306,
@@ -1104,8 +1104,8 @@
     "semantic_hash": "0cd47677e5b2380b0ad28dba1b62bb0d"
   },
   "backend/src/test/resources/synapse/band_scenarios_v1.json": {
-    "mtime": 1797007959.6236088,
-    "seen": 1797537627.0688124,
+    "mtime": 1797617708.317554,
+    "seen": 1797617764.1313784,
     "ast_hash": "99f105cf7c0bc69194d9c02d5408bae3",
     "semantic_hash": "99f105cf7c0bc69194d9c02d5408bae3"
   },
@@ -1152,10 +1152,10 @@
     "semantic_hash": "55b902cd99c887ce2e4f58ee34d108d7"
   },
   "docs/api/openapi.yaml": {
-    "mtime": 1796752946.0596569,
-    "seen": 1797537627.0688124,
-    "ast_hash": "88dabb92ffadc87102557c498540a9f3",
-    "semantic_hash": "88dabb92ffadc87102557c498540a9f3"
+    "mtime": 1797693351.4204047,
+    "seen": 1797693667.1807277,
+    "ast_hash": "71a61a2b97d6d28671a83398f3ee8a9e",
+    "semantic_hash": ""
   },
   "gradlew": {
     "mtime": 1790448801.1107376,
@@ -2052,10 +2052,10 @@
     "semantic_hash": "827ec0c98e8181216f8d9286dd07c834"
   },
   "tools/campaign/adb-kill.sh": {
-    "mtime": 1794766799.915559,
-    "seen": 1797537627.0688124,
-    "ast_hash": "1a3f54dfa73ee2da3b5938d35404730c",
-    "semantic_hash": "1a3f54dfa73ee2da3b5938d35404730c"
+    "mtime": 1797693644.6926558,
+    "seen": 1797693667.1950378,
+    "ast_hash": "20de86f38cb6aacfbd51bd3d1b7105a7",
+    "semantic_hash": ""
   },
   "tools/campaign/build.gradle.kts": {
     "mtime": 1794766799.9165666,
@@ -2160,8 +2160,8 @@
     "semantic_hash": "500b33af6cefeea15adec23c6580593a"
   },
   "docs/README.md": {
-    "mtime": 1796919400.3125308,
-    "seen": 1797537627.0688124,
+    "mtime": 1797617709.0068839,
+    "seen": 1797617764.1496558,
     "ast_hash": "c1b4cbcf1eafa1acecd2ffabff203240",
     "semantic_hash": "c1b4cbcf1eafa1acecd2ffabff203240"
   },
@@ -2316,10 +2316,10 @@
     "semantic_hash": "d37c1c8b907f6a9b4655994fdaaf15c4"
   },
   "docs/adr/0026-averyn-synapse-link.md": {
-    "mtime": 1794143948.85762,
-    "seen": 1797537627.0688124,
-    "ast_hash": "74aa18d152d8fa5c7fe8bd1c60c3906f",
-    "semantic_hash": "74aa18d152d8fa5c7fe8bd1c60c3906f"
+    "mtime": 1797693644.661548,
+    "seen": 1797693667.1950378,
+    "ast_hash": "10e54a1cba5a5403f3ee5b3e25be17b1",
+    "semantic_hash": ""
   },
   "docs/adr/0027-managed-cloud-baseline.md": {
     "mtime": 1792996354.3054094,
@@ -2376,10 +2376,10 @@
     "semantic_hash": "afefb8143b55777088157b69df4c6e9b"
   },
   "docs/adr/0036-social-in-the-launch.md": {
-    "mtime": 1795227209.2056034,
-    "seen": 1797537627.0688124,
-    "ast_hash": "3e75057ca4c8ef732b3ddca5fe3490f9",
-    "semantic_hash": "3e75057ca4c8ef732b3ddca5fe3490f9"
+    "mtime": 1797693644.6665409,
+    "seen": 1797693667.1950378,
+    "ast_hash": "e301557f213c9fa121ea6f126c1003dc",
+    "semantic_hash": ""
   },
   "docs/adr/README.md": {
     "mtime": 1795227209.2056034,
@@ -2490,8 +2490,8 @@
     "semantic_hash": "b3f462bfac06f73a9acc9d97bf771f9b"
   },
   "docs/design/TDD-0013-fit-import.md": {
-    "mtime": 1792994925.5249486,
-    "seen": 1797537627.0688124,
+    "mtime": 1797617709.0084023,
+    "seen": 1797617764.1553023,
     "ast_hash": "b6cca86a1fb4cd0d4b347fdabe621fdf",
     "semantic_hash": "b6cca86a1fb4cd0d4b347fdabe621fdf"
   },
@@ -2502,10 +2502,10 @@
     "semantic_hash": "a740c57dfc0d12673836919a6df29610"
   },
   "docs/design/TDD-0015-consumer-ux.md": {
-    "mtime": 1795119456.3765779,
-    "seen": 1797537627.0688124,
-    "ast_hash": "7a3e186ab77504e63fc735deca42b623",
-    "semantic_hash": "7a3e186ab77504e63fc735deca42b623"
+    "mtime": 1797693644.675663,
+    "seen": 1797693667.2046583,
+    "ast_hash": "67e52524a57ae600b3430f3186f847e6",
+    "semantic_hash": ""
   },
   "docs/design/TDD-0016-privacy-zones.md": {
     "mtime": 1794766799.9012249,
@@ -2532,10 +2532,10 @@
     "semantic_hash": "6b73acedd79c87dd645a89299d8e36b9"
   },
   "docs/design/TDD-0020-likes-comments.md": {
-    "mtime": 1796919400.3145547,
-    "seen": 1797537627.0688124,
-    "ast_hash": "7185b2cf3caa1c526a2c1a9d9fa70d45",
-    "semantic_hash": "7185b2cf3caa1c526a2c1a9d9fa70d45"
+    "mtime": 1797693644.6788363,
+    "seen": 1797693667.2046583,
+    "ast_hash": "379046e76a4cc116f3df01f83e8f9c30",
+    "semantic_hash": ""
   },
   "docs/design/template.md": {
     "mtime": 1790447686.4436135,
@@ -2544,10 +2544,10 @@
     "semantic_hash": "48527c28ae9acdcbb923516e559359b5"
   },
   "docs/integrations/synapse.md": {
-    "mtime": 1796616106.0071275,
-    "seen": 1797537627.0688124,
-    "ast_hash": "cfae4ffef92eaa3ab147fa67f9537440",
-    "semantic_hash": "cfae4ffef92eaa3ab147fa67f9537440"
+    "mtime": 1797693644.6803553,
+    "seen": 1797693667.2046583,
+    "ast_hash": "8cd8010089640748029beca1fe276b69",
+    "semantic_hash": ""
   },
   "docs/metrics/README.md": {
     "mtime": 1795227209.207856,
@@ -2658,10 +2658,10 @@
     "semantic_hash": "abcde32d6e92538e18c9e821f50e970e"
   },
   "docs/product/mvp-launch.md": {
-    "mtime": 1796919400.317153,
-    "seen": 1797537627.0688124,
-    "ast_hash": "fcbdc221dd77e1a73473abd7a15f7c35",
-    "semantic_hash": "fcbdc221dd77e1a73473abd7a15f7c35"
+    "mtime": 1797693644.6803553,
+    "seen": 1797693667.2076747,
+    "ast_hash": "ae2a7dc8f96b8e99208e6f1a5f1e98f4",
+    "semantic_hash": ""
   },
   "docs/product/reference-report-v0.1.md": {
     "mtime": 1795119456.4258115,
@@ -2670,10 +2670,10 @@
     "semantic_hash": "4f1dea5322afd37da7deb25f23a17b35"
   },
   "docs/product/roadmap.md": {
-    "mtime": 1796920684.0519211,
-    "seen": 1797537627.0688124,
-    "ast_hash": "e18aaa63e7ecb8ab593f4071e9d19835",
-    "semantic_hash": "e18aaa63e7ecb8ab593f4071e9d19835"
+    "mtime": 1797693644.6855986,
+    "seen": 1797693667.2087955,
+    "ast_hash": "c3c2c177ea55ba30f37c1a5fcf176a6b",
+    "semantic_hash": ""
   },
   "docs/product/vision.md": {
     "mtime": 1796721073.7777302,
@@ -2742,10 +2742,10 @@
     "semantic_hash": "d748f6f44c867ac59e024c0c157f2555"
   },
   "docs/testing/device-matrix.md": {
-    "mtime": 1796919400.3192856,
-    "seen": 1797537627.0688124,
-    "ast_hash": "9059ab69ffde3bc6abf3ef568ac4f7fe",
-    "semantic_hash": "9059ab69ffde3bc6abf3ef568ac4f7fe"
+    "mtime": 1797693644.687606,
+    "seen": 1797693667.2097137,
+    "ast_hash": "3fe6b831fc0af85666991a1090cd874a",
+    "semantic_hash": ""
   },
   "docs/testing/social-session.md": {
     "mtime": 1796754685.4760258,
@@ -2778,8 +2778,8 @@
     "semantic_hash": "7e840862161341271697daa99a40d76b"
   },
   "AGENTS.md": {
-    "mtime": 1797538955.8049483,
-    "seen": 1797538963.8974004,
+    "mtime": 1797544579.3465197,
+    "seen": 1797617764.1482053,
     "ast_hash": "2f4bb5613252b4dbdf212e13e012b89d",
     "semantic_hash": ""
   },
@@ -2814,9 +2814,21 @@
     "semantic_hash": ""
   },
   ".githooks/pre-commit": {
-    "mtime": 1797538955.5868561,
-    "seen": 1797538963.865904,
+    "mtime": 1797544579.3465197,
+    "seen": 1797617764.1129246,
     "ast_hash": "38c1f1f2cc12d81b66cf46be4aa6fca0",
+    "semantic_hash": ""
+  },
+  "apps/android/src/main/kotlin/dev/averyn/android/RecordScreen.kt": {
+    "mtime": 1797693643.7385266,
+    "seen": 1797693667.1673882,
+    "ast_hash": "78bac53001d1151c97291d5311d98750",
+    "semantic_hash": ""
+  },
+  "apps/android/src/main/kotlin/dev/averyn/android/SettingsScreen.kt": {
+    "mtime": 1797693643.7405524,
+    "seen": 1797693667.1673882,
+    "ast_hash": "0b6b7bc3f5ba7c38e07977df5c38ed20",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

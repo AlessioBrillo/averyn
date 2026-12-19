@@ -62,3 +62,5 @@ New sections (gym and strength, team sports, coach-athlete, finding partners) fo
 ## Revisit when
 
 The campaign finds that the tracking needs a redesign (then the slices that read activities wait), or moderation costs more than one person can carry (then the launch keeps S1 only and the rest returns to after the launch, as ADR-0031 had it).
+
+*Editorial note, 2026-12-11:* the launch carries S1 and S2, and S3 if it is ready in time (roadmap and launch checklist aligned on this). The migrations were renumbered in merge order: `V17` is the `devices` table of Synapse L1, `V18` the likes and comments of S3.

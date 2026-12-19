@@ -3,7 +3,8 @@
 # phone's own clock, as epoch milliseconds: the value for `campaign evaluate ... --kill-at`.
 #
 #   adb-kill.sh force-stop   S5(a): the user's "Force stop" (the system does not restart the service by itself)
-#   adb-kill.sh kill9        S5(b): a process death like the system's (debug or campaign build; needs run-as)
+#   adb-kill.sh kill9        S5(b): a process death like the system's (debug build only: run-as needs a debuggable
+#                            app, and the campaign build is not one)
 #   adb-kill.sh reboot       S6:    reboot the phone
 #
 # One phone attached (or ANDROID_SERIAL set). PKG is the app id (default dev.averyn.app). The instant is read just

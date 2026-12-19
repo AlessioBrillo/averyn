@@ -41,7 +41,7 @@ in any response. The route guard test of TDD-0018 §4 keeps every read of `activ
 
 ## 5. Design
 
-**Tables (`V17__likes_comments.sql`; the `devices` table moves to `V18`):**
+**Tables (`V18__likes_comments.sql`; the `devices` table took `V17`, merged first):**
 
 - `likes (activity_id, user_id, created_at)`, primary key on the pair, both cascade on delete.
 - `comments (id, activity_id, author_id, body, created_at)`, cascade on delete of the activity and of the author.
