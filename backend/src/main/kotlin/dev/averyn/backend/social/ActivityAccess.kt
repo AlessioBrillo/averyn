@@ -228,8 +228,14 @@ class ActivityAccess(
         viewer: UUID,
         owner: UUID,
         id: UUID,
+    ): PublicActivity? = relation(viewer, owner)?.let { activity(it, owner, id) }
+
+    /** The activity [id] of [owner] as [relation] allows it, or null. */
+    fun activity(
+        relation: Relation,
+        owner: UUID,
+        id: UUID,
     ): PublicActivity? {
-        val relation = relation(viewer, owner) ?: return null
         val allowed = relation.visibleVisibilities()
         if (allowed.isEmpty()) return null
         return db.connection.use { conn ->
