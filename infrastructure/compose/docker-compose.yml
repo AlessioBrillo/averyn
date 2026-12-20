@@ -50,7 +50,7 @@ services:
   # same hostname resolve to this container inside the Compose network, so the backend and the phone / browser
   # see one identical issuer (the `iss` claim must match exactly). Zitadel also listens on IDP_PORT.
   idp:
-    image: ghcr.io/zitadel/zitadel:v4.21.0
+    image: ghcr.io/zitadel/zitadel:v4.22.1
     restart: unless-stopped
     command: start-from-init --masterkey "${ZITADEL_MASTERKEY:?set ZITADEL_MASTERKEY in .env (32 characters)}" --tlsMode disabled
     depends_on:
@@ -104,7 +104,7 @@ services:
 
   # One-shot: Zitadel (uid 1000) and idp-init (curl_user, uid 100) run as non-root, a fresh named volume is root-owned.
   idp-perms:
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.24.0
     user: root
     entrypoint: ["/bin/sh", "-c", "chown 1000:1000 /bootstrap && chown 100:101 /oidc"]
     volumes:
@@ -114,7 +114,7 @@ services:
   # One-shot, idempotent: creates the Averyn project and its public (PKCE) OIDC app in Zitadel, then writes
   # the generated ids to oidc.env for the backend. The PAT volume is not mounted anywhere else.
   idp-init:
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.24.0
     depends_on:
       idp:
         condition: service_healthy
