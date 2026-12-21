@@ -4,6 +4,8 @@ import { DetailsForm } from './DetailsForm'
 import { SynapseSignals } from './SynapseSignals'
 import { TrackMap } from './TrackMap'
 import { VisibilityControl } from './VisibilityControl'
+import { AddZone } from './PrivateZones'
+import { trackStart } from './zones'
 import { ApiError, deleteActivity, getActivity, getAnalysis, getTrack } from './api'
 import type { ActivityAnalysis, ActivitySummary, Track } from './api'
 import { formatDateTime, formatDistance, formatDuration, formatQuality, formatRate, formatSport } from './format'
@@ -34,6 +36,7 @@ export function ActivityDetail({
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<'notFound' | 'failed' | null>(null)
   const [deleteFailed, setDeleteFailed] = useState(false)
+  const [hidingStart, setHidingStart] = useState(false)
   // The analysis is a separate call: an activity without an analysis is still an activity.
   const [analysisState, setAnalysisState] = useState<AnalysisState | null>(null)
 
@@ -85,6 +88,7 @@ export function ActivityDetail({
   const analysisError = analysisState?.id === id && 'error' in analysisState ? analysisState.error : null
 
   const line = loaded?.track.geometry
+  const start = trackStart(line?.coordinates)
 
   function remove() {
     if (!window.confirm(t('Delete this activity and its recorded data for good? This cannot be undone.'))) return
@@ -136,6 +140,12 @@ export function ActivityDetail({
         <p role="status">{t('Recording ended unexpectedly; this is what was captured before it stopped.')}</p>
       )}
       {line ? <TrackMap track={loaded.track} mapStyleUrl={mapStyleUrl} /> : <p>{t('No track: fewer than two usable GPS points.')}</p>}
+      {start &&
+        (hidingStart ? (
+          <AddZone {...start} onUnauthorized={onUnauthorized} onDone={() => setHidingStart(false)} />
+        ) : (
+          <button onClick={() => setHidingStart(true)}>{t('Hide the start of this activity')}</button>
+        ))}
       <dl className="metrics">
         {metrics.map(([label, value]) => (
           <div key={label}>

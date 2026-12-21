@@ -10,6 +10,7 @@ import {
   putProfile,
   revokeConsent,
 } from './api'
+import { Zones } from './PrivateZones'
 import { signOut } from './auth'
 import { formatDateTime } from './format'
 import { t } from './i18n'
@@ -195,6 +196,7 @@ export function Account({
         )}
         {profileSaved && <p role="status">{t('Saved.')}</p>}
       </section>
+      <Zones onUnauthorized={onUnauthorized} />
       <section>
         <h3>{t('Download')}</h3>
         <p>{t('Every recording as it was captured, a GPX file for each, and a summary list, in one ZIP.')}</p>
