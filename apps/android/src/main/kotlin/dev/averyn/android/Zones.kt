@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -29,8 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.core.location.LocationManagerCompat
-import androidx.core.util.Consumer
 import dev.averyn.api.PrivacyZone
 import dev.averyn.api.PrivacyZones
 import kotlinx.coroutines.launch
@@ -190,7 +189,11 @@ private fun currentPosition(
         onResult(null)
         return
     }
-    val executor = ContextCompat.getMainExecutor(context)
-    val received = Consumer<Location?> { fix -> onResult(fix?.let { Pair(it.latitude, it.longitude) }) }
-    LocationManagerCompat.getCurrentLocation(manager, provider, null, executor, received)
+    fun report(fix: Location?) = onResult(fix?.let { Pair(it.latitude, it.longitude) })
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        manager.getCurrentLocation(provider, null, ContextCompat.getMainExecutor(context)) { report(it) }
+    } else {
+        // Before Android 11 there is no one-shot request: the last fix the system has is the best there is.
+        report(manager.getLastKnownLocation(provider))
+    }
 }
