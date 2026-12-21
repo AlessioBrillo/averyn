@@ -389,6 +389,12 @@ private fun ActivityDetailView(
             } else {
                 Text(stringResource(R.string.map_needs_style))
             }
+            // A private zone around where this activity began (TDD-0016): the usual way to hide a home.
+            var hidingStart by remember(detail.clientActivityId) { mutableStateOf(false) }
+            TextButton(onClick = { hidingStart = true }) { Text(stringResource(R.string.pz_hide_start)) }
+            if (hidingStart) {
+                AddZoneDialog(app, track.startLatitude, track.startLongitude) { hidingStart = false }
+            }
         }
         when (detail.analysisState) {
             AnalysisState.READY -> detail.analysis?.let { AnalysisView(it, format) }

@@ -240,4 +240,18 @@
     <string name="details_title">Title</string>
     <string name="details_description">Description</string>
     <string name="details_failed">Could not save. Check your connection and try again.</string>
+    <string name="pz_title">Private zones</string>
+    <string name="pz_explain">The part of a route inside a zone is hidden on every map and card you share. The recorded file and your export keep everything.</string>
+    <string name="pz_none">You have no zone yet.</string>
+    <string name="pz_row">%1$s · %2$d m</string>
+    <string name="pz_unnamed">Zone</string>
+    <string name="pz_add_here">Add a zone where I am</string>
+    <string name="pz_hide_start">Hide the start of this activity</string>
+    <string name="pz_new">New private zone</string>
+    <string name="pz_label">Name (only for you)</string>
+    <string name="pz_radius">Radius: %1$d m</string>
+    <string name="pz_save">Save</string>
+    <string name="pz_save_failed">Could not save the zone.</string>
+    <string name="pz_no_position">The position is not available. Try again outdoors, with location on.</string>
+    <string name="pz_no_permission">Allow the location to add a zone where you are.</string>
 </resources>

@@ -152,6 +152,7 @@ internal fun AccountSection(app: AverynApplication) {
         message?.let { Text(it) }
         Text(syncText)
         ProfileSection(app, signedIn)
+        ZonesSection(app, signedIn)
         BandSection(app)
     }
 

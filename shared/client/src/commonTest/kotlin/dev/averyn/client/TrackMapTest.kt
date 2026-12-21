@@ -31,6 +31,17 @@ class TrackMapTest {
     }
 
     @Test
+    fun theStartIsTheFirstValidPoint() {
+        val map =
+            assertNotNull(
+                trackMapOf(track(listOf(listOf(200.0, 45.0), listOf(9.10, 45.40)), listOf(listOf(9.30, 45.60)))),
+            )
+
+        assertEquals(45.40, map.startLatitude)
+        assertEquals(9.10, map.startLongitude)
+    }
+
+    @Test
     fun theGeoJsonIsAFeatureWithOneLinePerRecordingInterval() {
         val map =
             assertNotNull(
