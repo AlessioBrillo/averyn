@@ -60,7 +60,12 @@ internal fun ZonesSection(
         loaded = true
         if (signedIn) {
             val token = runCatching { app.auth.freshAccessToken() }.getOrNull()
-            zones = app.history().syncPrivacyZones(token).zones.zones
+            zones =
+                app
+                    .history()
+                    .syncPrivacyZones(token)
+                    .zones
+                    .zones
         }
     }
 
