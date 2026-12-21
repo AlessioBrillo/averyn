@@ -330,4 +330,18 @@ export const it: Record<string, string> = {
   'Title and description': 'Titolo e descrizione',
   'Save': 'Salva',
   'Could not save. Try again.': 'Salvataggio non riuscito. Riprova.',
+  'Private zones': 'Zone private',
+  'The part of a route inside a zone is hidden on every map and card you share. The recorded file and your export keep everything.':
+    "La parte di un percorso dentro una zona è nascosta su ogni mappa e scheda che condividi. Il file registrato e l'esportazione tengono tutto.",
+  'You have no zone yet.': 'Non hai ancora nessuna zona.',
+  'Delete': 'Elimina',
+  'Add a zone where I am': 'Aggiungi una zona dove mi trovo',
+  'Hide the start of this activity': 'Nascondi la partenza di questa attività',
+  'New private zone': 'Nuova zona privata',
+  'Name (only for you)': 'Nome (solo per te)',
+  'Radius: {m} m': 'Raggio: {m} m',
+  'Could not save the zone.': 'Impossibile salvare la zona.',
+  'Could not read your zones.': 'Impossibile leggere le tue zone.',
+  'The position is not available. Allow the location for this page and try again.':
+    'La posizione non è disponibile. Consenti la posizione per questa pagina e riprova.',
 }

@@ -540,6 +540,25 @@ export const getPublicProfile = () => get<SocialProfile>('/v1/me/public-profile'
 export const putPublicProfile = async (profile: SocialProfile): Promise<SocialProfile> =>
   (await (await request('/v1/me/public-profile', 'PUT', JSON.stringify(profile), 'application/json')).json()) as SocialProfile
 
+/** A circle the user does not want to show (TDD-0016). The whole list is replaced on every save. */
+export interface PrivacyZone {
+  latitude: number
+  longitude: number
+  radiusM: number
+  label?: string | null
+}
+
+export const getPrivacyZones = async (): Promise<PrivacyZone[]> =>
+  (await get<{ zones: PrivacyZone[] }>('/v1/privacy-zones')).zones
+
+/** Replaces the zones; the server answers with the stored list. A 422 means it was not valid. */
+export const putPrivacyZones = async (zones: PrivacyZone[]): Promise<PrivacyZone[]> =>
+  (
+    (await (await request('/v1/privacy-zones', 'PUT', JSON.stringify({ zones }), 'application/json')).json()) as {
+      zones: PrivacyZone[]
+    }
+  ).zones
+
 /** False when the account has no zone, and also when that cannot be read: the warning is then the safe side. */
 export const hasPrivacyZone = async (): Promise<boolean> => {
   try {
