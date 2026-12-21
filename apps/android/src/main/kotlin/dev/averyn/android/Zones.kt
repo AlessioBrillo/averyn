@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
+import androidx.core.util.Consumer
 import dev.averyn.api.PrivacyZone
 import dev.averyn.api.PrivacyZones
 import kotlinx.coroutines.launch
@@ -190,7 +191,6 @@ private fun currentPosition(
         return
     }
     val executor = ContextCompat.getMainExecutor(context)
-    LocationManagerCompat.getCurrentLocation(manager, provider, null, executor) { fix: Location? ->
-        onResult(fix?.let { Pair(it.latitude, it.longitude) })
-    }
+    val received = Consumer<Location?> { fix -> onResult(fix?.let { Pair(it.latitude, it.longitude) }) }
+    LocationManagerCompat.getCurrentLocation(manager, provider, null, executor, received)
 }
