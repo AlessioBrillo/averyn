@@ -189,6 +189,7 @@ private fun currentPosition(
         onResult(null)
         return
     }
+
     fun report(fix: Location?) = onResult(fix?.let { Pair(it.latitude, it.longitude) })
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         manager.getCurrentLocation(provider, null, ContextCompat.getMainExecutor(context)) { report(it) }
