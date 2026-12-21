@@ -2154,8 +2154,8 @@
     "semantic_hash": "500b33af6cefeea15adec23c6580593a"
   },
   "docs/README.md": {
-    "mtime": 1797887761.5405416,
-    "seen": 1797887827.572538,
+    "mtime": 1797888292.8373733,
+    "seen": 1797888765.8550441,
     "ast_hash": "9d103e7168795a8cdd33cfa4a79e5d02",
     "semantic_hash": ""
   },
@@ -2496,14 +2496,14 @@
     "semantic_hash": "a740c57dfc0d12673836919a6df29610"
   },
   "docs/design/TDD-0015-consumer-ux.md": {
-    "mtime": 1797887761.5420883,
-    "seen": 1797887827.5988784,
+    "mtime": 1797888292.8395493,
+    "seen": 1797888765.8615894,
     "ast_hash": "2bd3b8ac7668b335bed50ef46c3a883a",
     "semantic_hash": ""
   },
   "docs/design/TDD-0016-privacy-zones.md": {
-    "mtime": 1797887700.8447478,
-    "seen": 1797887827.5988784,
+    "mtime": 1797888292.840542,
+    "seen": 1797888765.8615894,
     "ast_hash": "c0e9ee914a0f23b3894777d7ed4e4231",
     "semantic_hash": ""
   },
@@ -2652,8 +2652,8 @@
     "semantic_hash": "abcde32d6e92538e18c9e821f50e970e"
   },
   "docs/product/mvp-launch.md": {
-    "mtime": 1797887713.988656,
-    "seen": 1797887827.610471,
+    "mtime": 1797888292.8415446,
+    "seen": 1797888765.8646064,
     "ast_hash": "d59e6af7c6e5f8e351c97c1bc417cb90",
     "semantic_hash": ""
   },
@@ -2664,8 +2664,8 @@
     "semantic_hash": "4f1dea5322afd37da7deb25f23a17b35"
   },
   "docs/product/roadmap.md": {
-    "mtime": 1797887723.200266,
-    "seen": 1797887827.610471,
+    "mtime": 1797888292.8425395,
+    "seen": 1797888765.8646064,
     "ast_hash": "782cf39e33138e100ae48d44505d95ec",
     "semantic_hash": ""
   },
@@ -2760,8 +2760,8 @@
     "semantic_hash": "38b728982f15b325b3a332d17b9c1ade"
   },
   "tools/ci/README.md": {
-    "mtime": 1797887761.543665,
-    "seen": 1797887827.6201484,
+    "mtime": 1797888292.8736193,
+    "seen": 1797888765.866812,
     "ast_hash": "cfc36dd0ef901f04ee7b744ce2c5fa22",
     "semantic_hash": ""
   },
@@ -2856,9 +2856,33 @@
     "semantic_hash": ""
   },
   "docs/design/TDD-0022-voice-cues.md": {
-    "mtime": 1797887748.5640044,
-    "seen": 1797887827.6009316,
+    "mtime": 1797888292.840542,
+    "seen": 1797888765.8626254,
     "ast_hash": "c0ba7a6e540847471286a41d6156ed34",
+    "semantic_hash": ""
+  },
+  "shared/client/src/commonMain/kotlin/dev/averyn/client/FinishedSummary.kt": {
+    "mtime": 1797888534.418533,
+    "seen": 1797888765.834759,
+    "ast_hash": "e8d95a4b2eb5692a37e94b516f7ca7ef",
+    "semantic_hash": ""
+  },
+  "shared/client/src/commonMain/kotlin/dev/averyn/client/StoredOverview.kt": {
+    "mtime": 1797888630.7530115,
+    "seen": 1797888765.8352833,
+    "ast_hash": "6ecd1256f9d1d3c81c6dc53071874c72",
+    "semantic_hash": ""
+  },
+  "shared/client/src/commonTest/kotlin/dev/averyn/client/FinishedSummaryTest.kt": {
+    "mtime": 1797888772.332122,
+    "seen": 1797888832.1742074,
+    "ast_hash": "b4b74c56276a5a96574bfa9f2b6d5e00",
+    "semantic_hash": ""
+  },
+  "shared/client/src/commonTest/kotlin/dev/averyn/client/StoredOverviewTest.kt": {
+    "mtime": 1797888772.355178,
+    "seen": 1797888832.1747437,
+    "ast_hash": "b3e709f844d4d37577c99df0e7a08998",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {
