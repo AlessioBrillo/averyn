@@ -42,6 +42,7 @@ Docs live in the repo, are reviewed like code, and are checked in the Woodpecker
 | [0019](design/TDD-0019-feed.md) | The feed, title and description of an activity | accepted |
 | [0020](design/TDD-0020-likes-comments.md) | Likes, comments and in-app notifications | draft |
 | [0021](design/TDD-0021-synapse-fit-fields.md) | The Synapse fields of a FIT file (level L2) | draft |
+| [0022](design/TDD-0022-voice-cues.md) | Voice cues at each kilometre | draft |
 
 Nothing is `verified` yet: the device matrix has no filled row ([ADR-0028](adr/0028-consumer-launch-target.md)). The status line inside each design doc keeps saying `implemented` until its rows are green.
 

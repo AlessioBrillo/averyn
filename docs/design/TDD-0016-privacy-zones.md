@@ -1,6 +1,6 @@
 # TDD-0016: Privacy zones
 
-- **Status:** implemented, partly (the server, the shared code and the phone's store are implemented with tests; the screens of both phones and the share card wait for the approved design of [TDD-0015](TDD-0015-consumer-ux.md), and the matrix row S42 is not run)
+- **Status:** implemented, partly (the server, the shared code, the phone's store and the screens that set a zone on the web and on Android are implemented with tests; the iOS screen and the share card are not, and the matrix row S42 is not run)
 - **Version:** 0.1
 - **Author:** @AlessioBrillo
 - **Date:** 2026-11-05
@@ -25,7 +25,7 @@ Non-goals: changing the recorded data, the distance, the time or any metric (zon
 | Z3 | `GET /v1/activities/{id}/track` applies the zones of the owner. The summary, the splits, the series and every number are the real ones. |
 | Z4 | The raw file, the GPX export and the account export keep every sample. The zones themselves are part of the account export (`privacy-zones.json`) and are deleted with the account. |
 | Z5 | The phone keeps its zones in its own file (`zones.json`, next to the profile): they work with no account, and a change made offline goes up with the next sync. The track the phone shows from the copy of the server has the phone's zones applied again, so a zone made after the copy was taken still covers it. |
-| Z6 | `GET` and `PUT /v1/privacy-zones`, authenticated, owner-only, under the per-user rate limit; the `PUT` replaces the whole list. `GET` and `PUT` answer an `ETag`; a `PUT` with `If-Match` is refused with `412` when the list changed since it was read (nothing is stored), so a phone that never saw the zones another device saved cannot wipe them. `If-Match` is optional on the server; the phones send it when the screens that set a zone exist ([#126](https://github.com/AlessioBrillo/averyn/issues/126)). Two saves at once are serialised on the user's row. |
+| Z6 | `GET` and `PUT /v1/privacy-zones`, authenticated, owner-only, under the per-user rate limit; the `PUT` replaces the whole list. `GET` and `PUT` answer an `ETag`; a `PUT` with `If-Match` is refused with `412` when the list changed since it was read (nothing is stored), so a phone that never saw the zones another device saved cannot wipe them. `If-Match` is optional on the server and **no client sends it, on purpose** (decision of 2026-12-21): the phone keeps its list local-first and the last writer wins, like the profile. The limit is two devices that edit the list at the same moment; the later save replaces the earlier one. The server keeps the check for a client that wants it ([#126](https://github.com/AlessioBrillo/averyn/issues/126)). Two saves at once are serialised on the user's row. |
 
 ## 4. Non-functional requirements
 
@@ -67,7 +67,7 @@ Whoever else can see a track (a public activity, a link) sees it through the sam
 
 ## 7. Rollout and migration
 
-The migration is additive. No screen sets a zone yet: the API and the phone's store are used by the settings screen and the share card (#123, #124, #127) when the owner approves the design. Until then the feature is reachable by the API only.
+The migration is additive. Since 2026-12-21 the zones are set from Settings on Android and from Account on the web: a list, a zone made from the start of an activity or from the current position, a radius slider from 50 to 2000 m (default 200 m), and a confirmation before an activity is made public or shared by link while the account has no zone. iOS has no screen yet (the iOS work is frozen, no Mac), and the share card (#127) comes with its own increment.
 
 ## 8. Risks and mitigations
 
@@ -76,11 +76,11 @@ The migration is additive. No screen sets a zone yet: the API and the phone's st
 | A coordinate of a zone ends up in a log or an error | No log line takes a body or a zone; the tests assert that an error does not repeat one; code review checks new log lines |
 | The server shows the uncut track after an error | The cut raises instead of falling back |
 | The phone and the server disagree on the list | Local-first with an unsynced flag, the server answer never overwrites a newer local edit; the last change wins (limit documented) |
-| A zone is too small to hide anything | Radius from 50 m; the screens will suggest 200 m |
+| A zone is too small to hide anything | Radius from 50 m; the screens suggest 200 m |
+| Two devices edit the list at the same moment | Last writer wins (no client sends `If-Match`); the later save replaces the earlier one. Accepted for the launch |
 
 ## 9. Open questions
 
 | Question | Owner | Becomes |
 |---|---|---|
-| How zones are drawn and edited (a map pin and a slider, or a list), and a default suggestion of a zone around the first start | owner | the screens of [TDD-0015](TDD-0015-consumer-ux.md) |
 | Whether a future public activity may use a smaller zone than its owner's private view | owner | a section of the sharing design |
