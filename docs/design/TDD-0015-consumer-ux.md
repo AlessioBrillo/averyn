@@ -34,6 +34,7 @@ Non-goals: a map style, a logo or a public name (owner's decision, ADR-0008), th
 | U5 | **Progress**: week or month totals as a number and a bar chart of the last eight periods, a month calendar with the active days, the newest personal record. Computed by `progressTotals` and `activityDays` in `shared/client` (#130), so it works without an account. |
 | U6 | **First run**: four short steps. Step 2 explains the location permission before the system asks (why, "Always" and "Precise", what leaves the phone) and offers "Not now". The account is never a step: sign-in lives in Settings. |
 | U7 | **Advanced** (under Settings) holds the server address and the diagnostics export. Nothing about a server appears on the main screens. |
+| U8 | **What is stored** (under Settings) is one page that says, from the real counts: how many activities are only on this phone and how many are also on the server, whether a copy of the server is kept on the phone and how to delete it, which consents are on, how many privacy zones exist, and where export and account deletion are. It is computed on the phone (`shared/client`), works with no account, and shows no coordinate. The classes it reflects are in [data classification](../privacy/data-classification.md). |
 
 ## 4. Non-functional requirements
 

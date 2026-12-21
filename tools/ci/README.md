@@ -51,3 +51,14 @@ Docker Desktop, leave `host.docker.internal` to Docker's DNS.
 
 The pipeline is the gate. GitHub Actions is not: the workflows there are kept
 only for history with a `.disabled` suffix, so GitHub never loads them.
+
+## The server (Woodpecker on the Arch box)
+
+The local run is the gate until the server is connected. To connect it (owner action; the repository does not hold hostnames or secrets):
+
+1. Run the Woodpecker server and one agent (Docker backend) on the box, with the forge set to GitHub through an OAuth app that the owner creates. Keep the agent secret and the OAuth secret outside the repository.
+2. Enable the repository in the Woodpecker UI. Its pipeline file is `.woodpecker/ci.yml`; the workflow runs on push and on pull request.
+3. In GitHub, make `ci/woodpecker/push/ci` (or the `pull_request` context) a required check on `main`.
+4. Prove it with a throwaway pull request: a docs-only change must go green, and a deliberate lint error must go red. Then `gh pr checks <n> --watch` replaces `ci-local.sh`.
+
+The Android and backend steps are heavy: give the agent at least 8 GB of RAM and set the Gradle options of the steps to the box, not to this machine.
