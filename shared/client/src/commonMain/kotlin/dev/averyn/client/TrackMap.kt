@@ -65,8 +65,8 @@ fun trackMapOf(track: Track?): TrackMap? {
         minLongitude = minLon,
         maxLatitude = maxLat,
         maxLongitude = maxLon,
-        startLatitude = valid[0][1],
-        startLongitude = valid[0][0],
+        startLatitude = valid[0][0][1],
+        startLongitude = valid[0][0][0],
     )
 }
 
