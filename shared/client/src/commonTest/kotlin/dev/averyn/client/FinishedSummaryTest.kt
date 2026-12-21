@@ -64,7 +64,7 @@ class FinishedSummaryTest {
     }
 
     @Test
-    fun `a finished run has its numbers, its splits and its route with no account`() {
+    fun `a finished run has its numbers and splits and its route with no account`() {
         run("a", samples = 130)
         val summary = assertNotNull(finishedSummaryOf(store, "a", PrivacyZones(), null))
         assertEquals(Sport.RUN, summary.sport)

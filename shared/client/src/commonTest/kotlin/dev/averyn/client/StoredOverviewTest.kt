@@ -30,7 +30,7 @@ class StoredOverviewTest {
     }
 
     @Test
-    fun `each activity is counted once, by where it is`() {
+    fun `each activity is counted once by where it is`() {
         val overview =
             storedOverviewOf(
                 device =
