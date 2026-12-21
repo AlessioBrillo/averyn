@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Location
 import android.location.LocationManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -188,7 +189,8 @@ private fun currentPosition(
         onResult(null)
         return
     }
-    LocationManagerCompat.getCurrentLocation(manager, provider, null, ContextCompat.getMainExecutor(context)) {
-        onResult(it?.let { fix -> fix.latitude to fix.longitude })
+    val executor = ContextCompat.getMainExecutor(context)
+    LocationManagerCompat.getCurrentLocation(manager, provider, null, executor) { fix: Location? ->
+        onResult(fix?.let { Pair(it.latitude, it.longitude) })
     }
 }
