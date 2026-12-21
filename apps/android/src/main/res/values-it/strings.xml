@@ -240,4 +240,18 @@
     <string name="details_title">Titolo</string>
     <string name="details_description">Descrizione</string>
     <string name="details_failed">Salvataggio non riuscito. Controlla la connessione e riprova.</string>
+    <string name="pz_title">Zone private</string>
+    <string name="pz_explain">La parte di un percorso dentro una zona è nascosta su ogni mappa e scheda che condividi. Il file registrato e l\'esportazione tengono tutto.</string>
+    <string name="pz_none">Non hai ancora nessuna zona.</string>
+    <string name="pz_row">%1$s · %2$d m</string>
+    <string name="pz_unnamed">Zona</string>
+    <string name="pz_add_here">Aggiungi una zona dove mi trovo</string>
+    <string name="pz_hide_start">Nascondi la partenza di questa attività</string>
+    <string name="pz_new">Nuova zona privata</string>
+    <string name="pz_label">Nome (solo per te)</string>
+    <string name="pz_radius">Raggio: %1$d m</string>
+    <string name="pz_save">Salva</string>
+    <string name="pz_save_failed">Impossibile salvare la zona.</string>
+    <string name="pz_no_position">La posizione non è disponibile. Riprova all\'aperto, con la localizzazione attiva.</string>
+    <string name="pz_no_permission">Consenti la posizione per aggiungere una zona dove ti trovi.</string>
 </resources>

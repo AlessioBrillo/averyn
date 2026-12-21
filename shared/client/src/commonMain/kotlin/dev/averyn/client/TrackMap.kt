@@ -20,6 +20,9 @@ class TrackMap(
     val minLongitude: Double,
     val maxLatitude: Double,
     val maxLongitude: Double,
+    /** The first valid point: where a privacy zone "from the start of this activity" is centred (TDD-0016). */
+    val startLatitude: Double,
+    val startLongitude: Double,
 )
 
 private val trackJson =
@@ -62,6 +65,8 @@ fun trackMapOf(track: Track?): TrackMap? {
         minLongitude = minLon,
         maxLatitude = maxLat,
         maxLongitude = maxLon,
+        startLatitude = valid[0][0][1],
+        startLongitude = valid[0][0][0],
     )
 }
 
