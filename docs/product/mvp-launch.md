@@ -8,7 +8,7 @@ Legend: ✅ in place · 🟡 partly · ⬜ not started · 🔒 needs something o
 
 | Area | State | Missing | Estimate | Evidence that closes it |
 |---|---|---|---|---|
-| Device validation | 🟡 protocol ready, **0 of 58 scenarios run**; the `campaign` Android build and `tools/campaign` (fills S1, S2, S5, S6, S15, S29 from the export) exist | builds on the test devices; S1–S28 and the launch rows on ≥ 2 Android with a reference strap (iPhone rows: the iOS milestone, ADR-0037); the fixes the campaign finds; `distance-v2` from the data | 3–4 weeks, in parallel | Filled rows in the [device matrix](../testing/device-matrix.md) |
+| Device validation | 🟡 protocol ready, **0 of 58 scenarios run**; the `campaign` Android build and `tools/campaign` (fills S1, S2, S5, S6, S15, S29 from the export) exist | builds on the test devices; the 22 **P0** rows on ≥ 2 Android with a reference strap ([priorities](../testing/device-matrix.md#launch-exit-criteria)) (iPhone rows: the iOS milestone, ADR-0037); the fixes the campaign finds; `distance-v2` from the data | 3–4 weeks, in parallel | Filled rows in the [device matrix](../testing/device-matrix.md) |
 | Experience: recording | ⬜ the main screen of the Android app is a server field and a column of buttons | design system and mockups; a readable recording screen; voice cues | 3 weeks with the summary | S44, S47 |
 | Experience: summary | 🟡 detail, splits, curves, map exist | a summary right after the activity; the share card | in the same 3 weeks | S43 |
 | Experience: history and progress | 🟡 list, offline copy, records exist; the totals and the calendar are computed in `shared/client` (not shown by any app yet) | the screens for them, a clearer list | 2 weeks | S45 |
@@ -64,4 +64,4 @@ Already open: the devices (≥ 2 Android, a BLE strap). iPhones and a Mac are ne
 ## Known risks
 
 - **iOS is out of the launch** ([ADR-0037](../adr/0037-android-first-launch.md)): there is no Mac, and the app is about 2,300 lines of Swift against about 5,600 of Android, with no social screens, no shell and the compiled-never fixes parked as branches (list in [#141](https://github.com/AlessioBrillo/averyn/issues/141)). The gap grows with every Android increment, so new logic goes in `shared/` (tested in `commonTest`) and the iOS work later is screens only. A person with an iPhone can use the web (history, import, analysis, zones) but cannot record: the listing says so. The cost is audience, taken knowingly.
-- **The campaign is at 0 of 58** since 2026-11-05. Inc 3d makes the session zero (S1, S5, S6) a precondition of the next screens.
+- **The campaign is at 0 of 58** since 2026-11-05. Inc 3d made the session zero (S1, S5, S6) a precondition of every new screen, and it stopped the screens without starting the campaign. Since 2026-12-22 it is a precondition only of changes to the recording itself (`TrackingService.kt`, the voice cues); the shell, the summary and Progress do not wait.

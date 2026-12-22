@@ -48,10 +48,10 @@
     "semantic_hash": "a574f35f2b13dd03a3ce522438620a94"
   },
   "apps/android/build.gradle.kts": {
-    "mtime": 1794748289.676524,
-    "seen": 1797537627.0688124,
-    "ast_hash": "8654f8518e54152ed9d0a42eab953a31",
-    "semantic_hash": "8654f8518e54152ed9d0a42eab953a31"
+    "mtime": 1797971194.998286,
+    "seen": 1797971616.4425561,
+    "ast_hash": "b12a07ce3eae18c7a9a1119b2b8cd44c",
+    "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/AverynApplication.kt": {
     "mtime": 1797018327.1651952,
@@ -2322,8 +2322,8 @@
     "semantic_hash": "ead283bd2f9982b8c6501732f9637af9"
   },
   "docs/adr/0028-consumer-launch-target.md": {
-    "mtime": 1797968824.7941382,
-    "seen": 1797968933.908223,
+    "mtime": 1797971194.631678,
+    "seen": 1797971616.745495,
     "ast_hash": "e99847a606b79957d45defc744e9a8df",
     "semantic_hash": ""
   },
@@ -2370,14 +2370,14 @@
     "semantic_hash": "afefb8143b55777088157b69df4c6e9b"
   },
   "docs/adr/0036-social-in-the-launch.md": {
-    "mtime": 1797968824.7981594,
-    "seen": 1797968933.910592,
+    "mtime": 1797971194.632679,
+    "seen": 1797971616.74903,
     "ast_hash": "8b976b20ec29f644b0de51242d870fef",
     "semantic_hash": ""
   },
   "docs/adr/README.md": {
-    "mtime": 1797968824.7822583,
-    "seen": 1797968933.910592,
+    "mtime": 1797971194.6357446,
+    "seen": 1797971616.74903,
     "ast_hash": "a2cebe246ce31e7f5493e8e51cdb9bc8",
     "semantic_hash": ""
   },
@@ -2406,9 +2406,9 @@
     "semantic_hash": "ab3075b07e110aa72963fefd34c4af95"
   },
   "docs/deployment/tester-builds.md": {
-    "mtime": 1797968870.7856276,
-    "seen": 1797968933.9122887,
-    "ast_hash": "7f9059a1b23bf9821d639de6dc7802d1",
+    "mtime": 1797971204.7421243,
+    "seen": 1797971616.7507467,
+    "ast_hash": "e9836227ae525fe7bb44f0bdf8c43348",
     "semantic_hash": ""
   },
   "docs/design/TDD-0001-tracking-engine.md": {
@@ -2652,9 +2652,9 @@
     "semantic_hash": "abcde32d6e92538e18c9e821f50e970e"
   },
   "docs/product/mvp-launch.md": {
-    "mtime": 1797968859.6096191,
-    "seen": 1797968933.9267945,
-    "ast_hash": "304b3731dac74f4ad899285c67a9643c",
+    "mtime": 1797971490.0675805,
+    "seen": 1797971616.7838435,
+    "ast_hash": "d86547cced3299705f69b6f6c3d558d8",
     "semantic_hash": ""
   },
   "docs/product/reference-report-v0.1.md": {
@@ -2664,9 +2664,9 @@
     "semantic_hash": "4f1dea5322afd37da7deb25f23a17b35"
   },
   "docs/product/roadmap.md": {
-    "mtime": 1797968846.6576896,
-    "seen": 1797968933.9267945,
-    "ast_hash": "b98d3a25e52ce9c1acf938f8e5f468c1",
+    "mtime": 1797971541.537256,
+    "seen": 1797971616.7838435,
+    "ast_hash": "51b24fc7aaf91a8cb1278f5f08a9dce6",
     "semantic_hash": ""
   },
   "docs/product/vision.md": {
@@ -2736,9 +2736,9 @@
     "semantic_hash": "d748f6f44c867ac59e024c0c157f2555"
   },
   "docs/testing/device-matrix.md": {
-    "mtime": 1797968859.6445305,
-    "seen": 1797968933.9351141,
-    "ast_hash": "17a0ac7b9a9fa2c7329dec5c53909326",
+    "mtime": 1797971541.5360825,
+    "seen": 1797971616.7899106,
+    "ast_hash": "30819b06adbe6153a1cf802c7cdc3052",
     "semantic_hash": ""
   },
   "docs/testing/social-session.md": {
@@ -2886,8 +2886,8 @@
     "semantic_hash": ""
   },
   "docs/adr/0037-android-first-launch.md": {
-    "mtime": 1797968824.7699625,
-    "seen": 1797968933.910592,
+    "mtime": 1797971194.6341932,
+    "seen": 1797971616.74903,
     "ast_hash": "3df3b49d6c88019e06013278a3ddcb5c",
     "semantic_hash": ""
   },

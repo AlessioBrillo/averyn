@@ -18,7 +18,15 @@ OS version · device model/vendor · battery state · signal quality · app stat
 
 ## Launch exit criteria
 
-The public launch ([roadmap](../product/roadmap.md#mvp-l-launch), Android and web first by [ADR-0037](../adr/0037-android-first-launch.md)) needs, on ≥ 2 Android devices: S1–S28 green, **and** the rows of every launch feature green: S32–S41 (profile, zones, map, imports, deletion, health platforms, language) and S42–S48 (privacy zones, share card, voice cues, progress, onboarding, accessibility), and S51–S57 (social S1 and the feed; S58 is not part of the launch; run them with the [social session](social-session.md)). S29–S31 and S49–S50 (Synapse) are needed only for the Synapse beta. The iPhone rows stay in this document and are the exit of the iOS milestone, not of the launch.
+The public launch ([roadmap](../product/roadmap.md#mvp-l-launch), Android and web first by [ADR-0037](../adr/0037-android-first-launch.md)) does not need every row. Since 2026-12-22 the rows have a priority, because 58 scenarios on two phones is more than one person can run before a launch:
+
+| Priority | Rows | Rule |
+|---|---|---|
+| **P0** (22 rows) | S1–S8, S11–S15, S37, S42, S43, S45–S48, S53, S56 | Green on ≥ 2 Android devices, S15 with a reference strap. **Blocks the launch**: the recording and its recovery, the sync, deletion, what other people can see, the three moments |
+| **P1** (28 rows) | S9, S10, S16–S28, S32–S36, S38, S40, S44, S51, S52, S54, S55, S57 | One Android device is enough, and the row may be run after the launch. A P1 row that was run and is **red** is a bug to fix or a feature to switch off before the launch |
+| **Not in the launch** (8 rows) | S29–S31, S49, S50 (Synapse beta), S39, S41 (iPhone), S58 (likes and comments) | Exit rows of their own milestone |
+
+The priority changes what blocks the launch, not what is proved: a feature is still `verified` only when its row is green, and one that ships with its P1 row empty is named as not verified on a device in the release notes. The social rows are run with the [social session](social-session.md). On iPhone, S1–S28 and the launch rows stay the exit of the iOS milestone.
 
 ## Scenarios (each run records pass/fail + notes)
 

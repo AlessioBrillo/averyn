@@ -24,7 +24,7 @@ MVP-L is the first public release: **a free, privacy-first app that is good to u
 
 Exit criteria (each one is verifiable; the checklist with owners and issues is [mvp-launch.md](mvp-launch.md)):
 
-1. **Reliability.** The device matrix is green on ≥ 2 Android devices with a reference HR strap: S1–S28, and the row of every launch feature (S32–S41, S42–S48, and S51–S57 for social S1 and the feed). The iPhone rows belong to the iOS milestone ([ADR-0037](../adr/0037-android-first-launch.md)). No feature is `verified` before its row is green.
+1. **Reliability.** The device matrix is green on ≥ 2 Android devices with a reference HR strap: every **P0** row of its [launch exit criteria](../testing/device-matrix.md#launch-exit-criteria) (22 of 58 rows); the P1 rows do not block. The iPhone rows belong to the iOS milestone ([ADR-0037](../adr/0037-android-first-launch.md)). No feature is `verified` before its row is green.
 2. **The three moments.** Recording (readable, voice cues), the summary right after (with a share card), history and progress (weeks, months, records, calendar). A design system is applied to them on both phones, approved by the owner on mockups first.
 3. **Privacy you can see.** Recording and viewing work with no account; private zones hide the start and the end in every view and in the card; export and deletion are in the app.
 4. **Data in and out.** GPX and FIT import (single files and an exported archive), full export, write-only HealthKit / Health Connect.
@@ -54,7 +54,7 @@ The social slice S2 was built ahead of this order. S3 (likes, comments, notifica
 |---|---|---|
 | 1 | Campaign and builds: tester builds by hand (APK; iOS from the Mac), S1–S28, the fixes | Starts now, runs in parallel with everything; a red row in the tracking stops new features |
 | 2 | Design system and mockups for the three moments, onboarding and settings | The owner approves before any screen is built; design doc `TDD-0015` |
-| 3 | Experience on Android | Navigation (Record / Activities / Progress / People, Settings from the top bar), the server address under "Advanced", then theme tokens. The structure does not wait for the mockups. Inc 3d (2026-12-21) does it after a **session zero** (S1, S5, S6 on one Android), which is a precondition of the screens, not an exit condition: the order is the summary logic in `shared/client`, shell, recording structure with voice cues, summary and Progress, Progress on the web |
+| 3 | Experience on Android | Navigation (Record / Activities / Progress / People, Settings from the top bar), the server address under "Advanced", then theme tokens. The structure does not wait for the mockups. Inc 3d (2026-12-21) does it after a **session zero** (S1, S5, S6 on one Android), which since 2026-12-22 is a precondition only of changes to the recording itself: the order is the summary logic in `shared/client` (done), shell, summary and Progress, Progress on the web, and the recording structure with voice cues after the session zero |
 | 4 | Experience on iOS, with a test target | **After the launch** (the iOS milestone, [ADR-0037](../adr/0037-android-first-launch.md)). Same structure |
 | 5 | Progress: weekly and monthly totals, calendar | Computed in the shared client from the history, no new endpoint |
 | 6 | Privacy zones | Display-only cut, raw samples untouched; [TDD-0016](../design/TDD-0016-privacy-zones.md). Screens done on Android and the web; iOS and the share card left |
