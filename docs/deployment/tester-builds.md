@@ -2,7 +2,7 @@
 
 How a build reaches the people running the [device matrix](../testing/device-matrix.md). Decisions: [ADR-0019](../adr/0019-crash-reporting-and-tester-builds.md) (store vitals only, no crash SDK), [ADR-0008](../adr/0008-project-codename.md) (technical ids fixed, display name "Averyn Beta"). Design: [TDD-0006 §5.8](../design/TDD-0006-field-readiness.md).
 
-Tester builds go to Play **internal testing** and **TestFlight** only, never to a public listing. The application id and bundle id are `dev.averyn.app`; they cannot change after the first upload.
+Tester builds go to Play **internal testing** and the **closed test** (and to **TestFlight** with the iOS milestone, [ADR-0037](../adr/0037-android-first-launch.md)), never to a public listing. The application id and bundle id are `dev.averyn.app`; they cannot change after the first upload.
 
 ## What a build carries
 
@@ -26,7 +26,21 @@ The command is the one above, run by hand. Without `AVERYN_KEYSTORE_FILE` there 
 2. An upload keystore (`keytool -genkeypair ...`), kept offline. The build reads `AVERYN_KEYSTORE_FILE`, `AVERYN_KEYSTORE_PASSWORD`, `AVERYN_KEY_ALIAS` and `AVERYN_KEY_PASSWORD` from the environment; none of them is ever committed. (`AVERYN_KEYSTORE_BASE64` in the disabled workflow was the base64 form of the same file.)
 3. Upload the downloaded `.aab` to the internal track in the Play Console.
 
-## iOS
+## Play: what the closed test and the listing ask for
+
+The longest wait of the launch is not code: a new personal Play account must run a closed test (12 testers opted in, 14 days) before it can ask for production. The list below is **from the policy as last known, not read from the console**: check each item there before relying on it, the rules change.
+
+1. **A privacy policy at a public URL** (the app handles location and health data). Texts: the legal row of [mvp-launch.md](../product/mvp-launch.md).
+2. **The data safety form**: precise location (on the phone; sent only with a signed-in sync), heart rate and the Health Connect write, the sign-in email, activity data; encryption in transit; deletion in the app and a web address to ask for it.
+3. **Background location**: a declaration of why the app needs it, usually with a short video of the recording that shows it. The one-sentence reason is in [TDD-0001](../design/TDD-0001-tracking-engine.md); the permission is asked only after the explanation ([TDD-0015](../design/TDD-0015-consumer-ux.md) U6).
+4. **The foreground service of type location**: the Console asks for a declaration and a video.
+5. **Health Connect**: the data types declared in the manifest, the rationale screen (HealthRationaleActivity) and the policy link.
+6. **Account deletion**: in the app and at a public address (the app creates accounts).
+7. **The rest of the forms**: content rating, no ads, target API level, app signing by Play.
+
+The order that does not wait: the owner opens the account (identity check takes days) and finds the 12 testers while the texts of the first two items are written.
+
+## iOS (the iOS milestone, after the launch)
 
 Built on a Mac, then uploaded to TestFlight (App Store Connect):
 

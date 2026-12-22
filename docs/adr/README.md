@@ -31,7 +31,7 @@ Format: [MADR](https://adr.github.io/madr/)-style, see [template](template.md). 
 | [0025](0025-device-side-cache-of-server-activities.md) | The server's copy on the device: a bounded cache with an end, not a mirror | accepted |
 | [0026](0026-averyn-synapse-link.md) | Averyn–Synapse link: the contract is owned by the device, pinned by Averyn, phased in levels | accepted |
 | [0027](0027-managed-cloud-baseline.md) | Managed cloud baseline: one EU host, the self-host stack, off-site backups, self-hosted map tiles | proposed |
-| [0028](0028-consumer-launch-target.md) | The launch target: a free, privacy-first consumer app built around three moments, proved on devices first | accepted |
+| [0028](0028-consumer-launch-target.md) | The launch target: a free, privacy-first consumer app built around three moments, proved on devices first | accepted (platforms amended by [0037](0037-android-first-launch.md)) |
 | [0029](0029-upload-keeps-valid-lines.md) | An upload with unusable lines keeps the valid ones and counts the rest | accepted |
 | [0030](0030-synapse-contract-v2-1-and-raw-signals.md) | Synapse contract v2.2 (written as v2.1), and the raw signals shown only in Averyn (L1R, scope `raw_signals`) | accepted |
 | [0031](0031-social-and-community.md) | Social and community come after the launch, inside one instance, private by default | superseded by [0036](0036-social-in-the-launch.md) |
@@ -39,6 +39,7 @@ Format: [MADR](https://adr.github.io/madr/)-style, see [template](template.md). 
 | [0033](0033-no-federation.md) | The social graph lives inside one instance; no federation for now | accepted |
 | [0034](0034-social-scope-and-device-openness.md) | Social scope additions; features follow the signal, never the brand; any device connects through open formats | accepted |
 | [0035](0035-no-admin-interface-before-moderation.md) | No admin interface before moderation (MVP-4); the operator uses runbooks and the database | accepted |
-| [0036](0036-social-in-the-launch.md) | Social is part of the launch; the order of the community slices; reports kept 6 months | accepted |
+| [0036](0036-social-in-the-launch.md) | Social is part of the launch; the order of the community slices; reports kept 6 months | accepted (S3 out of the launch by [0037](0037-android-first-launch.md)) |
+| [0037](0037-android-first-launch.md) | The launch is Android and web first; iOS follows; likes and comments leave the launch | accepted |
 
 Open decisions still without an ADR are tracked in [product/roadmap.md](../product/roadmap.md#open-decisions).

@@ -8,14 +8,14 @@ Legend: ✅ in place · 🟡 partly · ⬜ not started · 🔒 needs something o
 
 | Area | State | Missing | Estimate | Evidence that closes it |
 |---|---|---|---|---|
-| Device validation | 🟡 protocol ready, **0 of 58 scenarios run**; the `campaign` Android build and `tools/campaign` (fills S1, S2, S5, S6, S15, S29 from the export) exist | builds on the test devices; S1–S28 and the launch rows on ≥ 2 Android and ≥ 2 iPhone with a reference strap; the fixes the campaign finds; `distance-v2` from the data | 3–4 weeks, in parallel | Filled rows in the [device matrix](../testing/device-matrix.md) |
+| Device validation | 🟡 protocol ready, **0 of 58 scenarios run**; the `campaign` Android build and `tools/campaign` (fills S1, S2, S5, S6, S15, S29 from the export) exist | builds on the test devices; S1–S28 and the launch rows on ≥ 2 Android with a reference strap (iPhone rows: the iOS milestone, ADR-0037); the fixes the campaign finds; `distance-v2` from the data | 3–4 weeks, in parallel | Filled rows in the [device matrix](../testing/device-matrix.md) |
 | Experience: recording | ⬜ the main screen of the Android app is a server field and a column of buttons | design system and mockups; a readable recording screen; voice cues | 3 weeks with the summary | S44, S47 |
 | Experience: summary | 🟡 detail, splits, curves, map exist | a summary right after the activity; the share card | in the same 3 weeks | S43 |
 | Experience: history and progress | 🟡 list, offline copy, records exist; the totals and the calendar are computed in `shared/client` (not shown by any app yet) | the screens for them, a clearer list | 2 weeks | S45 |
 | Privacy features | 🟡 deletion, export, consents exist; the privacy zones ([TDD-0016](../design/TDD-0016-privacy-zones.md): the cut, `V13`, the API, the phone's local-first store, and since 2026-12-21 the screens that set a zone on Android and the web, with a confirmation before a public or link share with no zone) | the iOS screen, the share card; a visible "what is stored" page (Inc 3d) | 2 weeks | S42, S46 |
 | Onboarding and accessibility | ⬜ | permission explanations, pairing of a strap or band, large text, screen readers | 1 week | S46, S48 |
-| Distribution | 🟡 Android signing wired, never run; iOS manual | by hand first (APK; iOS from the Mac, 7-day provisioning); then store accounts 🔒 (personal), Play internal, TestFlight, signing team in `project.yml` | 2–3 days + store waits (new personal Play account: closed test, 12 testers, 14 days) | A build installed from each store |
-| CI | 🟡 one pipeline (Woodpecker, run locally with `tools/ci/ci-local.sh`; the server is not connected yet). The GitHub Actions runs failed within seconds (the billing lock, not the code) and are disabled, so iOS changes stay drafts until a Mac compiles them (#185, and the Swift of Inc 1e); there is no iOS, compose or round-trip job | iOS build kept green, shared tests that run on iOS (`commonTest` now holds `tracking` 12 of 15 test files, `client` 7 of 7, `sync` 1 of 1; what stays `jvmTest` needs the JVM: XML schema validation and the fixtures), a test target for the iOS app | 1.5 weeks | A green PR check, iOS job included |
+| Distribution | 🟡 Android signing wired, never run | by hand first (APK); then the Play Console account 🔒 (personal), Play internal, the closed test. The [checklist of what Play asks for](../deployment/tester-builds.md#play-what-the-closed-test-and-the-listing-ask-for); TestFlight and the signing team in `project.yml` are the iOS milestone | 2–3 days + store waits (new personal Play account: closed test, 12 testers, 14 days) | A build installed from Play |
+| CI | 🟡 one pipeline (Woodpecker, run locally with `tools/ci/ci-local.sh`; the server is not connected yet). The GitHub Actions runs failed within seconds (the billing lock, not the code) and are disabled, so iOS changes stay drafts until a Mac compiles them (#185, and the Swift of Inc 1e); there is no iOS, compose or round-trip job | shared tests that run on iOS (`commonTest` now holds `tracking` 12 of 15 test files, `client` 7 of 7, `sync` 1 of 1; what stays `jvmTest` needs the JVM: XML schema validation and the fixtures) | 1.5 weeks | A green PR check |
 | Mobile | 🟡 sign-in, sync, history, detail, HR, profile and units, zones, map, IT/EN, account deletion, health write | the experience rows above; store declarations for the health permissions; adapter unit tests (Android has 7 test files (backoff and GATT steps, Health Connect, sample conversion, optional permissions, sync worker, watchdog), none for the service, the recovery or the screens); the profile (units, maximum heart rate) now works with no account (kept on the phone, sent when there is a session) | with the experience rows | Matrix rows S32–S41 |
 | Web | 🟡 list, detail, map, analysis, zones, records, GPX / FIT / archive import, account, profile, IT/EN | tests for the list, detail, account and auth pages; the Progress page (Inc 3d); sign-up page (needs the IdP on the cloud) | 1.5 weeks | Page checks + web tests |
 | Backend | 🟡 ingest, analysis, records, consents, quotas, export, deletion, FIT and archive import, profile | likes and comments (`V18`, [TDD-0020](../design/TDD-0020-likes-comments.md)), if S3 ships; the privacy zones (`V13`), the social tables (`V15`) and title and description (`V16`) are done, and the `devices` table is `V17` | 1 week | Backend tests (Testcontainers) |
@@ -36,7 +36,7 @@ Each increment lists its files and the matrix rows it needs. The order is in the
 | 1 | Campaign and builds | `docs/deployment/tester-builds.md`, `docs/testing/device-matrix.md`, the fixes it finds | S1–S28 |
 | 2 | Design system and mockups | `docs/design/TDD-0015-consumer-ux.md` (draft, merged); the mockups are outside the repository until approved | approved by the owner |
 | 3 | Experience on Android. 3a to 3c built the shell groundwork and the zones screens; **3d** (2026-12-21, [plan order](roadmap.md#work-order)): the session zero first (S1, S5, S6), then the summary logic in `shared/client`, the four tabs and Settings › Advanced, the recording structure with voice cues, the summary and Progress, Progress on the web, a "what is stored" page. The look (`ui/theme/`) waits for the mockups | `apps/android/.../ui/*`, `LocalSummary.kt`, `TrackingService.kt`, `apps/web/src/` | S43, S44, S45, S47, S48 |
-| 4 | Experience on iOS | `ContentView.swift`, `RecorderViewModel.swift`, `TrackMapView.swift`, a test target in `project.yml` | S47, S48 |
+| 4 | **After the launch** ([ADR-0037](../adr/0037-android-first-launch.md)). Experience on iOS | `ContentView.swift`, `RecorderViewModel.swift`, `TrackMapView.swift`, a test target in `project.yml` | S47, S48 |
 | 5 | Progress | `shared/client` (totals, calendar), both apps, web | S45 |
 | 6 | Privacy zones | done on Android and the web ([TDD-0016](../design/TDD-0016-privacy-zones.md), no client sends `If-Match`: last writer wins); the iOS screen and the zones on the share card are left | S42 |
 | 7 | Share card | both apps | S43 |
@@ -45,7 +45,7 @@ Each increment lists its files and the matrix rows it needs. The order is in the
 | 10 | Cloud, legal, stores | `infrastructure/compose/`, `docs/privacy/dpia.md`, store listings | beta feedback |
 | S1 | Social foundation | `backend/.../social/`, `V15__social.sql`, `shared/api`, `shared/client`, `apps/web`, `apps/android` | S51–S56 |
 | S2 | Feed, title and description (#225) | `backend/.../social/`, `V16__activity_details.sql`, `shared/api`, `shared/client`, `apps/web`, `apps/android` | S57 |
-| S3 | **On hold** until the first campaign session and the Android structure are done. Likes, comments, in-app notifications ([TDD-0020](../design/TDD-0020-likes-comments.md)) | `backend/.../social/`, `V18__likes_comments.sql`, `shared/api`, `shared/client`, `apps/web`, `apps/android` | S58 |
+| S3 | **Out of MVP-L** ([ADR-0037](../adr/0037-android-first-launch.md)); the design stays a draft. Likes, comments, in-app notifications ([TDD-0020](../design/TDD-0020-likes-comments.md)) | `backend/.../social/`, `V18__likes_comments.sql`, `shared/api`, `shared/client`, `apps/web`, `apps/android` | S58 |
 | 11 | Synapse L1 beta | `shared/sensors`, both native adapters, `V17__devices.sql` | S30, S31 |
 
 Already built and waiting for the campaign: the profile, zones and phone map (S32–S34), FIT and archive import (S35, S36), account deletion (S37), HealthKit / Health Connect write (S38, S39), IT/EN (S40, S41).
@@ -53,15 +53,15 @@ Already built and waiting for the campaign: the profile, zones and phone map (S3
 ## Gates only the owner can open
 
 1. The public name, before the store listing ([ADR-0008](../adr/0008-project-codename.md)).
-2. Store accounts as a natural person (Apple Developer, Play Console) and the signing secrets.
+2. Store accounts as a natural person (Play Console now; Apple Developer with the iOS milestone) and the signing secrets.
 3. The hosting provider and region ([ADR-0027](../adr/0027-managed-cloud-baseline.md)), SMTP, the off-site backup target.
 4. The approval of the design (mockups) before the look of the screens is built (tokens, font, recording screen). The structure does not wait for it ([TDD-0015](../design/TDD-0015-consumer-ux.md) v0.2).
 5. A decision on the controller's liability before the cloud opens to the public (a company, or an accepted risk).
 6. The Synapse prototype, for L1.
 
-Already open: the devices (≥ 2 Android, ≥ 2 iPhone, a BLE strap). There is **no Mac now**.
+Already open: the devices (≥ 2 Android, a BLE strap). iPhones and a Mac are needed only for the iOS milestone.
 
 ## Known risks
 
-- **iOS is frozen** since 2026-12-21 (no Mac): about 2,300 lines of Swift against about 5,600 of Android, no social screens, no shell, and the compiled-never fixes parked as branches (list in [#141](https://github.com/AlessioBrillo/averyn/issues/141)). The launch still asks for ≥ 2 iPhones in the matrix ([ADR-0028](../adr/0028-consumer-launch-target.md)), so the gap grows with every Android increment. New logic goes in `shared/` (tested in `commonTest`) so the iOS work later is screens only. If a Mac does not come back, the options are an Android-first launch (a new ADR) or a rented Mac for the build.
+- **iOS is out of the launch** ([ADR-0037](../adr/0037-android-first-launch.md)): there is no Mac, and the app is about 2,300 lines of Swift against about 5,600 of Android, with no social screens, no shell and the compiled-never fixes parked as branches (list in [#141](https://github.com/AlessioBrillo/averyn/issues/141)). The gap grows with every Android increment, so new logic goes in `shared/` (tested in `commonTest`) and the iOS work later is screens only. A person with an iPhone can use the web (history, import, analysis, zones) but cannot record: the listing says so. The cost is audience, taken knowingly.
 - **The campaign is at 0 of 58** since 2026-11-05. Inc 3d makes the session zero (S1, S5, S6) a precondition of the next screens.
