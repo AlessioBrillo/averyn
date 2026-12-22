@@ -57,10 +57,11 @@ import java.util.UUID
 
 private fun now() = SystemClock.elapsedRealtime() to System.currentTimeMillis()
 
+/** [front] is the tab in front, or null when a settings page covers it: the screen then draws nothing. */
 @Composable
 internal fun RecordScreen(
     app: AverynApplication,
-    tab: AppTab,
+    front: AppTab?,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -317,7 +318,7 @@ internal fun RecordScreen(
         )
     }
 
-    if (tab == AppTab.PEOPLE || tab == AppTab.FEED) return
+    if (front != AppTab.RECORD && front != AppTab.ACTIVITIES) return
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -327,7 +328,7 @@ internal fun RecordScreen(
             notice?.let { Text(it) }
             recoveryWarning?.let { Text(it) }
             permissionMessage?.let { Text(it) }
-            if (tab == AppTab.RECORD) {
+            if (front == AppTab.RECORD) {
                 LiveMetrics(snapshot, UnitFormat(app.units))
                 Controls(
                     snapshot = snapshot,
@@ -402,10 +403,7 @@ internal fun RecordScreen(
                 completedDiagnostics?.let { DiagnosticsSummary(it) }
                 BatteryGuidance()
             }
-            if (tab == AppTab.HISTORY) {
-                HistorySection(app, refreshKey = historyVersion to snapshot.state)
-                AccountSection(app)
-            }
+            if (front == AppTab.ACTIVITIES) HistorySection(app, refreshKey = historyVersion to snapshot.state)
         }
     }
 }

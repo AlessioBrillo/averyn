@@ -137,7 +137,7 @@ private fun ApiResult<*>.asUnit(): ApiResult<Unit> =
 
 private fun targetOf(user: UserRef): String = user.handle?.let { "u:$it" } ?: "id:${user.id}"
 
-/** The People tab (TDD-0018 S1): the public profile, a search by exact handle and the people around the account. */
+/** The second section of the People tab (TDD-0018 S1): the public profile, a search by exact handle and the people around the account. */
 @Composable
 internal fun PeopleScreen(
     app: AverynApplication,

@@ -32,5 +32,5 @@ hour. iOS has no social screens yet, so on iOS these rows are run in the web pag
 
 ## Record
 
-One line per row in the matrix results: date, commit (from the app's Account section), device and OS, pass or fail,
+One line per row in the matrix results: date, commit (from the app's Settings), device and OS, pass or fail,
 and a note. A row stays empty if any step of it was skipped.
