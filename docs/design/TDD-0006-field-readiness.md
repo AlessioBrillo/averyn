@@ -117,6 +117,10 @@ Additive over v4 (`diagnostics-v5`): the rows of the device matrix that compare 
 
 The live recorder and `replay()` feed the same `SignalGapTracker`, so the report built live and the one rebuilt from the file agree (tested).
 
+### 5.5.2 Diagnostics v6: why the process ended (S5, S6, S11)
+
+Additive over v5 (`diagnostics-v6`), Android 11+ only. A sideloaded campaign build has no store behind it to collect crashes ([ADR-0019](../adr/0019-crash-reporting-and-tester-builds.md)), so a crash, an ANR or a kill by a manufacturer's battery manager in the middle of a recording left no trace. The export now carries, next to `report` and `device`, a `processExits` list from the platform's own record of why the app's process ended (`ActivityManager.getHistoricalProcessExitReasons`): `atMs`, `reason` (a fixed name: `CRASH`, `CRASH_NATIVE`, `ANR`, `SIGNALED`, `LOW_MEMORY`, `USER_REQUESTED`, `EXCESSIVE_RESOURCE_USAGE`..., `OTHER` for a value not known) and `importance`. Only the exits since the activity started are kept, the last 20 at most. The platform's free-text description and the traces are never read (they can hold paths and user content), and nothing is sent anywhere: no SDK, no network. Below Android 11 and on iOS the field is absent. `tools/campaign` prints the list under the row, as a hint for the Notes column.
+
 A FAILED activity has no diagnostics report: `ActivityRecorder.fail` has no `CompletedActivity` to attach one to, and the counters of a failed run are only in the file (a `ponytail:` in `ActivityRecorder.fail` says so). A report for a failed run is needed only when the history view shows one.
 
 ### 5.6 History and export (R8)

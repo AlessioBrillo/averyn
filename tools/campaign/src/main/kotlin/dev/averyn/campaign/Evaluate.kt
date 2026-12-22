@@ -5,8 +5,10 @@ import dev.averyn.domain.ActivityState
 import dev.averyn.domain.Reason
 import dev.averyn.tracking.DeviceInfo
 import dev.averyn.tracking.DiagnosticsReport
+import dev.averyn.tracking.ProcessExit
 import dev.averyn.tracking.QualityFlag
 import dev.averyn.tracking.QualityGrade
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlin.math.abs
@@ -73,6 +75,14 @@ fun parseExport(json: String): Pair<DiagnosticsReport, DeviceInfo> {
     val report = lenient.decodeFromJsonElement(DiagnosticsReport.serializer(), root.getValue("report"))
     val device = lenient.decodeFromJsonElement(DeviceInfo.serializer(), root.getValue("device"))
     return report to device
+}
+
+/** Why the app's process ended during the activity (`diagnostics-v6`), as `REASON@ms`; empty before v6 or below Android 11. */
+fun parseProcessExits(json: String): List<String> {
+    val lenient = Json { ignoreUnknownKeys = true }
+    val exits = lenient.parseToJsonElement(json).jsonObject["processExits"] ?: return emptyList()
+    val list = lenient.decodeFromJsonElement(ListSerializer(ProcessExit.serializer()), exits)
+    return list.map { "${it.reason}@${it.atMs}" }
 }
 
 /** The strap's average and maximum over [fromMs, toMs]; null when it has no reading in the window. */
