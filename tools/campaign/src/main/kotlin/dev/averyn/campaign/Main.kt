@@ -64,6 +64,9 @@ fun main(args: Array<String>) {
         )
     val result = evaluate(row, input)
     println(render(result, input, options["--date"] ?: LocalDate.now().toString()))
+    // A kill the platform recorded explains a red S5/S6/S11 row: it belongs in the Notes by hand.
+    val exits = parseProcessExits(File(args[1]).readText())
+    if (exits.isNotEmpty()) println("process exits: ${exits.joinToString()}")
     exitProcess(
         when (result.verdict) {
             Verdict.PASS -> 0

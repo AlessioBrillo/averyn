@@ -114,6 +114,40 @@ class DiagnosticsTest {
     }
 
     @Test
+    fun processExitsKeepOnlyTheOnesSinceTheStartOldestFirstAndAtMostTwenty() {
+        val exits = List(30) { ProcessExit(atMs = 1_000L + (29 - it), reason = "CRASH", importance = null) }
+
+        val kept = processExitsSince(exits, sinceMs = 1_005)
+
+        assertEquals(20, kept.size)
+        assertEquals(1_010L, kept.first().atMs)
+        assertEquals(1_029L, kept.last().atMs)
+        assertEquals(emptyList(), processExitsSince(emptyList(), 0))
+    }
+
+    @Test
+    fun theExportCarriesTheProcessExitsOnlyWhenGivenAndOnlyTheirNames() {
+        val recorder = ActivityRecorder(store)
+        recorder.start("a1", Sport.RUN, 5_000, 5_000)
+        recorder.gpsReady(5_000, 5_000)
+        recorder.onSample(sample(5_000, 45.0))
+        recorder.onSample(sample(6_000, 45.001))
+        val diag = recorder.stop(6_000, 6_000).diagnostics
+        val device = DeviceInfo("Pixel", "14", "0.0.1", "Google", null, null, null, null)
+
+        val without = diag.toJson(device)
+        val with =
+            diag.toJson(
+                device,
+                listOf(ProcessExit(4_000, "ANR", 100), ProcessExit(5_500, "SIGNALED", 400)),
+            )
+
+        assertFalse("processExits" in without)
+        assertTrue("\"SIGNALED\"" in with)
+        assertFalse("\"ANR\"" in with, "an exit before the activity started is not this activity's: $with")
+    }
+
+    @Test
     fun v2ReportNamesTheAlgorithmsAndCarriesTheEventTimeline() {
         val recorder = ActivityRecorder(store)
         recorder.start("a1", Sport.RUN, 0, 1_000)
@@ -124,7 +158,7 @@ class DiagnosticsTest {
         recorder.onSample(sample(10_000, 45.001))
         val diag = recorder.stop(10_000, 11_000).diagnostics
 
-        assertEquals("diagnostics-v5", diag.formatVersion)
+        assertEquals("diagnostics-v6", diag.formatVersion)
         assertEquals(AlgorithmVersions("distance-v1", "time-v1", "speed-v1", "quality-v2"), diag.algorithms)
         assertEquals(
             listOf(

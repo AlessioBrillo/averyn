@@ -28,7 +28,7 @@ internal fun exportGpx(
     }
 }
 
-/** The `diagnostics-v5` report rebuilt from the stored file, with the device context (no identifiers). */
+/** The `diagnostics-v6` report rebuilt from the stored file, with the device context and the process exits. */
 internal fun exportDiagnostics(
     context: Context,
     store: ActivityStore,
@@ -37,7 +37,7 @@ internal fun exportDiagnostics(
 ): ExportResult {
     val report = store.diagnosticsOf(activityId) ?: return ExportResult(written = false)
     val out = context.contentResolver.openOutputStream(uri) ?: return ExportResult(written = false)
-    out.use { it.write(report.toJson(deviceInfo(context)).toByteArray(Charsets.UTF_8)) }
+    out.use { it.write(report.toJson(deviceInfo(context), processExits(context)).toByteArray(Charsets.UTF_8)) }
     return ExportResult(written = true)
 }
 

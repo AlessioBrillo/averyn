@@ -16,9 +16,10 @@ import kotlinx.serialization.json.Json
  * counters of `droppedInputs` across a kill (they were rebuilt as an empty map) and adds the reasons
  * `INVALID_HEART_RATE` and `STORAGE_WRITE_FAILED`; v5 adds `locationGaps` (the fix gaps over 10 s inside the
  * recording intervals) and `heartRate` (average, maximum, coverage and gaps of the strap), which the device
- * matrix rows S2, S15 and S25 are measured with.
+ * matrix rows S2, S15 and S25 are measured with; v6 adds, next to the report, the `processExits` of the export
+ * (why the app's process ended, Android 11+), which the report itself does not carry.
  */
-const val DIAGNOSTICS_FORMAT_VERSION = "diagnostics-v5"
+const val DIAGNOSTICS_FORMAT_VERSION = "diagnostics-v6"
 
 /**
  * Aggregate quality/battery report for one completed activity (TDD-0001 F8), built by [ActivityRecorder]
@@ -249,14 +250,46 @@ private val diagnosticsJsonFormat = Json { prettyPrint = true }
  * extension function (like [exportGpxToFile]) so it's a plain member call from Swift, not a `DiagnosticsKt`
  * file-facade call.
  */
-fun DiagnosticsReport.toJson(device: DeviceInfo): String =
+fun DiagnosticsReport.toJson(device: DeviceInfo): String = toJson(device, null)
+
+/**
+ * The same export with the reasons the app's process ended ([ProcessExit], Android 11+; null elsewhere). Only the
+ * exits since this activity started are kept ([processExitsSince]), so a row of the device matrix names what killed
+ * the recording (S5, S6, S11) with no store crash report behind it (ADR-0019).
+ */
+fun DiagnosticsReport.toJson(
+    device: DeviceInfo,
+    processExits: List<ProcessExit>?,
+): String =
     diagnosticsJsonFormat.encodeToString(
         DiagnosticsExport.serializer(),
-        DiagnosticsExport(this, device),
+        DiagnosticsExport(this, device, processExits?.let { processExitsSince(it, startedAtMs) }),
     )
 
 @Serializable
 private data class DiagnosticsExport(
     val report: DiagnosticsReport,
     val device: DeviceInfo,
+    val processExits: List<ProcessExit>? = null,
 )
+
+/**
+ * One end of the app's process, as the platform recorded it. [reason] is a fixed name (`CRASH`, `ANR`, `SIGNALED`...),
+ * never the platform's free-text description or a stack trace: those can hold paths and user content.
+ */
+@Serializable
+data class ProcessExit(
+    val atMs: Long,
+    val reason: String,
+    /** The process importance at the time (Android `IMPORTANCE_*`), when the platform gave one. */
+    val importance: Int?,
+)
+
+/** The latest [limit] exits at or after [sinceMs], oldest first. */
+fun processExitsSince(
+    exits: List<ProcessExit>,
+    sinceMs: Long,
+    limit: Int = MAX_PROCESS_EXITS,
+): List<ProcessExit> = exits.filter { it.atMs >= sinceMs }.sortedBy { it.atMs }.takeLast(limit)
+
+private const val MAX_PROCESS_EXITS = 20
