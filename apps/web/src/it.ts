@@ -344,4 +344,23 @@ export const it: Record<string, string> = {
   'Could not read your zones.': 'Impossibile leggere le tue zone.',
   'The position is not available. Allow the location for this page and try again.':
     'La posizione non è disponibile. Consenti la posizione per questa pagina e riprova.',
+  'Progress': 'Progressi',
+  'Weeks': 'Settimane',
+  'Months': 'Mesi',
+  'This week': 'Questa settimana',
+  'This month': 'Questo mese',
+  'Only your most recent activities are counted here.':
+    'Qui sono contate solo le tue attività più recenti.',
+  'Totals by period': 'Totali per periodo',
+  'Week from': 'Settimana dal',
+  'Month': 'Mese',
+  'Active days': 'Giorni attivi',
+  'Previous month': 'Mese precedente',
+  'Next month': 'Mese successivo',
+  'active': 'attivo',
+  'What this server stores': 'Che cosa conserva questo server',
+  'Recorded activities: {recorded}. Imported: {imported}. With a heart rate: {heartRate}.':
+    'Attività registrate: {recorded}. Importate: {imported}. Con frequenza cardiaca: {heartRate}.',
+  'It also keeps your profile, your private zones and your consents, which are on this page. What is only on your phone is listed in the settings of the app.':
+    'Conserva anche il profilo, le zone private e i consensi, che trovi in questa pagina. Quello che è solo sul telefono è elencato nelle impostazioni dell’app.',
 }

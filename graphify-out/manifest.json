@@ -336,9 +336,9 @@
     "semantic_hash": ""
   },
   "apps/web/src/Account.tsx": {
-    "mtime": 1797886714.1890764,
-    "seen": 1797887827.4102323,
-    "ast_hash": "8b0320cfe1c43951e64afd945bec56b7",
+    "mtime": 1798016285.609069,
+    "seen": 1798016337.409198,
+    "ast_hash": "01c7ff91698fb0699bd6346f7b792d89",
     "semantic_hash": ""
   },
   "apps/web/src/ActivityDetail.tsx": {
@@ -372,9 +372,9 @@
     "semantic_hash": "bb0ea7ff45f84ec6cd0c9ff1688e8a26"
   },
   "apps/web/src/App.tsx": {
-    "mtime": 1797693351.391168,
-    "seen": 1797693667.1729128,
-    "ast_hash": "cc785574658d303eaaa0fb9f812f79cf",
+    "mtime": 1798016269.6789136,
+    "seen": 1798016337.4101946,
+    "ast_hash": "26b20e8d339c2f078d6b2f5fe5d02a06",
     "semantic_hash": ""
   },
   "apps/web/src/Avatar.tsx": {
@@ -552,15 +552,15 @@
     "semantic_hash": "7cb2104db521326a09205d0efdbdd04b"
   },
   "apps/web/src/index.css": {
-    "mtime": 1792535974.8581738,
-    "seen": 1797537627.0688124,
-    "ast_hash": "6c52e5e3be17ae27b52018117f52fdc1",
-    "semantic_hash": "6c52e5e3be17ae27b52018117f52fdc1"
+    "mtime": 1798016307.7769458,
+    "seen": 1798016337.4168477,
+    "ast_hash": "7f54664c84ec80eed747c6e14d7fd2b9",
+    "semantic_hash": ""
   },
   "apps/web/src/it.ts": {
-    "mtime": 1797886714.1911535,
-    "seen": 1797887827.431084,
-    "ast_hash": "e14a38d65e236b541b4e87ee96eb5295",
+    "mtime": 1798016285.5147886,
+    "seen": 1798016337.4168477,
+    "ast_hash": "5706182c7e8c3bcf60a289ed3aa7f9fe",
     "semantic_hash": ""
   },
   "apps/web/src/main.tsx": {
@@ -2652,9 +2652,9 @@
     "semantic_hash": "abcde32d6e92538e18c9e821f50e970e"
   },
   "docs/product/mvp-launch.md": {
-    "mtime": 1798016055.0482671,
-    "seen": 1798016076.2081368,
-    "ast_hash": "19739e88fc2ac9148e14b726c1baf70d",
+    "mtime": 1798016320.927444,
+    "seen": 1798016337.493112,
+    "ast_hash": "d2e008fea6cb1d7613ec30f9aaf6078d",
     "semantic_hash": ""
   },
   "docs/product/reference-report-v0.1.md": {
@@ -2931,6 +2931,24 @@
     "mtime": 1798015465.6168075,
     "seen": 1798016075.9855864,
     "ast_hash": "2381bb35744f46a1356f890806bee1d3",
+    "semantic_hash": ""
+  },
+  "apps/web/src/Progress.tsx": {
+    "mtime": 1798016285.5943644,
+    "seen": 1798016337.4112003,
+    "ast_hash": "30189286e706baa96bbd126918f5086d",
+    "semantic_hash": ""
+  },
+  "apps/web/src/progressRules.test.ts": {
+    "mtime": 1798016269.6841147,
+    "seen": 1798016337.4168477,
+    "ast_hash": "30871cc7bd5b595944086a2e877b0a85",
+    "semantic_hash": ""
+  },
+  "apps/web/src/progressRules.ts": {
+    "mtime": 1798016269.6830256,
+    "seen": 1798016337.4168477,
+    "ast_hash": "1b2fc03b823b3ffe102728bee99fef6c",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {
