@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +42,6 @@ import dev.averyn.client.UnitFormat
 import dev.averyn.domain.ActivityState
 import dev.averyn.domain.Sport
 import dev.averyn.tracking.ActivityMetadata
-import dev.averyn.tracking.DiagnosticsReport
 import dev.averyn.tracking.LiveSnapshot
 import dev.averyn.tracking.RecoveryResult
 import dev.averyn.tracking.ResumeAction
@@ -68,7 +68,8 @@ internal fun RecordScreen(
     val recorder = app.recorder
     var snapshot by remember { mutableStateOf(recorder.snapshot()) }
     var pendingRecovery by remember { mutableStateOf<ActivityMetadata?>(null) }
-    var completedDiagnostics by remember { mutableStateOf<DiagnosticsReport?>(null) }
+    // The activity that just ended: its summary takes the place of the controls until Done (TDD-0015 U4).
+    var finishedId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingSport by remember { mutableStateOf(Sport.RUN) }
     // F5: a recovery that lost store lines is surfaced, never silent — see RecoveryResult.droppedRecordCount.
     var recoveryWarning by remember { mutableStateOf<String?>(null) }
@@ -113,7 +114,7 @@ internal fun RecordScreen(
                     recovered to diagnostics
                 }
             if (closed != null) {
-                completedDiagnostics = closed
+                finishedId = closed.activityId
                 enqueueSync(context)
             }
             val dropped =
@@ -306,7 +307,7 @@ internal fun RecordScreen(
                 try {
                     val completed = recorder.stop(e, t)
                     context.stopService(Intent(context, TrackingService::class.java))
-                    completedDiagnostics = completed.diagnostics
+                    finishedId = completed.activityId
                     historyVersion++
                     enqueueSync(context)
                 } catch (_: IOException) {
@@ -328,7 +329,10 @@ internal fun RecordScreen(
             notice?.let { Text(it) }
             recoveryWarning?.let { Text(it) }
             permissionMessage?.let { Text(it) }
-            if (front == AppTab.RECORD) {
+            val finished = finishedId?.takeIf { snapshot.state == ActivityState.IDLE || snapshot.state.isTerminal }
+            if (front == AppTab.RECORD && finished != null) {
+                SummaryScreen(app, finished, onDone = { finishedId = null })
+            } else if (front == AppTab.RECORD) {
                 LiveMetrics(snapshot, UnitFormat(app.units))
                 Controls(
                     snapshot = snapshot,
@@ -400,7 +404,6 @@ internal fun RecordScreen(
                         historyVersion++
                     },
                 )
-                completedDiagnostics?.let { DiagnosticsSummary(it) }
                 BatteryGuidance()
             }
             if (front == AppTab.ACTIVITIES) HistorySection(app, refreshKey = historyVersion to snapshot.state)
@@ -496,45 +499,6 @@ private fun sportName(sport: Sport): String =
             Sport.HIKE -> R.string.sport_hike
         },
     )
-
-/** TDD-0001 F8: the aggregate report, for filing a docs/testing/device-matrix.md row after a test run. */
-@Composable
-private fun DiagnosticsSummary(diagnostics: DiagnosticsReport) {
-    Text(stringResource(R.string.diag_quality, "${diagnostics.quality.grade}", diagnostics.quality.algorithmVersion))
-    Text(
-        stringResource(
-            R.string.diag_samples,
-            diagnostics.recordingSamples,
-            diagnostics.totalSamples,
-            "${diagnostics.recordLosses}",
-        ),
-    )
-    Text(stringResource(R.string.diag_longest_gap, diagnostics.quality.longestGapMs / 1000))
-    val accuracy = diagnostics.quality.accuracyWithin20mPercent
-    Text(
-        if (accuracy == null) {
-            stringResource(R.string.diag_accuracy_none)
-        } else {
-            stringResource(R.string.diag_accuracy, accuracy)
-        },
-    )
-    val drain = diagnostics.batteryDrainPercentPerHour
-    val start = diagnostics.batteryStartPercent?.toString() ?: "—"
-    val end = diagnostics.batteryEndPercent?.toString() ?: "—"
-    Text(
-        if (drain == null) {
-            stringResource(R.string.diag_battery, start, end)
-        } else {
-            stringResource(R.string.diag_battery_rate, start, end, drain)
-        },
-    )
-    diagnostics.recoveryGaps.forEach { gap ->
-        val length = gap.gapMs?.let { "${it / 1000} s" } ?: stringResource(R.string.diag_gap_open)
-        Text(
-            stringResource(if (gap.rebootDetected) R.string.diag_recovered_reboot else R.string.diag_recovered, length),
-        )
-    }
-}
 
 @Composable
 private fun RecoveryDialog(

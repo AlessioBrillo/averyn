@@ -151,7 +151,7 @@ private fun RouteDrawing(line: List<List<List<Double>>>) {
 
 /** The title shown when the owner wrote none (F6): in the viewer's language and time zone, never stored. */
 @Composable
-private fun defaultTitle(
+internal fun defaultTitle(
     sport: String,
     startedAt: String,
 ): String {
