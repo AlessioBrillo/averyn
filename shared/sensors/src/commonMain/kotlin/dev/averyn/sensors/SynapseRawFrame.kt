@@ -32,6 +32,9 @@ enum class SynapseRawStream(
     MAG(5),
     TEMP(6),
     POWER(7),
+
+    /** Contract 2.5: the green LED of the PPG. A band without that LED never sends a frame of it. */
+    PPG_GREEN(8),
     SYNC(16),
     ;
 
@@ -97,6 +100,7 @@ val SYNAPSE_STREAMS: Map<SynapseRawStream, SynapseStreamInfo> =
             "mixed",
             1.0,
         ),
+        SynapseStreamInfo(SynapseRawStream.PPG_GREEN, 50, listOf("green"), listOf("count"), "count", 1.0),
     ).associateBy { it.stream }
 
 /** The header of one raw frame. */

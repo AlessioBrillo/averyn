@@ -17,6 +17,8 @@ function streamLabel(stream: string): string {
       return t('ECG (band)')
     case 'ppg':
       return t('Pulse wave (band)')
+    case 'ppg_green':
+      return t('Pulse wave, green light (band)')
     case 'acc':
       return t('Accelerometer')
     case 'gyro':

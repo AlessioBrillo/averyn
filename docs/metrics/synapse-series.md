@@ -10,7 +10,7 @@ This is the transformation Averyn applies to what a Synapse band sent ([ADR-0030
 For one activity, from its two sidecars (`<id>.synapse.bin`, the consumer records; `<id>.synapse-raw.bin`, the raw frames — both exactly as received, `u16 length | i64 received_ns | frame`):
 
 - **Derived values** (`signal_quality`): parallel arrays at the phone's reception time, one entry per feature frame: heart rate, PPG quality, motion artifact, motion level, battery; and, only with their own consent, the stress class (`stress_monitoring`), the last RR interval (`rr_recording`) and the band's RMSSD and SDNN (`hrv_analysis`).
-- **Raw signals** (`raw_signals`): per stream (ECG, PPG, accelerometer, gyroscope, magnetometer, power) a set of **segments** and, for any window, the minimum and maximum of every bucket.
+- **Raw signals** (`raw_signals`): per stream (ECG, PPG red and infrared, PPG green, accelerometer, gyroscope, magnetometer, power) a set of **segments** and, for any window, the minimum and maximum of every bucket.
 - **Gaps**: every stretch with no data, with its reason.
 
 ## Unit
