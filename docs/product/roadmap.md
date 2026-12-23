@@ -9,6 +9,7 @@ Rule: **vertical slices, GPS validated on real devices first.** The biggest risk
 | **MVP-2** Analysis & interop | Import/export and analysis | GPX/FIT import with duplicate detection (TCX after MVP-L); charts, elevation, laps, PRs; BLE HR; HealthKit / Health Connect; versioned metrics |
 | **MVP-L** Launch | A free, privacy-first public release built around three moments, proved on real devices ([ADR-0028](../adr/0028-consumer-launch-target.md)) | See [below](#mvp-l-launch) and the live checklist in [mvp-launch.md](mvp-launch.md) |
 | **MVP-4** Social & segments | Community, **before MVP-3** since 2026-11-15 ([ADR-0031](../adr/0031-social-and-community.md)) | In this order: profiles and follow with approval, visibility on every read, feed (with title and description), likes, comments and notifications, block, report and moderation, athlete search, gear and goals, photos, groups and clubs, "trained together", segments and leaderboards, challenges, live safety tracking, global heatmap ([TDD-0018](../design/TDD-0018-social-graph.md), draft; additions in [ADR-0034](../adr/0034-social-scope-and-device-openness.md)). Slice S1 ([TDD-0018](../design/TDD-0018-social-graph.md)) is part of the launch and the order of all slices is in [ADR-0036](../adr/0036-social-in-the-launch.md) (it supersedes ADR-0031 on timing); public surfaces open on the cloud only after the DPIA social section, the terms and the age gate |
+| **MVP-I** iOS | The launch scope on iPhone ([ADR-0037](../adr/0037-android-first-launch.md)) | A Mac, the parked Swift compiled, Inc 4, matrix rows S1–S28 and the launch rows green on ≥ 2 iPhones, TestFlight, Apple privacy label |
 | **MVP-3** Maps & navigation | Route editor, offline maps | Pilot-region routing, offline track following, deviation alerts |
 
 **Devices, after MVP-L** ([ADR-0034](../adr/0034-social-scope-and-device-openness.md)): reading from HealthKit / Health Connect, standard Bluetooth speed, cadence and power profiles, TCX import, and heart-rate, cadence and power from GPX/FIT fields, so any device connects without vendor code. No paywall; a feature tied to the band needs a signal no other source gives accurately.
@@ -23,18 +24,18 @@ MVP-L is the first public release: **a free, privacy-first app that is good to u
 
 Exit criteria (each one is verifiable; the checklist with owners and issues is [mvp-launch.md](mvp-launch.md)):
 
-1. **Reliability.** The device matrix is green on ≥ 2 Android and ≥ 2 iOS devices with a reference HR strap: S1–S28, and the row of every launch feature (S32–S41, S42–S48, and S51–S57 for social S1 and the feed; S58 if likes and comments ship). No feature is `verified` before its row is green.
+1. **Reliability.** The device matrix is green on ≥ 2 Android devices with a reference HR strap: S1–S28, and the row of every launch feature (S32–S41, S42–S48, and S51–S57 for social S1 and the feed). The iPhone rows belong to the iOS milestone ([ADR-0037](../adr/0037-android-first-launch.md)). No feature is `verified` before its row is green.
 2. **The three moments.** Recording (readable, voice cues), the summary right after (with a share card), history and progress (weeks, months, records, calendar). A design system is applied to them on both phones, approved by the owner on mockups first.
 3. **Privacy you can see.** Recording and viewing work with no account; private zones hide the start and the end in every view and in the card; export and deletion are in the app.
 4. **Data in and out.** GPX and FIT import (single files and an exported archive), full export, write-only HealthKit / Health Connect.
-5. **Sensors.** Standard BLE HR on both platforms (a Synapse band works as a plain strap, level L0). The Synapse feature frame stays a beta that starts when the prototype exists.
+5. **Sensors.** Standard BLE HR on Android (a Synapse band works as a plain strap, level L0). The Synapse feature frame stays a beta that starts when the prototype exists.
 6. **Managed cloud.** Open sign-up with email verification, an EU instance, off-site backups proven by a restore, monitoring and alerting, a high published anti-abuse limit per account ([ADR-0032](../adr/0032-revenue-model.md)).
-7. **Legal and stores.** Privacy policy and terms, Apple privacy label, Play data safety, in-app account deletion, store accounts (personal), the closed test that a new personal Play account requires.
-8. **Quality.** The checks of the [CI gate](../../AGENTS.md#ci-gate) are green on the final tree; iOS and the signed-in round trip have a recorded run (CI or the documented manual pre-release check) until their jobs are ported to Woodpecker.
+7. **Legal and stores.** Privacy policy and terms, Play data safety (the Apple privacy label comes with the iOS milestone), in-app account deletion, store accounts (personal), the closed test that a new personal Play account requires.
+8. **Quality.** The checks of the [CI gate](../../AGENTS.md#ci-gate) are green on the final tree; the signed-in round trip has a recorded run (CI or the documented manual pre-release check) until their jobs are ported to Woodpecker.
 
-Out of MVP-L: TCX, reading from HealthKit / Health Connect, the Synapse inference worker, laps, offline maps and navigation (MVP-3), segments and the later social slices (MVP-4; the social slices S1 and S2 are in the launch, S3 if it is ready in time, [ADR-0036](../adr/0036-social-in-the-launch.md)).
+Out of MVP-L: the iOS app ([ADR-0037](../adr/0037-android-first-launch.md); the web is the way in for an iPhone), TCX, reading from HealthKit / Health Connect, the Synapse inference worker, laps, offline maps and navigation (MVP-3), segments and the later social slices (MVP-4; the social slices S1 and S2 are in the launch, [ADR-0036](../adr/0036-social-in-the-launch.md); S3, likes and comments, is out of it, [ADR-0037](../adr/0037-android-first-launch.md)).
 
-**Cut line**, in this order, if the effort slips: social slices after S2 (S3 first) → Synapse L1 → voice cues → archive import (single FIT stays) → heart-rate zones. **Never cut:** the device campaign, the three moments, privacy zones, in-app account deletion, backup and restore, the legal texts.
+**Cut line**, in this order, if the effort slips: social slices after S1 (S3 is already out, ADR-0037) → Synapse L1 → voice cues → archive import (single FIT stays) → heart-rate zones. **Never cut:** the device campaign, the three moments, privacy zones, in-app account deletion, backup and restore, the legal texts.
 
 ### What is done
 
@@ -47,14 +48,14 @@ Everything below is **code in place, not verified on a device**: the device matr
 
 ### Work order
 
-The social slice S2 was built ahead of this order. S3 (likes, comments, notifications, [TDD-0020](../design/TDD-0020-likes-comments.md)) is on hold until the first campaign session and the Android structure of Inc 3 are done.
+The social slice S2 was built ahead of this order. S3 (likes, comments, notifications, [TDD-0020](../design/TDD-0020-likes-comments.md)) is out of MVP-L ([ADR-0037](../adr/0037-android-first-launch.md)) and stays a draft.
 
 | Inc | What | Notes |
 |---|---|---|
 | 1 | Campaign and builds: tester builds by hand (APK; iOS from the Mac), S1–S28, the fixes | Starts now, runs in parallel with everything; a red row in the tracking stops new features |
 | 2 | Design system and mockups for the three moments, onboarding and settings | The owner approves before any screen is built; design doc `TDD-0015` |
 | 3 | Experience on Android | Navigation (Record / Activities / Progress / People, Settings from the top bar), the server address under "Advanced", then theme tokens. The structure does not wait for the mockups. Inc 3d (2026-12-21) does it after a **session zero** (S1, S5, S6 on one Android), which is a precondition of the screens, not an exit condition: the order is the summary logic in `shared/client`, shell, recording structure with voice cues, summary and Progress, Progress on the web |
-| 4 | Experience on iOS, with a test target | Same structure |
+| 4 | Experience on iOS, with a test target | **After the launch** (the iOS milestone, [ADR-0037](../adr/0037-android-first-launch.md)). Same structure |
 | 5 | Progress: weekly and monthly totals, calendar | Computed in the shared client from the history, no new endpoint |
 | 6 | Privacy zones | Display-only cut, raw samples untouched; [TDD-0016](../design/TDD-0016-privacy-zones.md). Screens done on Android and the web; iOS and the share card left |
 | 7 | Share card | Made on the phone, shared by the user's tap |
