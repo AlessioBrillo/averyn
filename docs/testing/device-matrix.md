@@ -28,6 +28,12 @@ The public launch ([roadmap](../product/roadmap.md#mvp-l-launch), Android and we
 
 The priority changes what blocks the launch, not what is proved: a feature is still `verified` only when its row is green, and one that ships with its P1 row empty is named as not verified on a device in the release notes. The social rows are run with the [social session](social-session.md). On iPhone, S1–S28 and the launch rows stay the exit of the iOS milestone.
 
+## Changes to the recording
+
+A change to the recording (`TrackingService.kt`, `ActivityRecorder`, the recovery, the voice cues) is merged with a green **rehearsal**: the scripted run on an Android emulator that starts, pauses, kills, reboots and recovers a recording. It is run by hand on the final tree, and the pull request says so. Until 2026-12-23 the rule was the session zero (S1, S5, S6 on a phone), which nobody could run without a phone.
+
+A rehearsal finds a broken recovery; it says nothing about the battery, the vendor's process killer or a real GPS. It is never a result: **it does not fill a row, and no row below is green because of it**. When a phone is available the session zero comes first, and a red row stops new features.
+
 ## Scenarios (each run records pass/fail + notes)
 
 Setup common to all: fully charged unless the scenario says otherwise, precise location granted and **allowed all the time** (iOS: "Always"; Android 10+: the app asks for "Allow all the time" after the precise location, with an explanation: grant it, and repeat S5/S6 once with "Not now" to see the fallback notification), Android battery optimisation set to unrestricted for the app (record the setting), same outdoor route for comparable runs, sport RUN or RIDE, notes taken with wall-clock times. **The build is read in the app** (Android: Settings, at the bottom; iOS: Account section: version and commit), not remembered: copy it into the row. On iOS a build run from Xcode says `dev` for the commit: use the by-hand build of [tester-builds](../deployment/tester-builds.md) so the row names a commit.
