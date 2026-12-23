@@ -2496,9 +2496,9 @@
     "semantic_hash": "a740c57dfc0d12673836919a6df29610"
   },
   "docs/design/TDD-0015-consumer-ux.md": {
-    "mtime": 1797888292.8395493,
-    "seen": 1797888765.8615894,
-    "ast_hash": "2bd3b8ac7668b335bed50ef46c3a883a",
+    "mtime": 1798028199.663164,
+    "seen": 1798028432.9277892,
+    "ast_hash": "46e637fff2fba797a4a4cfd2d001ebee",
     "semantic_hash": ""
   },
   "docs/design/TDD-0016-privacy-zones.md": {
@@ -2652,9 +2652,9 @@
     "semantic_hash": "abcde32d6e92538e18c9e821f50e970e"
   },
   "docs/product/mvp-launch.md": {
-    "mtime": 1798016419.97748,
-    "seen": 1798016446.5548706,
-    "ast_hash": "f4dd4cf4ef3250e85e4c3fdab973fb65",
+    "mtime": 1798028199.6675272,
+    "seen": 1798028432.9480093,
+    "ast_hash": "7295fdb20f7f636bece8853846fbe558",
     "semantic_hash": ""
   },
   "docs/product/reference-report-v0.1.md": {
@@ -2664,9 +2664,9 @@
     "semantic_hash": "4f1dea5322afd37da7deb25f23a17b35"
   },
   "docs/product/roadmap.md": {
-    "mtime": 1797971541.537256,
-    "seen": 1797971616.7838435,
-    "ast_hash": "51b24fc7aaf91a8cb1278f5f08a9dce6",
+    "mtime": 1798028199.669109,
+    "seen": 1798028432.949468,
+    "ast_hash": "8cd441b8ec10821e52fa7c02a59ecb2c",
     "semantic_hash": ""
   },
   "docs/product/vision.md": {
