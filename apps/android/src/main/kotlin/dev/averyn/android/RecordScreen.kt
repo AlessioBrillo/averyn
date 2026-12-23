@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -453,7 +454,7 @@ private fun Controls(
 ) {
     when (snapshot.state) {
         ActivityState.IDLE, ActivityState.FAILED, ActivityState.COMPLETED ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Sport.entries.forEach { sport -> Button(onClick = { onStart(sport) }) { Text(sportName(sport)) } }
             }
         ActivityState.PREPARING ->
@@ -471,12 +472,12 @@ private fun Controls(
                 Button(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
             }
         ActivityState.RECORDING ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onPause) { Text(stringResource(R.string.pause)) }
                 Button(onClick = onStop) { Text(stringResource(R.string.stop)) }
             }
         ActivityState.PAUSED ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onResume) { Text(stringResource(R.string.resume)) }
                 Button(onClick = onStop) { Text(stringResource(R.string.stop)) }
             }

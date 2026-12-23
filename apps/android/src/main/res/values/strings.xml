@@ -53,6 +53,7 @@
     <string name="export_raw">Raw file</string>
     <string name="save_to_health">Save to Health Connect</string>
     <string name="sync_local_only">recording</string>
+    <string name="sync_only_here">only on this phone</string>
     <string name="sync_queued">waiting to upload</string>
     <string name="sync_uploading">uploading</string>
     <string name="sync_synced">on the server</string>
@@ -111,6 +112,7 @@
     <string name="live_elapsed">Elapsed: %1$.0f s</string>
     <string name="live_pace">Pace: %1$s</string>
     <string name="live_quality">GPS quality: %1$s</string>
+    <string name="map_description">The route on a map</string>
     <string name="map_offline_note">The base map is not available offline; the track is.</string>
     <string name="build_id">Averyn %1$s (%2$s)</string>
     <string name="sport_run">Run</string>
@@ -301,5 +303,9 @@
     <string name="card_share">Share</string>
     <string name="card_with_route">Show the route</string>
     <string name="card_whole_route">The whole route is on the card, start and end too. A private zone hides the places you choose: add one in Settings.</string>
+    <string name="card_with_map">Put it on a map</string>
+    <string name="card_map_needs_server">The map comes from a server: sign in from Settings to use it.</string>
+    <string name="card_map_loading">Preparing the map…</string>
+    <string name="card_map_failed">The map could not be loaded. Check the connection and try again, or share the card without it.</string>
     <string name="card_failed">The card could not be saved. Free some space on the phone and try again.</string>
 </resources>

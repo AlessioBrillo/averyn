@@ -6,7 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -38,17 +38,20 @@ import dev.averyn.client.AnalysisState
 import dev.averyn.client.ApiFailureKind
 import dev.averyn.client.DetailSnapshot
 import dev.averyn.client.DeviceActivityItem
+import dev.averyn.client.FinishedSummary
 import dev.averyn.client.HistoryItem
 import dev.averyn.client.HistorySnapshot
 import dev.averyn.client.HistorySource
 import dev.averyn.client.HistorySyncState
 import dev.averyn.client.UnitFormat
+import dev.averyn.client.finishedSummaryOf
 import dev.averyn.client.formatDuration
 import dev.averyn.domain.ActivityState
 import dev.averyn.tracking.workoutExport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
@@ -80,6 +83,7 @@ internal fun HistorySection(
     var pending by remember { mutableStateOf<String?>(null) }
     var toDelete by remember { mutableStateOf<DeviceActivityItem?>(null) }
     val format = remember(app.units) { UnitFormat(app.units) }
+    var card by remember { mutableStateOf<FinishedSummary?>(null) }
     var healthPending by remember { mutableStateOf<String?>(null) }
 
     /** The token of the session, or null when there is none (the list then shows the cache). */
@@ -237,7 +241,8 @@ internal fun HistorySection(
         // A server that does not fit the app is said where the list is, not only under Account (S27).
         compatibilityText(resources, app.auth.compatibility())?.let { Text(it) }
         snapshot?.let { current ->
-            if (current.fromCache) {
+            // With no session there is no server to reach and no copy of it.
+            if (current.fromCache && app.auth.isSignedIn) {
                 Text(
                     current.cachedAtMs?.let { stringResource(R.string.offline_copy_of_unreachable, formatDate(it)) }
                         ?: stringResource(R.string.offline_copy_unreachable),
@@ -257,6 +262,7 @@ internal fun HistorySection(
                 item = item,
                 format = format,
                 selected = item.serverId != null && item.serverId == selectedId,
+                signedIn = app.auth.isSignedIn,
                 onOpen = { openDetail(item) },
             )
         }
@@ -276,6 +282,7 @@ internal fun HistorySection(
                 DeviceRowView(
                     item = item,
                     format = format,
+                    signedIn = app.auth.isSignedIn,
                     onExport = { kind ->
                         pending = item.activityId
                         when (kind) {
@@ -286,12 +293,24 @@ internal fun HistorySection(
                     },
                     onDelete = { toDelete = item },
                     onHealth = { startHealth(item.activityId) },
+                    onCard = {
+                        scope.launch {
+                            val zones = app.history().privacyZones()
+                            // The whole file is read again: off the main thread.
+                            card =
+                                withContext(Dispatchers.IO) {
+                                    finishedSummaryOf(app.store, item.activityId, zones, syncState = null)
+                                }
+                            if (card == null) message = resources.getString(R.string.summary_unreadable)
+                        }
+                    },
                 )
             }
         }
         message?.let { Text(it) }
     }
 
+    card?.let { ShareCardDialog(it, format, app.auth.mapStyleUrl, onClose = { card = null }) }
     toDelete?.let { item ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
@@ -324,6 +343,7 @@ private fun HistoryRowView(
     item: HistoryItem,
     format: UnitFormat,
     selected: Boolean,
+    signedIn: Boolean,
     onOpen: () -> Unit,
 ) {
     Column(
@@ -347,7 +367,7 @@ private fun HistoryRowView(
                     HistorySource.GPX -> stringResource(R.string.badge_imported)
                     HistorySource.LOCAL -> stringResource(R.string.badge_on_device)
                 },
-                item.syncState?.let { syncLabel(it) },
+                item.syncState?.let { syncLabel(it, signedIn) },
                 if (item.localEstimate) stringResource(R.string.badge_local_estimate) else null,
             )
         Text(listOfNotNull(pace, hr).joinToString(" · "))
@@ -527,9 +547,11 @@ private fun SeriesChart(
 private fun DeviceRowView(
     item: DeviceActivityItem,
     format: UnitFormat,
+    signedIn: Boolean,
     onExport: (ExportKind) -> Unit,
     onDelete: () -> Unit,
     onHealth: () -> Unit,
+    onCard: () -> Unit,
 ) {
     Column(
         modifier =
@@ -537,13 +559,13 @@ private fun DeviceRowView(
                 .fillMaxWidth()
                 .padding(vertical = 4.dp),
     ) {
-        Text("${item.sport} ${formatDate(item.startedAtMs)} — ${syncLabel(item.syncState)}")
+        Text("${item.sport} ${formatDate(item.startedAtMs)} — ${syncLabel(item.syncState, signedIn)}")
         item.summary?.let {
             Text("${format.distance(it.distanceM)} — ${formatDuration(it.elapsedMs)}")
         }
         if (item.deletedOnServer) Text(stringResource(R.string.server_lacks_it))
         Text(stringResource(R.string.kb_on_device, item.localBytes / 1024))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { onExport(ExportKind.GPX) }) { Text("GPX") }
             Button(onClick = { onExport(ExportKind.DIAGNOSTICS) }) { Text(stringResource(R.string.export_diagnostics)) }
             Button(onClick = { onExport(ExportKind.RAW) }) { Text(stringResource(R.string.export_raw)) }
@@ -551,18 +573,25 @@ private fun DeviceRowView(
         }
         // A finished activity can be saved to the health platform of the phone, at the user's request.
         if (item.summary != null) {
-            Button(onClick = onHealth) { Text(stringResource(R.string.save_to_health)) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onCard) { Text(stringResource(R.string.card_title)) }
+                Button(onClick = onHealth) { Text(stringResource(R.string.save_to_health)) }
+            }
         }
     }
 }
 
 @Composable
-private fun syncLabel(state: HistorySyncState): String =
+private fun syncLabel(
+    state: HistorySyncState,
+    signedIn: Boolean,
+): String =
     stringResource(
         when (state) {
             HistorySyncState.LOCAL_ONLY -> R.string.sync_local_only
-            HistorySyncState.QUEUED -> R.string.sync_queued
-            HistorySyncState.UPLOADING -> R.string.sync_uploading
+            // With no session nothing waits for an upload.
+            HistorySyncState.QUEUED -> if (signedIn) R.string.sync_queued else R.string.sync_only_here
+            HistorySyncState.UPLOADING -> if (signedIn) R.string.sync_uploading else R.string.sync_only_here
             HistorySyncState.SYNCED -> R.string.sync_synced
             HistorySyncState.FAILED_RETRYABLE -> R.string.sync_failed_retryable
             HistorySyncState.FAILED_PERMANENT -> R.string.sync_failed_permanent

@@ -65,7 +65,7 @@ internal fun SummaryScreen(
     if (unreadable) Text(stringResource(R.string.summary_unreadable))
     summary?.let {
         Button(onClick = { sharing = true }) { Text(stringResource(R.string.card_title)) }
-        if (sharing) ShareCardDialog(it, format, onClose = { sharing = false })
+        if (sharing) ShareCardDialog(it, format, app.auth.mapStyleUrl, onClose = { sharing = false })
     }
     Button(onClick = onDone) { Text(stringResource(R.string.summary_done)) }
 }

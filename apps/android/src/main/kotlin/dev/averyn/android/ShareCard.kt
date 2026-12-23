@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +24,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,25 +54,49 @@ import java.util.Date
 
 /**
  * The share card (TDD-0015 U4, S43): an image made on the phone and shown before it is shared by the user's tap. The
- * route is a shape with the private zones cut, on no map: a map needs the network and names the place. The heart
- * rate is never on it, as on every page other people see, and the date has no time of day.
+ * route has the private zones cut and is a plain shape; the user can put it on the map of their server, or leave it
+ * out. The map starts off: it needs the network and names the place. The heart rate is never on the card, as on every
+ * page other people see, and the date has no time of day.
  */
 @Composable
 internal fun ShareCardDialog(
     summary: FinishedSummary,
     format: UnitFormat,
+    mapStyleUrl: String?,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var withRoute by rememberSaveable { mutableStateOf(true) }
+    var withMap by rememberSaveable { mutableStateOf(false) }
+    var map by remember(summary) { mutableStateOf<Bitmap?>(null) }
+    var mapFailed by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    val hasRoute = summary.route != null
+    val drawing = withRoute && withMap && map == null
+
+    LaunchedEffect(drawing) {
+        val track = summary.route
+        if (!drawing || track == null || mapStyleUrl == null) return@LaunchedEffect
+        mapFailed = false
+        map = trackMapPicture(context, track, mapStyleUrl, ROUTE_WIDTH, ROUTE_HEIGHT)
+        if (map == null) {
+            mapFailed = true
+            withMap = false
+        }
+    }
+
     val sport = sportName(summary.sport)
     val date = DateFormat.getDateInstance(DateFormat.LONG).format(Date(summary.startedAtMs))
     val numbers = cardNumbers(summary, format)
     val card =
-        remember(summary, numbers, withRoute) {
-            drawCard("$sport · $date", numbers, if (withRoute) summary.routeLines else emptyList())
+        remember(summary, numbers, withRoute, withMap, map) {
+            drawCard(
+                "$sport · $date",
+                numbers,
+                if (withRoute) summary.routeLines else emptyList(),
+                map.takeIf { withRoute && withMap },
+            )
         }
 
     AlertDialog(
@@ -83,16 +109,18 @@ internal fun ShareCardDialog(
                     contentDescription = (listOf(sport, date) + numbers).joinToString(", "),
                     modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
                 )
-                if (summary.routeLines.isNotEmpty()) {
-                    Row(
-                        Modifier.fillMaxWidth().toggleable(withRoute, role = Role.Checkbox) { withRoute = it },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(checked = withRoute, onCheckedChange = null)
-                        Text(stringResource(R.string.card_with_route))
-                    }
+                if (hasRoute) {
+                    Choice(stringResource(R.string.card_with_route), withRoute) { withRoute = it }
+                    Choice(
+                        stringResource(R.string.card_with_map),
+                        withRoute && withMap,
+                        enabled = withRoute && mapStyleUrl != null,
+                    ) { withMap = it }
+                    if (mapStyleUrl == null) Text(stringResource(R.string.card_map_needs_server))
+                    if (drawing) Text(stringResource(R.string.card_map_loading))
+                    if (mapFailed) Text(stringResource(R.string.card_map_failed))
                 }
-                if (withRoute && summary.routeLines.isNotEmpty()) {
+                if (withRoute && hasRoute) {
                     Text(
                         stringResource(
                             if (summary.routeHidden) R.string.summary_route_hidden else R.string.card_whole_route,
@@ -103,7 +131,7 @@ internal fun ShareCardDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            TextButton(enabled = !drawing, onClick = {
                 scope.launch {
                     failed = !shareCard(context, card)
                     if (!failed) onClose()
@@ -112,6 +140,26 @@ internal fun ShareCardDialog(
         },
         dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** A checkbox with its text: the whole row answers the tap, and a screen reader reads one thing. */
+@Composable
+private fun Choice(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        Text(label, Modifier.padding(start = 8.dp))
+    }
 }
 
 /** The numbers of the card: the distance first, then the moving time and the pace (the speed for a ride). */
@@ -132,10 +180,16 @@ private const val CARD_WIDTH = 1080
 private const val CARD_HEIGHT = 1350
 private const val MARGIN = 80f
 
+/** The box of the route, under the numbers and above the name of the app. */
+private const val ROUTE_TOP = 500f
+private const val ROUTE_WIDTH = CARD_WIDTH - 160
+private const val ROUTE_HEIGHT = CARD_HEIGHT - 670
+
 private fun drawCard(
     heading: String,
     numbers: List<String>,
     route: List<List<List<Double>>>,
+    map: Bitmap?,
 ): Bitmap {
     val bitmap = Bitmap.createBitmap(CARD_WIDTH, CARD_HEIGHT, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
@@ -162,20 +216,23 @@ private fun drawCard(
     text(numbers.first(), 320f, 170f, bold = true)
     text(numbers.drop(1).joinToString(" · "), 420f, 68f)
 
-    val line = Paint(Paint.ANTI_ALIAS_FLAG)
-    line.color = Color.BLACK
-    line.style = Paint.Style.STROKE
-    line.strokeWidth = 10f
-    line.strokeJoin = Paint.Join.ROUND
-    line.strokeCap = Paint.Cap.ROUND
-    val top = 500f
-    val path = Path()
-    routeDrawing(route, inner, CARD_HEIGHT - top - 170f).forEach { points ->
-        points.forEachIndexed { i, (x, y) ->
-            if (i == 0) path.moveTo(MARGIN + x, top + y) else path.lineTo(MARGIN + x, top + y)
+    if (map != null) {
+        canvas.drawBitmap(map, MARGIN, ROUTE_TOP, null)
+    } else {
+        val line = Paint(Paint.ANTI_ALIAS_FLAG)
+        line.color = Color.BLACK
+        line.style = Paint.Style.STROKE
+        line.strokeWidth = 10f
+        line.strokeJoin = Paint.Join.ROUND
+        line.strokeCap = Paint.Cap.ROUND
+        val path = Path()
+        routeDrawing(route, ROUTE_WIDTH.toFloat(), ROUTE_HEIGHT.toFloat()).forEach { points ->
+            points.forEachIndexed { i, (x, y) ->
+                if (i == 0) path.moveTo(MARGIN + x, ROUTE_TOP + y) else path.lineTo(MARGIN + x, ROUTE_TOP + y)
+            }
         }
+        canvas.drawPath(path, line)
     }
-    canvas.drawPath(path, line)
     text("Averyn", CARD_HEIGHT - 70f, 48f, bold = true)
     return bitmap
 }

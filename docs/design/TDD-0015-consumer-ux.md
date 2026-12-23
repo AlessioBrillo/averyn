@@ -38,19 +38,21 @@ Non-goals: a map style, a logo or a public name (owner's decision, ADR-0008), th
 
 ### The share card (#127)
 
-An image of 1080 x 1350 made on the phone: sport and date, distance, moving time, pace (speed for a ride), and the shape of the route with the private zones cut. A preview comes first; the route can be left out, and with no zone in it the preview says that the start and the end show. Sharing is the system's share sheet: the app uploads nothing.
+An image of 1080 x 1350 made on the phone: sport and date, distance, moving time, pace (speed for a ride), and the route with the private zones cut. A preview comes first. The user chooses the route as a plain shape (the default), on the map, or left out; with no zone in the route the preview says that the start and the end show. Sharing is the system's share sheet: the app uploads nothing.
 
-Left out on purpose: a base map (it needs the network and names the place), the heart rate (no page for other people has it) and the time of day. The colours and the font wait for the approved look.
+The map is off until the user asks for it, because it needs the network and names the place. It is the map of the server in use (`mapStyleUrl`), with its attribution on the picture: with no server there is none, because the app has no map provider of its own.
+
+Left out on purpose: the heart rate (no page for other people has it) and the time of day. The colours and the font wait for the approved look.
 
 ### What is built (2026-12-23)
 
-With the default Material theme and **not opened on a phone yet**: no row of the matrix is green.
+With the default Material theme. Walked through once on an Android 14 emulator with simulated positions (first run, a recording with the screen off, a kill during a recording, summary, share card, Progress, a private zone, Italian with text at 180 %); **not opened on a phone yet**, so no row of the matrix is green.
 
 | Id | Android | Web | Left out |
 |---|---|---|---|
 | U1 | done | - | |
 | U2 | no | - | waits for the look and the session zero |
-| U4 | done, with the share card | - | |
+| U4 | done, with the share card, which is also on every activity stored on the phone | - | |
 | U5 | done | done | the newest personal record: the phone does not read the records from the server |
 | U6 | done | - | the "step 2 of 4" indicator; pairing a sensor (the step only asks for the permission) |
 | U7 | server address | - | the diagnostics export stays in Activities, as U4 says: the campaign uses it there |
