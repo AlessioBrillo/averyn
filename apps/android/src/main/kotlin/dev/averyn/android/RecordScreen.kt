@@ -190,7 +190,7 @@ internal fun RecordScreen(
     // "Allow all the time" (Android 10+) is what lets a recording the system killed come back by itself (S5, S6).
     // It is asked once per launch, after the precise location and with an explanation first; refusing it never
     // blocks a recording (the interrupted-activity notification is the fallback).
-    var backgroundAsked by remember { mutableStateOf(false) }
+    var backgroundAsked by remember { mutableStateOf(app.permissionsAskedThisLaunch) }
     var backgroundExplain by remember { mutableStateOf(false) }
     val backgroundLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -251,7 +251,7 @@ internal fun RecordScreen(
 
     // Whoever granted the location earlier is never sent through requestPermissions(), so the strap's Bluetooth
     // permissions and the notifications are asked here, once per launch, before the first recording.
-    var optionalAsked by remember { mutableStateOf(false) }
+    var optionalAsked by remember { mutableStateOf(app.permissionsAskedThisLaunch) }
     val optionalLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             // Refused or not, the recording goes on (GPS only without the strap).

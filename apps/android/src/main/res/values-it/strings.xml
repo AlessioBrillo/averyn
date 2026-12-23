@@ -63,7 +63,7 @@
     <string name="recovery_unreadable">Non riesco a leggere un\'attività interrotta. Il file è conservato: esportalo dalla Cronologia.</string>
     <string name="precise_location_needed">Per registrare serve la posizione precisa. Scegli «Precisa» quando richiesto, oppure consentila nelle impostazioni dell\'app.</string>
     <string name="background_location_title">Continua a registrare se l\'app si chiude</string>
-    <string name="background_location_text">Se il telefono chiude l\'app o si riavvia durante un\'attività, Averyn può riprendere la registrazione da solo solo se la posizione è consentita sempre. Nella schermata successiva scegli «Consenti sempre». La posizione resta su questo telefono e viene usata solo mentre un\'attività è in registrazione. Puoi saltare: la registrazione funziona comunque e riceverai una notifica per riprenderla.</string>
+    <string name="background_location_text">Se il telefono chiude l\'app o si riavvia durante un\'attività, Averyn può riprendere la registrazione da solo solo se la posizione è consentita sempre. Nella schermata successiva scegli «Consenti sempre». Averyn raccoglie quindi la posizione anche quando l\'app è chiusa, ma solo mentre un\'attività è in registrazione. La registrazione viene salvata su questo telefono; se accedi a un server, le attività finite vengono caricate lì. Puoi saltare: la registrazione funziona comunque e riceverai una notifica per riprenderla.</string>
     <string name="background_location_allow">Continua</string>
     <string name="background_location_skip">Non ora</string>
     <string name="battery_guidance">L\'ottimizzazione della batteria può interrompere una registrazione lunga. Imposta Averyn su senza restrizioni / non ottimizzata.</string>
@@ -290,4 +290,12 @@
         <item quantity="many">%1$d attività</item>
         <item quantity="other">%1$d attività</item>
     </plurals>
+    <string name="first_welcome_title">Ti diamo il benvenuto in Averyn</string>
+    <string name="first_welcome_text">Averyn registra corse, giri in bici e camminate e li salva su questo telefono. Non serve un account. Per tenerne una copia su un server, accedi più tardi dalle Impostazioni.\n\nI prossimi passaggi spiegano che cosa chiede Averyn. Puoi saltarli uno per uno.</string>
+    <string name="first_location_title">La posizione, per registrare</string>
+    <string name="first_location_text">Averyn usa la posizione per disegnare il percorso e misurare distanza e passo, anche a schermo spento. Quando richiesto scegli «Precisa»: una posizione approssimativa non basta per registrare.\n\nLa registrazione viene salvata su questo telefono. Ne esce solo se la condividi o la esporti, oppure se accedi a un server: in quel caso le attività finite vengono caricate lì.</string>
+    <string name="first_notifications_title">Notifiche durante la registrazione</string>
+    <string name="first_notifications_text">Una notifica mostra che la registrazione è in corso e ti avvisa se si è interrotta o se manca il segnale GPS. La registrazione funziona anche senza.</string>
+    <string name="first_sensor_title">Sensore di frequenza cardiaca (facoltativo)</string>
+    <string name="first_sensor_text">Se usi una fascia o un bracciale Bluetooth per la frequenza cardiaca, Averyn ha bisogno del permesso per trovarlo e collegarsi. Se non hai un sensore scegli «Non ora»: tutto il resto funziona allo stesso modo.</string>
 </resources>

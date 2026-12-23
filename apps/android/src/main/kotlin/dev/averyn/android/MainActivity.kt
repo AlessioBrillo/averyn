@@ -44,7 +44,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                MainScaffold(application as AverynApplication)
+                val app = application as AverynApplication
+                val firstRun = remember { FirstRunPrefs(app) }
+                var showFirstRun by remember { mutableStateOf(firstRun.wanted()) }
+                if (showFirstRun) {
+                    FirstRunScreen(onDone = {
+                        firstRun.markSeen()
+                        app.permissionsAskedThisLaunch = true
+                        showFirstRun = false
+                    })
+                } else {
+                    MainScaffold(app)
+                }
             }
         }
     }
