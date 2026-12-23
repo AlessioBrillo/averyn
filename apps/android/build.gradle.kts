@@ -17,7 +17,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.averyn.app" // codename-based; must be final before any store upload (ADR-0008)
+        applicationId = "dev.averyn.app" // permanent: the public name is only the label (ADR-0008)
         minSdk = 26
         targetSdk = 37
         versionCode = buildVersionCode

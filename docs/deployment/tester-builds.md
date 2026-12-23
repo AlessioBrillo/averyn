@@ -2,7 +2,7 @@
 
 How a build reaches the people running the [device matrix](../testing/device-matrix.md). Decisions: [ADR-0019](../adr/0019-crash-reporting-and-tester-builds.md) (store vitals only, no crash SDK), [ADR-0008](../adr/0008-project-codename.md) (technical ids fixed, display name "Averyn Beta"). Design: [TDD-0006 §5.8](../design/TDD-0006-field-readiness.md).
 
-Tester builds go to Play **internal testing** and the **closed test** (and to **TestFlight** with the iOS milestone, [ADR-0037](../adr/0037-android-first-launch.md)), never to a public listing. The application id and bundle id are `dev.averyn.app`; they cannot change after the first upload.
+Tester builds go to Play **internal testing** and the **closed test** (and to **TestFlight** with the iOS milestone, [ADR-0037](../adr/0037-android-first-launch.md)), never to a public listing. The application id and bundle id are `dev.averyn.app` and are permanent: they do not follow the public name, which is only the label.
 
 ## What a build carries
 
@@ -13,17 +13,31 @@ Tester builds go to Play **internal testing** and the **closed test** (and to **
 
 There is **no release automation today**: the GitHub Actions workflows are disabled and the Woodpecker gate does not sign builds. The signed bundle is built by hand with the keystore environment below; the old `.github/workflows/release.yml.disabled` is kept only as history and cannot run.
 
+A release is built by hand, from a clean checkout of a commit of `main`. `versionCode` is the number of commits (`git rev-list --count HEAD`), so it only grows as long as every release comes from `main` with its full history; the commit id goes into the diagnostics.
+
 ```sh
-AVERYN_KEYSTORE_FILE=/path/to/upload.jks AVERYN_KEYSTORE_PASSWORD=... AVERYN_KEY_ALIAS=... AVERYN_KEY_PASSWORD=... \
-  ./gradlew :apps:android:bundleRelease -Paveryn.versionCode=12 -Paveryn.versionName=0.1.0-beta.1 -Paveryn.commit=$(git rev-parse HEAD)
+export AVERYN_KEYSTORE_FILE=/path/to/upload.jks AVERYN_KEYSTORE_PASSWORD=... AVERYN_KEY_ALIAS=... AVERYN_KEY_PASSWORD=...
+version="-Paveryn.versionCode=$(git rev-list --count HEAD) -Paveryn.versionName=0.1.0-alpha.1 -Paveryn.commit=$(git rev-parse HEAD)"
+./gradlew :apps:android:bundleRelease $version
+./gradlew :apps:android:assembleRelease $version
+# the bundle (for Play):  apps/android/build/outputs/bundle/release/android-release.aab
+# the APK (for testers):  apps/android/build/outputs/apk/release/android-release.apk
+apksigner verify --print-certs apps/android/build/outputs/apk/release/android-release.apk   # build-tools of the SDK
+adb install -r apps/android/build/outputs/apk/release/android-release.apk
 ```
 
-The command is the one above, run by hand. Without `AVERYN_KEYSTORE_FILE` there is no release signing configuration (a developer build is unaffected).
+The two builds are separate commands on purpose: on 2026-12-22, with a 1 GB Gradle heap, both in one run failed in `packageRelease` with no cause in the log, and the APK alone then built with the same settings.
+
+Without `AVERYN_KEYSTORE_FILE` there is no release signing configuration: the APK comes out unsigned and does not install (a developer build is unaffected). **This build is not minified or shrunk** (R8 is off on purpose for the first store build: nothing proves yet that the serialization, Ktor and MapLibre rules hold); it is the code the `campaign` build runs, signed with the upload key. R8 comes with a smoke of the minified build, before the closed test.
+
+The upload keystore: `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 9125`. Keep it **outside the repository and the working folder**, with a second copy offline (a USB key, a password manager's file store): without it a build signed this way cannot be updated over an installed one. With Play App Signing a lost upload key can be reset, but only for builds that Play delivers.
+
+**Moving a tester from the hand-installed APK to Play can lose data.** Android updates an app only when the signing key is the same. If Play signs with a key of its own, the tester has to uninstall first, and that deletes every recording that was not synced or exported. Before the first upload, choose in the Play Console whether the app signing key is this one or a new one; if it is new, ask the testers to sync or export first. The same holds between the `campaign` build (debug key) and a release build.
 
 **One-time setup, done by the owner** (it needs accounts and keys this repository must never hold):
 
 1. A Google Play Console app with the id `dev.averyn.app`, an internal testing track and the testers' addresses.
-2. An upload keystore (`keytool -genkeypair ...`), kept offline. The build reads `AVERYN_KEYSTORE_FILE`, `AVERYN_KEYSTORE_PASSWORD`, `AVERYN_KEY_ALIAS` and `AVERYN_KEY_PASSWORD` from the environment; none of them is ever committed. (`AVERYN_KEYSTORE_BASE64` in the disabled workflow was the base64 form of the same file.)
+2. The upload keystore above, kept offline. The build reads `AVERYN_KEYSTORE_FILE`, `AVERYN_KEYSTORE_PASSWORD`, `AVERYN_KEY_ALIAS` and `AVERYN_KEY_PASSWORD` from the environment; none of them is ever committed. (`AVERYN_KEYSTORE_BASE64` in the disabled workflow was the base64 form of the same file.)
 3. Upload the downloaded `.aab` to the internal track in the Play Console.
 
 ## Play: what the closed test and the listing ask for
@@ -63,7 +77,7 @@ adb devices          # the phone must be listed as "device", not "unauthorized"
 adb install -r apps/android/build/outputs/apk/campaign/android-campaign.apk
 ```
 
-With several phones, run `adb -s <serial> install -r apps/android/build/outputs/apk/campaign/android-campaign.apk` once per phone. The code is the release code, but it is not minified or shrunk; the store builds will be, so the battery rows (S8, S11) are repeated on a store build once one exists.
+With several phones, run `adb -s <serial> install -r apps/android/build/outputs/apk/campaign/android-campaign.apk` once per phone. The code is the release code, but it is not minified or shrunk, and neither is the first release build above, so the battery rows (S8, S11) are repeated on the signed release APK, and again once R8 is on.
 
 **iPhone** (from the Mac; a free Apple ID is enough, the profile lasts 7 days and the app must be re-installed after that):
 
