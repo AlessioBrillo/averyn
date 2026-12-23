@@ -292,13 +292,17 @@ class HistoryRepository(
     /** The activities stored on this device, with their files and their state. */
     suspend fun deviceData(): List<DeviceActivityItem> =
         withContext(Dispatchers.Default) {
+            // Only a list read to its end can say that the server lacks something: with no copy, or with the first
+            // pages only, a missing activity is unknown, not deleted.
+            // ponytail: an upload newer than the copy still reads as deleted until the next refresh; the sync status
+            // would need the time of the upload to tell.
             val serverIds =
                 cache
                     .readSummaries()
+                    ?.takeIf { it.nextCursor == null }
                     ?.items
                     ?.map { it.clientActivityId }
                     ?.toSet()
-                    .orEmpty()
             store.list().sortedByDescending { it.startedAtMs }.map { metadata ->
                 val state = statuses.statusOf(metadata.activityId).toHistorySyncState()
                 DeviceActivityItem(
@@ -309,7 +313,11 @@ class HistoryRepository(
                     syncState = state,
                     deletedOnServer =
                         state == HistorySyncState.DELETED_ON_SERVER ||
-                            (state == HistorySyncState.SYNCED && metadata.activityId !in serverIds),
+                            (
+                                state == HistorySyncState.SYNCED &&
+                                    serverIds != null &&
+                                    metadata.activityId !in serverIds
+                            ),
                     localBytes = store.localSize(metadata.activityId),
                     hasHeartRateSidecar = store.hasRr(metadata.activityId),
                 )
@@ -531,7 +539,13 @@ class HistoryRepository(
         failure: ApiFailure? = null,
     ): HistorySnapshot =
         HistorySnapshot(
-            items = mergeHistory(serverItems, localActivities()),
+            // The list says what the server lacks only when there is one and it was read to its end.
+            items =
+                mergeHistory(
+                    serverItems,
+                    localActivities(),
+                    serverListComplete = nextCursor == null && cachedAtMs != null,
+                ),
             nextCursor = nextCursor,
             fromCache = fromCache,
             cachedAtMs = cachedAtMs,
@@ -557,11 +571,13 @@ class HistoryRepository(
  *
  * An activity the server has and the device has too is one row (the numbers of the server). An activity the
  * device has and the server does not (it was deleted there) is not in the list any more: it stays in the
- * "device data" section until the user deletes it.
+ * "device data" section until the user deletes it. When the list was not read to its end, a missing activity is
+ * unknown, not deleted: its row is the one of the device, or the list and the progress totals would lose it.
  */
 internal fun mergeHistory(
     serverItems: List<ActivitySummary>,
     localActivities: List<LocalActivity>,
+    serverListComplete: Boolean,
 ): List<HistoryItem> {
     val serverIds = serverItems.mapTo(HashSet()) { it.clientActivityId }
     val rows = serverItems.map { it.toHistoryItem() }
@@ -569,7 +585,7 @@ internal fun mergeHistory(
         localActivities
             .filter { local ->
                 local.activityId !in serverIds &&
-                    local.syncState != HistorySyncState.SYNCED &&
+                    (local.syncState != HistorySyncState.SYNCED || !serverListComplete) &&
                     local.syncState != HistorySyncState.DELETED_ON_SERVER
             }.map { it.toHistoryItem() }
     return (rows + localRows).sortedByDescending { it.startedAtMs }

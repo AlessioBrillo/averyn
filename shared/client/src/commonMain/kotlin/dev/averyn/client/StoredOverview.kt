@@ -11,7 +11,7 @@ data class StoredOverview(
     val onPhone: Int,
     /** Those the server does not have (no account, not uploaded yet, or deleted there): the phone's file is all there is. */
     val onlyOnPhone: Int,
-    /** Those waiting for an upload attempt. */
+    /** Those waiting for an upload attempt; none without a session. */
     val waiting: Int,
     /** Those the server has. */
     val synced: Int,
@@ -32,8 +32,9 @@ fun storedOverviewOf(
     device: List<DeviceActivityItem>,
     cache: CacheStats,
     zones: PrivacyZones,
+    signedIn: Boolean,
 ): StoredOverview {
-    val places = device.map { if (it.deletedOnServer) SummaryPlace.ONLY_ON_PHONE else it.syncState.toPlace() }
+    val places = device.map { if (it.deletedOnServer) SummaryPlace.ONLY_ON_PHONE else it.syncState.toPlace(signedIn) }
     return StoredOverview(
         onPhone = device.size,
         onlyOnPhone = places.count { it == SummaryPlace.ONLY_ON_PHONE },

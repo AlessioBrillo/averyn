@@ -167,6 +167,34 @@ class HistoryRepositoryTest {
         }
 
     @Test
+    fun `a list that was not read to its end does not say an activity was deleted`() =
+        runTest {
+            localActivity("local1")
+            statuses.write("local1", dev.averyn.sync.SyncStatus(dev.averyn.sync.SyncState.READY))
+            assertFalse(repository.deviceData()[0].deletedOnServer)
+            reader.page = ActivityPage(emptyList(), "more")
+            repository.refresh("token")
+            assertFalse(repository.deviceData()[0].deletedOnServer)
+            reader.page = ActivityPage(emptyList(), null)
+            repository.refresh("token")
+            assertTrue(repository.deviceData()[0].deletedOnServer)
+            repository.clearCache()
+            assertFalse(repository.deviceData()[0].deletedOnServer)
+        }
+
+    @Test
+    fun `an uploaded activity stays in the list until a complete list says the server lacks it`() =
+        runTest {
+            localActivity("local1")
+            statuses.write("local1", dev.averyn.sync.SyncStatus(dev.averyn.sync.SyncState.READY))
+            assertEquals(1, repository.loadCached().items.size)
+            reader.page = ActivityPage(listOf(summary("s1")), "more")
+            assertEquals(2, repository.refresh("token").items.size)
+            reader.page = ActivityPage(listOf(summary("s1")), null)
+            assertEquals(listOf("s1"), repository.refresh("token").items.map { it.clientActivityId })
+        }
+
+    @Test
     fun `an activity that is on the server is one row`() =
         runTest {
             localActivity("local1")

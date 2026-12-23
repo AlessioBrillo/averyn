@@ -61,3 +61,5 @@ The campaign finds that the tracking itself needs a redesign (then the experienc
 *Editorial note, 2026-11-15: the "Money" paragraph is amended by [ADR-0032](0032-revenue-model.md) (the quota becomes an anti-abuse limit), and the order after the launch is extended by [ADR-0031](0031-social-and-community.md).*
 
 *Editorial note, 2026-11-20: the launch scope now includes the first social slices ([ADR-0036](0036-social-in-the-launch.md)).*
+
+*Editorial note, 2026-12-22: the platforms of the launch are amended by [ADR-0037](0037-android-first-launch.md) (Android and web first, iOS after).*

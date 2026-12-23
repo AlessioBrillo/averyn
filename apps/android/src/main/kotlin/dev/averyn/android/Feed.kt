@@ -40,7 +40,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.Date
 
-/** The Feed tab (TDD-0019): the account's activities and those of the people it follows, newest first. */
+/** The feed section of the People tab (TDD-0019): the account's activities and those of the people it follows, newest first. */
 @Composable
 internal fun FeedScreen(app: AverynApplication) {
     var viewing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -151,7 +151,7 @@ private fun RouteDrawing(line: List<List<List<Double>>>) {
 
 /** The title shown when the owner wrote none (F6): in the viewer's language and time zone, never stored. */
 @Composable
-private fun defaultTitle(
+internal fun defaultTitle(
     sport: String,
     startedAt: String,
 ): String {

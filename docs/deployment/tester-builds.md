@@ -2,7 +2,7 @@
 
 How a build reaches the people running the [device matrix](../testing/device-matrix.md). Decisions: [ADR-0019](../adr/0019-crash-reporting-and-tester-builds.md) (store vitals only, no crash SDK), [ADR-0008](../adr/0008-project-codename.md) (technical ids fixed, display name "Averyn Beta"). Design: [TDD-0006 §5.8](../design/TDD-0006-field-readiness.md).
 
-Tester builds go to Play **internal testing** and **TestFlight** only, never to a public listing. The application id and bundle id are `dev.averyn.app`; they cannot change after the first upload.
+Tester builds go to Play **internal testing** and the **closed test** (and to **TestFlight** with the iOS milestone, [ADR-0037](../adr/0037-android-first-launch.md)), never to a public listing. The application id and bundle id are `dev.averyn.app` and are permanent: they do not follow the public name, which is only the label.
 
 ## What a build carries
 
@@ -13,20 +13,70 @@ Tester builds go to Play **internal testing** and **TestFlight** only, never to 
 
 There is **no release automation today**: the GitHub Actions workflows are disabled and the Woodpecker gate does not sign builds. The signed bundle is built by hand with the keystore environment below; the old `.github/workflows/release.yml.disabled` is kept only as history and cannot run.
 
+A release is built by hand, from a clean checkout of a commit of `main`. `versionCode` is the number of commits (`git rev-list --count HEAD`), so it only grows as long as every release comes from `main` with its full history; the commit id goes into the diagnostics.
+
 ```sh
-AVERYN_KEYSTORE_FILE=/path/to/upload.jks AVERYN_KEYSTORE_PASSWORD=... AVERYN_KEY_ALIAS=... AVERYN_KEY_PASSWORD=... \
-  ./gradlew :apps:android:bundleRelease -Paveryn.versionCode=12 -Paveryn.versionName=0.1.0-beta.1 -Paveryn.commit=$(git rev-parse HEAD)
+export AVERYN_KEYSTORE_FILE=/path/to/upload.jks AVERYN_KEYSTORE_PASSWORD=... AVERYN_KEY_ALIAS=... AVERYN_KEY_PASSWORD=...
+version="-Paveryn.versionCode=$(git rev-list --count HEAD) -Paveryn.versionName=0.1.0-alpha.1 -Paveryn.commit=$(git rev-parse HEAD)"
+./gradlew :apps:android:bundleRelease $version
+./gradlew :apps:android:assembleRelease $version
+# the bundle (for Play):  apps/android/build/outputs/bundle/release/android-release.aab
+# the APK (for testers):  apps/android/build/outputs/apk/release/android-release.apk
+apksigner verify --print-certs apps/android/build/outputs/apk/release/android-release.apk   # build-tools of the SDK
+adb install -r apps/android/build/outputs/apk/release/android-release.apk
 ```
 
-The command is the one above, run by hand. Without `AVERYN_KEYSTORE_FILE` there is no release signing configuration (a developer build is unaffected).
+The two builds are separate commands on purpose: on 2026-12-22, with a 1 GB Gradle heap, both in one run failed in `packageRelease` with no cause in the log, and the APK alone then built with the same settings.
+
+Without `AVERYN_KEYSTORE_FILE` there is no release signing configuration: the APK comes out unsigned and does not install (a developer build is unaffected). **This build is not minified or shrunk** (R8 is off on purpose for the first store build: nothing proves yet that the serialization, Ktor and MapLibre rules hold); it is the code the `campaign` build runs, signed with the upload key. R8 comes with a smoke of the minified build, before the closed test.
+
+The upload keystore: `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 9125`. Keep it **outside the repository and the working folder**, with a second copy offline (a USB key, a password manager's file store): without it a build signed this way cannot be updated over an installed one. With Play App Signing a lost upload key can be reset, but only for builds that Play delivers.
+
+**Moving a tester from the hand-installed APK to Play can lose data.** Android updates an app only when the signing key is the same. If Play signs with a key of its own, the tester has to uninstall first, and that deletes every recording that was not synced or exported. Before the first upload, choose in the Play Console whether the app signing key is this one or a new one; if it is new, ask the testers to sync or export first. The same holds between the `campaign` build (debug key) and a release build.
 
 **One-time setup, done by the owner** (it needs accounts and keys this repository must never hold):
 
 1. A Google Play Console app with the id `dev.averyn.app`, an internal testing track and the testers' addresses.
-2. An upload keystore (`keytool -genkeypair ...`), kept offline. The build reads `AVERYN_KEYSTORE_FILE`, `AVERYN_KEYSTORE_PASSWORD`, `AVERYN_KEY_ALIAS` and `AVERYN_KEY_PASSWORD` from the environment; none of them is ever committed. (`AVERYN_KEYSTORE_BASE64` in the disabled workflow was the base64 form of the same file.)
+2. The upload keystore above, kept offline. The build reads `AVERYN_KEYSTORE_FILE`, `AVERYN_KEYSTORE_PASSWORD`, `AVERYN_KEY_ALIAS` and `AVERYN_KEY_PASSWORD` from the environment; none of them is ever committed. (`AVERYN_KEYSTORE_BASE64` in the disabled workflow was the base64 form of the same file.)
 3. Upload the downloaded `.aab` to the internal track in the Play Console.
 
-## iOS
+## Play: what the closed test and the listing ask for
+
+The longest wait of the launch is not code: a new personal Play account must run a closed test (12 testers opted in, 14 days) before it can ask for production. The list below is **from the policy as last known, not read from the console**: check each item there before relying on it, the rules change.
+
+1. **A privacy policy at a public URL** (the app handles location and health data). Texts: the legal row of [mvp-launch.md](../product/mvp-launch.md).
+2. **The data safety form**: precise location (on the phone; sent only with a signed-in sync), heart rate and the Health Connect write, the sign-in email, activity data; encryption in transit; deletion in the app and a web address to ask for it.
+3. **Background location**: a declaration of why the app needs it, usually with a short video of the recording that shows it. The one-sentence reason is in [TDD-0001](../design/TDD-0001-tracking-engine.md); the permission is asked only after the explanation ([TDD-0015](../design/TDD-0015-consumer-ux.md) U6).
+4. **The foreground service of type location**: the Console asks for a declaration and a video.
+5. **Health Connect**: the data types declared in the manifest, the rationale screen (HealthRationaleActivity) and the policy link.
+6. **Account deletion**: in the app and at a public address (the app creates accounts).
+7. **The rest of the forms**: content rating, no ads, target API level, app signing by Play.
+
+### Draft answers
+
+Written from [data-classification.md](../privacy/data-classification.md) and the manifest; compare them with the wording of the form.
+
+| Question | Answer |
+|---|---|
+| Precise location | Collected. On the phone always; sent to the server only with a signed-in sync. Purpose: app functionality. Also collected with the app closed, only while an activity is recording |
+| Health and fitness | Heart rate and activities, collected the same way. Intervals between beats and the signals of a band only with a consent for each kind |
+| Personal information | The email of the sign-in, at the identity provider; the handle, name and bio if the user writes them |
+| Photos | Only the picture the user picks for the profile |
+| Shared with third parties | No sale and no advertising. The providers that host the service process data for it **[owner: list them]** |
+| Encrypted in transit | Yes for the managed service |
+| Can the user ask for deletion | Yes, in the app and on the web. **Gap:** the sign-in at the identity provider, with its email, is not removed by it |
+| Why location all the time | "Averyn records the route of a run, ride or walk that the user starts. If the phone closes the app or restarts during the activity, location all the time lets the recording resume by itself. It is not used when no activity is recording, and the app works without it." |
+| Foreground service, location | Records the route while the screen is off; started by the user with Start, shown by a notification, ended with Stop |
+| Foreground service, connected device | Receives the heart rate of the strap or band during the same recording |
+| Health Connect | Write only: exercise, route, heart rate, distance; only when the user asks to save an activity |
+
+The video shows: the first-run page on the location, the system prompt, Start, the screen off, the notification, Stop, the summary.
+
+The gap on the sign-in must be closed, or a way to ask for it given, before the closed test: the store asks that deleting an account deletes the account.
+
+The order that does not wait: the owner opens the account (identity check takes days) and finds the 12 testers while the texts of the first two items are written.
+
+## iOS (the iOS milestone, after the launch)
 
 Built on a Mac, then uploaded to TestFlight (App Store Connect):
 
@@ -49,7 +99,7 @@ adb devices          # the phone must be listed as "device", not "unauthorized"
 adb install -r apps/android/build/outputs/apk/campaign/android-campaign.apk
 ```
 
-With several phones, run `adb -s <serial> install -r apps/android/build/outputs/apk/campaign/android-campaign.apk` once per phone. The code is the release code, but it is not minified or shrunk; the store builds will be, so the battery rows (S8, S11) are repeated on a store build once one exists.
+With several phones, run `adb -s <serial> install -r apps/android/build/outputs/apk/campaign/android-campaign.apk` once per phone. The code is the release code, but it is not minified or shrunk, and neither is the first release build above, so the battery rows (S8, S11) are repeated on the signed release APK, and again once R8 is on.
 
 **iPhone** (from the Mac; a free Apple ID is enough, the profile lasts 7 days and the app must be re-installed after that):
 
@@ -66,12 +116,12 @@ HealthKit and the background location mode need a real device and the capability
   1. In `infrastructure/compose/.env` of a **new** stack (the issuer is fixed at the first start): `AVERYN_DOMAIN=<lan-ip-with-dashes>.nip.io` (e.g. `192-168-1-20.nip.io`), `IDP_HOST=auth.<lan-ip-with-dashes>.nip.io` and `AVERYN_LOCAL_CERTS=local_certs` (Caddy then signs both names with its local CA instead of asking ACME, which cannot reach a LAN address).
   2. `docker compose -f docker-compose.yml -f docker-compose.tls.yml --env-file .env up -d --build`. Allow ports 80 and 443 in the PC's firewall for the private network.
   3. Export the root: `docker compose -f docker-compose.yml -f docker-compose.tls.yml --env-file .env cp web:/data/caddy/pki/authorities/local/root.crt .`, copy it to the phone and install it under *Settings → Security → Encryption & credentials → Install a certificate → CA certificate* (the path varies by vendor). Remove it after the campaign.
-  4. Create the test user in the IdP console (`https://auth.<…>.nip.io/ui/console`, [self-hosting.md](self-hosting.md)), and in the app enter the server URL `https://<lan-ip-with-dashes>.nip.io` (no port).
+  4. Create the test user in the IdP console (`https://auth.<…>.nip.io/ui/console`, [self-hosting.md](self-hosting.md)), and in the app, under *Settings › Advanced*, save the server URL `https://<lan-ip-with-dashes>.nip.io` (no port).
 
   A router that filters DNS answers pointing to private addresses ("DNS rebinding protection") breaks `nip.io`: then use a resolver on the phone that does not, or add an exception for `nip.io`. Rows run this way say "LAN stack" in their notes.
 - **A public host**, with the [TLS overlay](self-hosting.md#tls-public-instance) and two public names with working certificates: needed for iOS (no user CA in the by-hand build) and for the launch. This needs the owner's choice of host ([ADR-0027](../adr/0027-managed-cloud-baseline.md)).
 
-S1–S11 and S25 need no server. The address goes in the app under the account section (later under *Advanced*).
+S1–S11 and S25 need no server. The address goes in the app under *Settings › Advanced*.
 
 **Order of the first run.** One phone, S1, S2 and S5 first: if the recording itself is wrong, nothing else matters. Fill a row the same day, with the exported diagnostics, in a private folder.
 

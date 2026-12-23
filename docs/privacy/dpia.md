@@ -2,11 +2,11 @@
 
 > **Draft for the future controller - not legal advice and not a public
 > compliance statement.** The controller identity and the legal review are not
-> public: they belong to the company that will run the managed service and must
-> be completed before it opens. This page is the technical basis that the final
+> public: they belong to whoever runs the managed service (the owner as a natural
+> person until a company exists, ADR-0028) and must be completed before it opens. This page is the technical basis that the final
 > DPIA will use.
 
-- **Status:** draft v0.1 — the technical part, written from what the system does today. It is **not** legal advice and it is not final: the items marked **[controller]** need decisions and signatures of the company that runs the service, and the legal basis, the retention periods and the conclusion need review by a data protection professional before the managed service processes anyone's data ([ADR-0013](../adr/0013-health-data-special-category.md): the DPIA is a release gate).
+- **Status:** draft v0.1 — the technical part, written from what the system does today. It is **not** legal advice and it is not final: the items marked **[controller]** need decisions and signatures of the controller (the owner as a natural person until a company exists, [ADR-0028](../adr/0028-consumer-launch-target.md)), and the legal basis, the retention periods and the conclusion need review by a data protection professional before the managed service processes anyone's data ([ADR-0013](../adr/0013-health-data-special-category.md): the DPIA is a release gate).
 - **Date:** 2026-10-26
 - **Scope:** the managed cloud described in [ADR-0027](../adr/0027-managed-cloud-baseline.md) and the apps and web of the launch ([MVP-L](../product/mvp-launch.md)). Self-hosters are their own controllers; they get the same mechanisms.
 - **Related:** [data classification](data-classification.md), [threat model](threat-model.md), [ADR-0011](../adr/0011-identity-oidc.md), [ADR-0013](../adr/0013-health-data-special-category.md), [ADR-0017](../adr/0017-data-deletion-and-retention.md), [ADR-0021](../adr/0021-consent-health-data.md), [ADR-0025](../adr/0025-device-side-cache-of-server-activities.md), [ADR-0026](../adr/0026-averyn-synapse-link.md)
@@ -71,7 +71,7 @@ Systematic, large-scale processing of location data and health-adjacent data of 
 
 The design answers the risks above with measures that exist in the code and are tested, except where a **[controller]** or **[counsel]** mark says a decision or a review is needed. The DPIA is **not closed** until:
 
-1. The company exists and is named as the controller, with its contact point for data subjects.
+1. The controller is named, with a contact point for data subjects: the owner as a natural person, or a company if one exists by then ([ADR-0028](../adr/0028-consumer-launch-target.md)).
 2. The legal basis of each processing, the retention period of the backups and the access policy of the administrators are decided and written here.
 3. Data processing agreements exist with the hosting and the email providers, and the register of processing is filled.
 4. Counsel has reviewed the privacy notice, the terms and the product wording (R8).
@@ -94,3 +94,5 @@ What the notice has to be able to say truthfully, from the system as it is:
 - Health data: beat-to-beat intervals are stored only if you agree, per purpose, and you can withdraw at any time; withdrawing deletes them.
 - The map: the map tiles are served by us **[or the named provider]**.
 - Where to complain: the supervisory authority **[controller: which one]**.
+
+The draft of the notice written from this list is [privacy-notice.md](../legal/privacy-notice.md).

@@ -15,6 +15,7 @@ import { signOut } from './auth'
 import { formatDateTime } from './format'
 import { t } from './i18n'
 import { MAX_MAX_HR_BPM, MIN_MAX_HR_BPM, parseMaxHr } from './profile'
+import { allActivities, storedCounts } from './progressRules'
 
 /** The word the user types to confirm the deletion of the account: the same in every language, like the button. */
 const DELETE_WORD = 'delete'
@@ -40,6 +41,43 @@ function scopeDescription(scope: string): string {
     default:
       return ''
   }
+}
+
+/** What this server holds, in numbers (TDD-0015 U8). The zones and the consents have their own sections below. */
+function Stored({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const [text, setText] = useState(t('Loading…'))
+  useEffect(() => {
+    let current = true
+    allActivities().then(
+      ({ items, complete }) => {
+        if (!current) return
+        const counts = storedCounts(items)
+        setText(
+          (complete ? '' : `${t('Only your most recent activities are counted here.')} `) +
+            t('Recorded activities: {recorded}. Imported: {imported}. With a heart rate: {heartRate}.', counts),
+        )
+      },
+      (e: unknown) => {
+        if (!current) return
+        if (e instanceof ApiError && e.status === 401) onUnauthorized()
+        else setText(t('Could not load your activities.'))
+      },
+    )
+    return () => {
+      current = false
+    }
+  }, [onUnauthorized])
+  return (
+    <section>
+      <h3>{t('What this server stores')}</h3>
+      <p role="status">{text}</p>
+      <p>
+        {t(
+          'It also keeps your profile, your private zones and your consents, which are on this page. What is only on your phone is listed in the settings of the app.',
+        )}
+      </p>
+    </section>
+  )
 }
 
 /** The user's data: download everything, or delete it (TDD-0004). Consent for health-adjacent sensor data is
@@ -196,6 +234,7 @@ export function Account({
         )}
         {profileSaved && <p role="status">{t('Saved.')}</p>}
       </section>
+      <Stored onUnauthorized={onUnauthorized} />
       <Zones onUnauthorized={onUnauthorized} />
       <section>
         <h3>{t('Download')}</h3>

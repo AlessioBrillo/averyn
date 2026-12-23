@@ -58,6 +58,27 @@ fun progressTotals(
             )
         }.sortedByDescending { it.start }
 
+/**
+ * The last [count] periods up to the one of [nowMs], the oldest first: the bars of a chart. A period with no
+ * activity is in it with zeros, so a week off is a gap and not a missing week.
+ */
+fun recentPeriods(
+    totals: List<PeriodTotals>,
+    period: ProgressPeriod,
+    nowMs: Long,
+    offsetMsAt: (Long) -> Long,
+    count: Int = 8,
+): List<PeriodTotals> {
+    val byStart = totals.associateBy { it.start }
+    return generateSequence(periodStart(localDay(nowMs, offsetMsAt), period)) { start ->
+        // The day before a period is in the one before it.
+        periodStart(civilFromDays(daysSinceEpoch(start) - 1), period)
+    }.take(count)
+        .map { byStart[it] ?: PeriodTotals(it, 0, 0.0, 0L, 0L) }
+        .toList()
+        .reversed()
+}
+
 /** The days with at least one activity, and how many each had: the marks of a calendar. */
 fun activityDays(
     items: List<HistoryItem>,
