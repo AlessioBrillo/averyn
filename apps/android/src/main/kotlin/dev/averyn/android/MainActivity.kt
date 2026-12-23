@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -32,18 +33,21 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import dev.averyn.android.ui.theme.AverynTheme
 import dev.averyn.domain.ActivityState
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge() // the bars of the system follow the dark setting, as the app does
         setContent {
-            MaterialTheme {
+            AverynTheme {
                 val app = application as AverynApplication
                 val firstRun = remember { FirstRunPrefs(app) }
                 var showFirstRun by remember { mutableStateOf(firstRun.wanted()) }
@@ -64,11 +68,12 @@ class MainActivity : ComponentActivity() {
 /** The tabs (TDD-0015 U1). */
 internal enum class AppTab(
     val label: Int,
+    val icon: Int,
 ) {
-    RECORD(R.string.tab_record),
-    ACTIVITIES(R.string.tab_activities),
-    PROGRESS(R.string.tab_progress),
-    PEOPLE(R.string.tab_people),
+    RECORD(R.string.tab_record, R.drawable.ic_tab_record),
+    ACTIVITIES(R.string.tab_activities, R.drawable.ic_tab_activities),
+    PROGRESS(R.string.tab_progress, R.drawable.ic_tab_progress),
+    PEOPLE(R.string.tab_people, R.drawable.ic_tab_people),
 }
 
 /** The pages behind the Settings button of the top bar. Nothing about a server is outside [ADVANCED] (U7). */
@@ -188,7 +193,7 @@ private fun TabBar(
                         badge = {
                             if (entry == AppTab.PEOPLE && pending > 0) Badge { Text(pending.toString()) }
                         },
-                    ) { Text("●") }
+                    ) { Icon(painterResource(entry.icon), contentDescription = null) } // the label says it
                 },
                 label = { Text(stringResource(entry.label)) },
             )

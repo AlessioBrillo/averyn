@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -507,6 +508,7 @@ private fun SeriesChart(
     values: List<Float>,
     segments: List<Int>,
 ) {
+    val color = MaterialTheme.colorScheme.primary
     Canvas(
         modifier =
             Modifier
@@ -534,9 +536,7 @@ private fun SeriesChart(
         }
         drawPath(
             path,
-            color =
-                androidx.compose.ui.graphics
-                    .Color(0xFF2E7D32),
+            color = color,
             style = Stroke(width = 2f),
         )
     }
