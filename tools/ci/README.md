@@ -38,6 +38,26 @@ directory (`/tmp/ci-local-<repo>`) so the named cache volumes stay warm. Set
 `CI_LOCAL_WORKDIR` to override it and `CI_LOCAL_TIMEOUT` to change the 3-hour
 default.
 
+## On another machine
+
+When this machine is short of memory, run the gate on a Linux box with Docker, `git` and `woodpecker-cli`, over ssh. Push the branch first; `<box>` is a host of your own ssh configuration, never written here.
+
+```sh
+sha=$(git rev-parse HEAD)
+ssh <box> "cd averyn && git fetch origin && git checkout --detach $sha && tools/ci/ci-local.sh"
+```
+
+Write the commit and the result in the pull request. On a box where `/tmp` is a RAM disk, set `CI_LOCAL_WORKDIR` to a directory on the real disk.
+
+### On Windows: a Linux distribution with its own Docker
+
+Docker Desktop reads the working copy from the Windows disk, and it is slow enough to make backend tests time out. In a WSL distribution with its own Docker engine and a clone on its own disk, the same pipeline took 8 minutes instead of 50 (2026-12-23). It still shares the memory limit of every other distribution, Docker Desktop included.
+
+- Install `docker`, `git` and `woodpecker-cli` (on Arch Linux the package installs it as `woodpecker`: link the name).
+- Give the engine a public DNS server in `/etc/docker/daemon.json` (`{"dns": ["1.1.1.1"]}`). Without it `host.docker.internal` resolves to Docker Desktop, and the backend tests stop with "Could not connect to Ryuk".
+- Set `CI_LOCAL_WORKDIR` to a directory outside `/tmp`, which is a RAM disk there.
+- Limit Gradle in the `gradle.properties` of the `ci-gradle` volume, not in the pipeline: `org.gradle.jvmargs=-Xmx1536m`, `org.gradle.workers.max=2`, `org.gradle.parallel=false`.
+
 ## Troubleshooting
 
 **`Could not connect to Ryuk at host.docker.internal:<port>`** in `:backend:test`.

@@ -12,6 +12,7 @@ Docs live in the repo, are reviewed like code, and are checked in the Woodpecker
 | **Metric spec** | [`metrics/`](metrics/README.md) | The 11-field definition of one metric, versioned | `draft` (spec only) → `implemented` (code and tests) → `stable` (the device-matrix row is green); new version = new section, old versions are never edited |
 | **Architecture** | [`architecture/`](architecture/overview.md) | C4 diagrams and system overview | Kept current with `main` |
 | **Privacy** | [`privacy/`](privacy/data-classification.md) | Data classification, [threat model](privacy/threat-model.md), retention | Reviewed on any change to collected data |
+| **Legal** | [`legal/`](legal/privacy-notice.md) | Drafts of the privacy notice and the [terms](legal/terms.md) of the managed service only | Reviewed by a professional before the service opens |
 | **Testing** | [`testing/`](testing/device-matrix.md) | Device matrix, test strategy | Updated as devices are tested |
 | **API** | [`api/`](api/openapi.yaml) | OpenAPI contract and versioning policy | Contract-first: change the spec in the same PR as the code |
 | **Deployment** | [`deployment/`](deployment/self-hosting.md) | Self-hosting guide, upgrade notes | Must be valid for every release |

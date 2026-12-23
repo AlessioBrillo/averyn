@@ -1,9 +1,9 @@
 # TDD-0015: The consumer experience: design system and the three moments
 
 - **Status:** draft
-- **Version:** 0.2
+- **Version:** 0.3
 - **Author:** @AlessioBrillo
-- **Date:** 2026-10-31, revised 2026-12-18
+- **Date:** 2026-10-31, revised 2026-12-18 and 2026-12-23
 - **Related:** [ADR-0028](../adr/0028-consumer-launch-target.md), [launch checklist](../product/mvp-launch.md), [device matrix](../testing/device-matrix.md) rows S43-S48, issues #122 (this design), #123 (Android), #124 (iOS), #125 (progress), #127 (share card), #128 (voice cues), #129 (onboarding and accessibility), [TDD-0011](TDD-0011-mobile-read-path.md)
 
 ## 1. Summary
@@ -35,6 +35,20 @@ Non-goals: a map style, a logo or a public name (owner's decision, ADR-0008), th
 | U6 | **First run**: four short steps. Step 2 explains the location permission before the system asks (why, "Always" and "Precise", what leaves the phone) and offers "Not now". The account is never a step: sign-in lives in Settings. |
 | U7 | **Advanced** (under Settings) holds the server address and the diagnostics export. Nothing about a server appears on the main screens. |
 | U8 | **What is stored** (under Settings) is one page that says, from the real counts: how many activities are only on this phone and how many are also on the server, whether a copy of the server is kept on the phone and how to delete it, which consents are on, how many privacy zones exist, and where export and account deletion are. It is computed on the phone (`shared/client`), works with no account, and shows no coordinate. The classes it reflects are in [data classification](../privacy/data-classification.md). |
+
+### What is built (2026-12-23)
+
+With the default Material theme and **not opened on a phone yet**: no row of the matrix is green.
+
+| Id | Android | Web | Left out |
+|---|---|---|---|
+| U1 | done | - | |
+| U2 | no | - | waits for the look and the session zero |
+| U4 | done | - | the Share card action (#127) |
+| U5 | done | done | the newest personal record: the phone does not read the records from the server |
+| U6 | done | - | the "step 2 of 4" indicator; pairing a sensor (the step only asks for the permission) |
+| U7 | server address | - | the diagnostics export stays in Activities, as U4 says: the campaign uses it there |
+| U8 | done | the counts, on the account page | the files of a band are not counted |
 
 ## 4. Non-functional requirements
 
