@@ -94,12 +94,12 @@ HealthKit and the background location mode need a real device and the capability
   1. In `infrastructure/compose/.env` of a **new** stack (the issuer is fixed at the first start): `AVERYN_DOMAIN=<lan-ip-with-dashes>.nip.io` (e.g. `192-168-1-20.nip.io`), `IDP_HOST=auth.<lan-ip-with-dashes>.nip.io` and `AVERYN_LOCAL_CERTS=local_certs` (Caddy then signs both names with its local CA instead of asking ACME, which cannot reach a LAN address).
   2. `docker compose -f docker-compose.yml -f docker-compose.tls.yml --env-file .env up -d --build`. Allow ports 80 and 443 in the PC's firewall for the private network.
   3. Export the root: `docker compose -f docker-compose.yml -f docker-compose.tls.yml --env-file .env cp web:/data/caddy/pki/authorities/local/root.crt .`, copy it to the phone and install it under *Settings → Security → Encryption & credentials → Install a certificate → CA certificate* (the path varies by vendor). Remove it after the campaign.
-  4. Create the test user in the IdP console (`https://auth.<…>.nip.io/ui/console`, [self-hosting.md](self-hosting.md)), and in the app enter the server URL `https://<lan-ip-with-dashes>.nip.io` (no port).
+  4. Create the test user in the IdP console (`https://auth.<…>.nip.io/ui/console`, [self-hosting.md](self-hosting.md)), and in the app, under *Settings › Advanced*, save the server URL `https://<lan-ip-with-dashes>.nip.io` (no port).
 
   A router that filters DNS answers pointing to private addresses ("DNS rebinding protection") breaks `nip.io`: then use a resolver on the phone that does not, or add an exception for `nip.io`. Rows run this way say "LAN stack" in their notes.
 - **A public host**, with the [TLS overlay](self-hosting.md#tls-public-instance) and two public names with working certificates: needed for iOS (no user CA in the by-hand build) and for the launch. This needs the owner's choice of host ([ADR-0027](../adr/0027-managed-cloud-baseline.md)).
 
-S1–S11 and S25 need no server. The address goes in the app under the account section (later under *Advanced*).
+S1–S11 and S25 need no server. The address goes in the app under *Settings › Advanced*.
 
 **Order of the first run.** One phone, S1, S2 and S5 first: if the recording itself is wrong, nothing else matters. Fill a row the same day, with the exported diagnostics, in a private folder.
 

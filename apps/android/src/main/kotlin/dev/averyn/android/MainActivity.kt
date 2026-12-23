@@ -2,17 +2,25 @@ package dev.averyn.android
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,8 +33,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import dev.averyn.domain.ActivityState
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -40,26 +50,53 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** The tabs: recording, the feed (TDD-0019), the history with the account, and the people around it (TDD-0018). */
+/** The tabs (TDD-0015 U1). Progress joins them with its screen: an empty tab is not shown. */
 internal enum class AppTab(
     val label: Int,
 ) {
     RECORD(R.string.tab_record),
-    FEED(R.string.tab_feed),
-    HISTORY(R.string.tab_history),
+    ACTIVITIES(R.string.tab_activities),
     PEOPLE(R.string.tab_people),
 }
 
+/** The pages behind the Settings button of the top bar. Nothing about a server is outside [ADVANCED] (U7). */
+internal enum class SettingsPage(
+    val title: Int,
+) {
+    HOME(R.string.settings),
+    STORED(R.string.stored_title),
+    ADVANCED(R.string.settings_advanced),
+}
+
+/** Where Back goes from a settings page: to the first one, and from there out of the settings (null). */
+internal fun settingsBack(page: SettingsPage): SettingsPage? =
+    if (page == SettingsPage.HOME) null else SettingsPage.HOME
+
+/** An activity in progress has the whole screen (U1): the two bars go away, so a pocket cannot change tab. */
+internal fun recordingFillsScreen(
+    tab: AppTab,
+    settings: SettingsPage?,
+    state: ActivityState,
+): Boolean = tab == AppTab.RECORD && settings == null && state != ActivityState.IDLE && !state.isTerminal
+
 /**
- * The bottom bar and the tab in front. The recording screen stays composed under every tab (its dialogs and its
- * recovery effects must not start over when the user switches tab); it draws nothing on the Feed and People tabs.
+ * The two bars and what is in front. The recording screen stays composed under every tab and every settings page
+ * (its dialogs and its recovery effects must not start over when the user moves around); it draws nothing there.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScaffold(app: AverynApplication) {
     var tab by rememberSaveable { mutableStateOf(AppTab.RECORD) }
+    var settings by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    var state by remember { mutableStateOf(app.recorder.currentState) }
     // Follow requests waiting: read when the app comes back and when the tab changes, never in the background.
     var pending by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
+
+    DisposableEffect(app) {
+        val remove = app.addRecorderListener { state = it.state }
+        onDispose { remove() }
+    }
 
     suspend fun refreshBadge() {
         if (!app.auth.isSignedIn) {
@@ -74,38 +111,96 @@ private fun MainScaffold(app: AverynApplication) {
             ?.let { pending = it.count }
     }
 
-    LaunchedEffect(tab) { refreshBadge() }
+    LaunchedEffect(tab, settings) { refreshBadge() }
     OnResume { scope.launch { refreshBadge() } }
 
+    BackHandler(enabled = settings != null || tab != AppTab.RECORD) {
+        val page = settings
+        if (page != null) settings = settingsBack(page) else tab = AppTab.RECORD
+    }
+
+    val page = settings
+    val fullScreen = recordingFillsScreen(tab, page, state)
     Scaffold(
-        bottomBar = {
-            NavigationBar {
-                AppTab.entries.forEach { entry ->
-                    NavigationBarItem(
-                        selected = tab == entry,
-                        onClick = { tab = entry },
-                        icon = {
-                            BadgedBox(
-                                badge = {
-                                    if (entry == AppTab.PEOPLE &&
-                                        pending > 0
-                                    ) {
-                                        Badge { Text(pending.toString()) }
-                                    }
-                                },
-                            ) { Text("●") }
-                        },
-                        label = { Text(stringResource(entry.label)) },
-                    )
-                }
+        topBar = {
+            if (!fullScreen) {
+                TopAppBar(
+                    title = { Text(stringResource(page?.title ?: tab.label)) },
+                    navigationIcon = {
+                        if (page != null) {
+                            TextButton(onClick = { settings = settingsBack(page) }) {
+                                Text(stringResource(R.string.social_back))
+                            }
+                        }
+                    },
+                    actions = {
+                        if (page == null) {
+                            TextButton(onClick = { settings = SettingsPage.HOME }) {
+                                Text(stringResource(R.string.settings))
+                            }
+                        }
+                    },
+                )
             }
+        },
+        bottomBar = {
+            if (page == null && !fullScreen) TabBar(tab, pending, onSelect = { tab = it })
         },
     ) { padding ->
         Box(Modifier.padding(padding)) {
-            RecordScreen(app, tab)
-            if (tab == AppTab.FEED) FeedScreen(app)
-            if (tab == AppTab.PEOPLE) PeopleScreen(app) { pending = it }
+            RecordScreen(app, front = tab.takeIf { page == null })
+            if (page != null) {
+                SettingsScreen(app, page, open = { settings = it })
+            } else if (tab == AppTab.PEOPLE) {
+                PeopleTab(app, pending, onPending = { pending = it })
+            }
         }
+    }
+}
+
+@Composable
+private fun TabBar(
+    tab: AppTab,
+    pending: Int,
+    onSelect: (AppTab) -> Unit,
+) {
+    NavigationBar {
+        AppTab.entries.forEach { entry ->
+            NavigationBarItem(
+                selected = tab == entry,
+                onClick = { onSelect(entry) },
+                icon = {
+                    BadgedBox(
+                        badge = {
+                            if (entry == AppTab.PEOPLE && pending > 0) Badge { Text(pending.toString()) }
+                        },
+                    ) { Text("●") }
+                },
+                label = { Text(stringResource(entry.label)) },
+            )
+        }
+    }
+}
+
+/** The People tab: the feed first (U1, TDD-0019), then the profile and the people around the account (TDD-0018). */
+@Composable
+private fun PeopleTab(
+    app: AverynApplication,
+    pending: Int,
+    onPending: (Int) -> Unit,
+) {
+    var feed by rememberSaveable { mutableStateOf(true) }
+    val profile = stringResource(R.string.people_profile)
+    Column {
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = feed, onClick = { feed = true }, label = { Text(stringResource(R.string.tab_feed)) })
+            FilterChip(
+                selected = !feed,
+                onClick = { feed = false },
+                label = { Text(if (pending > 0) "$profile ($pending)" else profile) },
+            )
+        }
+        if (feed) FeedScreen(app) else PeopleScreen(app, onPending)
     }
 }
 

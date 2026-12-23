@@ -25,7 +25,7 @@ class StoredOverviewTest {
     fun `an empty phone has nothing stored`() {
         assertEquals(
             StoredOverview(0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-            storedOverviewOf(emptyList(), CacheStats(), PrivacyZones()),
+            storedOverviewOf(emptyList(), CacheStats(), PrivacyZones(), signedIn = false),
         )
     }
 
@@ -43,6 +43,7 @@ class StoredOverviewTest {
                     ),
                 cache = CacheStats(detailCount = 7, bytes = 900),
                 zones = PrivacyZones(listOf(PrivacyZone(45.0, 9.0, 200))),
+                signedIn = true,
             )
         assertEquals(5, overview.onPhone)
         assertEquals(2, overview.onlyOnPhone)
@@ -54,5 +55,14 @@ class StoredOverviewTest {
         assertEquals(7, overview.serverCopies)
         assertEquals(900, overview.serverCopyBytes)
         assertEquals(1, overview.privacyZones)
+    }
+
+    @Test
+    fun `without a session nothing waits for an upload`() {
+        val device = listOf(item(HistorySyncState.QUEUED), item(HistorySyncState.SYNCED))
+        val overview = storedOverviewOf(device, CacheStats(), PrivacyZones(), signedIn = false)
+        assertEquals(0, overview.waiting)
+        assertEquals(1, overview.onlyOnPhone)
+        assertEquals(1, overview.synced)
     }
 }

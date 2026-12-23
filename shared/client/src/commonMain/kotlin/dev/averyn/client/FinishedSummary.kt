@@ -36,6 +36,10 @@ fun HistorySyncState?.toPlace(): SummaryPlace =
         HistorySyncState.FAILED_RETRYABLE, HistorySyncState.FAILED_PERMANENT -> SummaryPlace.TROUBLE
     }
 
+/** [toPlace] for a phone that may have no session: nothing waits for an upload that cannot start. */
+fun HistorySyncState?.toPlace(signedIn: Boolean): SummaryPlace =
+    toPlace().let { if (it == SummaryPlace.WAITING && !signedIn) SummaryPlace.ONLY_ON_PHONE else it }
+
 /** One kilometre (five for a ride) of the summary. */
 data class SummarySplit(
     val index: Int,

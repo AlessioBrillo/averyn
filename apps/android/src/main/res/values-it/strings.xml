@@ -74,7 +74,6 @@
     <string name="sign_out">Esci</string>
     <string name="sign_in">Accedi</string>
     <string name="sync_now">Sincronizza ora</string>
-    <string name="offline_copy_deleted">La copia offline è stata eliminata</string>
     <string name="delete_offline_copy">Elimina la copia offline</string>
     <string name="delete_my_account">Elimina il mio account</string>
     <string name="privacy_policy">Informativa sulla privacy</string>
@@ -104,7 +103,6 @@
     <string name="compat_app_too_old">Questo server è più recente dell\'app: aggiorna l\'app per usare tutto.</string>
     <string name="compat_below_minimum">Questo server richiede un\'app più recente: aggiorna l\'app.</string>
     <string name="compat_server_too_old">Questo server è più vecchio dell\'app: alcune funzioni potrebbero mancare.</string>
-    <string name="cache_size">Copia offline: %1$d attività, %2$d kB</string>
     <string name="sync_no_activities">Sincronizzazione: nessuna attività finora</string>
     <string name="sync_recording">Sincronizzazione: %1$s (in registrazione)</string>
     <string name="sync_state">Sincronizzazione: %1$s</string>
@@ -154,7 +152,6 @@
     <string name="health_rationale_title">Perché Averyn chiede questi permessi</string>
     <string name="health_rationale_text">Averyn salva un\'attività conclusa in Health Connect solo quando glielo chiedi, dall\'elenco delle attività su questo telefono: l\'allenamento, il percorso, la frequenza cardiaca registrata e la distanza.\n\nScrive soltanto. Non legge mai nulla da Health Connect e non chiede alcun permesso di lettura.\n\nSalvare di nuovo la stessa attività non crea una copia. Puoi rimuovere ciò che Averyn ha scritto in qualsiasi momento in Health Connect e ritirare i permessi dalle sue impostazioni.</string>
     <string name="tab_record">Registra</string>
-    <string name="tab_history">Storico</string>
     <string name="tab_people">Persone</string>
     <string name="social_sign_in">Accedi (Account) per usare le funzioni social.</string>
     <string name="social_profile_title">Profilo pubblico</string>
@@ -254,4 +251,27 @@
     <string name="pz_save_failed">Impossibile salvare la zona.</string>
     <string name="pz_no_position">La posizione non è disponibile. Riprova all\'aperto, con la localizzazione attiva.</string>
     <string name="pz_no_permission">Consenti la posizione per aggiungere una zona dove ti trovi.</string>
+    <string name="settings">Impostazioni</string>
+    <string name="settings_advanced">Avanzate</string>
+    <string name="settings_no_server">La registrazione funziona senza account. Per accedere, imposta l\'indirizzo del server in Avanzate.</string>
+    <string name="tab_activities">Attività</string>
+    <string name="people_profile">Profilo e persone</string>
+    <string name="server_url_explain">Il server con cui si sincronizzano le tue attività, dopo l\'accesso. Se lo cambi esci dall\'account e la copia offline su questo telefono viene eliminata. Le tue registrazioni restano.</string>
+    <string name="server_url_save">Salva l\'indirizzo</string>
+    <string name="server_url_saved">Salvato</string>
+    <string name="stored_title">Cosa è salvato</string>
+    <string name="stored_on_phone">Attività su questo telefono: %1$d (%2$s)</string>
+    <string name="stored_split">Solo su questo telefono: %1$d. In attesa di invio: %2$d. Anche sul server: %3$d. Invio non riuscito: %4$d.</string>
+    <string name="stored_heart_rate">Attività con intervalli tra i battiti: %1$d</string>
+    <string name="stored_zones">Zone private: %1$d</string>
+    <string name="stored_no_copy">Su questo telefono non c\'è una copia del server.</string>
+    <string name="stored_copy">Attività nella copia offline del server: %1$d (%2$s)</string>
+    <string name="stored_consents">Dati sanitari che hai consentito, secondo l\'ultima risposta del server:</string>
+    <string name="stored_no_consent">Nessuno</string>
+    <string name="consent_rr">Intervalli tra i battiti</string>
+    <string name="consent_hrv">Variabilità della frequenza cardiaca</string>
+    <string name="consent_quality">Qualità del segnale</string>
+    <string name="consent_stress">Stime dello stress</string>
+    <string name="consent_raw">Segnali grezzi della band</string>
+    <string name="stored_where">Esporta o elimina un\'attività dall\'elenco in Attività. Elimina l\'account in Impostazioni, dopo l\'accesso.</string>
 </resources>
