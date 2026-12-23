@@ -127,7 +127,7 @@ S1–S11 and S25 need no server. The address goes in the app under *Settings ›
 
 ## After installing
 
-Run the scenarios of the device matrix. In the app, **History** exports the GPX, the `diagnostics-v5` report and the raw file of any stored activity; attach the diagnostics to the results row together with its `buildId`.
+Run the scenarios of the device matrix. In the app, **History** exports the GPX, the `diagnostics-v6` report and the raw file of any stored activity; attach the diagnostics to the results row together with its `buildId`.
 
 **Filling the row by machine.** `tools/campaign` reads the exported diagnostics and prints the row for the Results table of the [device matrix](../testing/device-matrix.md), then each criterion with `ok` / `FAIL` / `?` (`?` = an input it needs was not given):
 

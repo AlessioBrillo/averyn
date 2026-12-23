@@ -52,9 +52,19 @@ class EvaluateTest {
     fun theExportOfTheAppIsReadBack() {
         val (report, d) = parseExport(export(bpm = 140))
 
-        assertEquals("diagnostics-v5", report.formatVersion)
+        assertEquals("diagnostics-v6", report.formatVersion)
         assertEquals(140, report.heartRate?.avgBpm)
         assertEquals("Pixel 8", d.model)
+    }
+
+    @Test
+    fun theProcessExitsOfTheExportAreListedAndAnOlderExportHasNone() {
+        assertEquals(emptyList(), parseProcessExits(export(bpm = 140)))
+
+        val exit = """{"atMs": 7, "reason": "ANR", "importance": 100}"""
+        val withExits = export(bpm = 140).replace("\n}", ",\n\"processExits\": [$exit]\n}")
+
+        assertEquals(listOf("ANR@7"), parseProcessExits(withExits))
     }
 
     @Test
