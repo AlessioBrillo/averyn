@@ -1,6 +1,6 @@
 # CI gate: JVM/KMP and backend tests, Android build and lint, web, docs,
 # link check, OpenAPI lint and secret scan. iOS is excluded (needs macOS);
-# the Compose smoke test is excluded (needs docker-in-docker).
+# the Compose stack has its own script, tools/ci/compose-smoke.sh.
 # Local, without a server: `tools/ci/ci-local.sh` (Docker required).
 # The jvm step mounts the Docker socket for the backend Testcontainers tests.
 when:

@@ -12,6 +12,8 @@ a commit on `main`; the upgrade runbook uses commit ids.
 
 ### Added
 
+- `tools/ci/compose-smoke.sh`: the clean start of the self-hosting stack, a signed-in round trip, backup and restore,
+  and the TLS edge. `backup.sh` and `restore.sh` follow `COMPOSE_PROJECT_NAME`.
 - Android: a voice at every kilometre or mile, off by default.
 - Android: a recording screen to read while moving (moving time, distance, pace, heart rate with its zone, the last
   kilometre), with Finish held for a second. The notification shows time and distance.
