@@ -1,5 +1,6 @@
 package dev.averyn.backend
 
+import dev.averyn.api.IdentityDeletion
 import dev.averyn.backend.activities.AnalysisService
 import dev.averyn.backend.activities.DEFAULT_REQUESTS_PER_MINUTE
 import dev.averyn.backend.activities.DEFAULT_USER_QUOTA_BYTES
@@ -55,7 +56,11 @@ fun Application.module() {
     val minClientVersion = cfg.propertyOrNull("averyn.client.minClientVersion")?.getString()?.ifBlank { null }
     val privacyPolicyUrl = cfg.propertyOrNull("averyn.legal.privacyPolicyUrl")?.getString()
     val termsUrl = cfg.propertyOrNull("averyn.legal.termsUrl")?.getString()
-    clientConfig(oidc, mapStyleUrl, minClientVersion, privacyPolicyUrl, termsUrl)
+    val deleteUrl = cfg.propertyOrNull("averyn.oidc.deleteUrl")?.getString()?.ifBlank { null }
+    val deleteScope = cfg.propertyOrNull("averyn.oidc.deleteScope")?.getString()?.ifBlank { null }
+    val identityDeletion =
+        if (deleteUrl != null && deleteScope != null) IdentityDeletion(deleteUrl, deleteScope) else null
+    clientConfig(oidc, mapStyleUrl, minClientVersion, privacyPolicyUrl, termsUrl, identityDeletion)
     val quotaBytes =
         cfg.propertyOrNull("averyn.limits.quotaBytes")?.getString()?.toLong() ?: DEFAULT_USER_QUOTA_BYTES
     // One analysis service for the whole process: it holds the slots that limit how many activities are

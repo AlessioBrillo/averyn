@@ -2,6 +2,7 @@ package dev.averyn.backend
 
 import dev.averyn.api.Api
 import dev.averyn.api.ClientConfig
+import dev.averyn.api.IdentityDeletion
 import dev.averyn.backend.auth.OidcConfig
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -52,6 +53,33 @@ class ClientConfigTest {
             val config = json.decodeFromString(ClientConfig.serializer(), client.get("/v1/client-config").bodyAsText())
             assertNull(config.minClientVersion)
             assertEquals(Api.API_VERSION, config.apiVersion)
+        }
+
+    @Test
+    fun theDeletionOfTheSignInIsOfferedOnlyOnTheOriginOfTheIssuer() =
+        testApplication {
+            val own = IdentityDeletion("https://idp.example/auth/v1/users/me", "extra")
+            application {
+                content()
+                clientConfig(oidc, "https://style.example/style.json", identityDeletion = own)
+            }
+            val config = json.decodeFromString(ClientConfig.serializer(), client.get("/v1/client-config").bodyAsText())
+            assertEquals(own, config.identityDeletion)
+        }
+
+    @Test
+    fun anAddressElsewhereWouldLeakATokenSoItIsIgnored() =
+        testApplication {
+            application {
+                content()
+                clientConfig(
+                    oidc,
+                    "https://style.example/style.json",
+                    identityDeletion = IdentityDeletion("https://idp.example.evil.test/me", "extra"),
+                )
+            }
+            val config = json.decodeFromString(ClientConfig.serializer(), client.get("/v1/client-config").bodyAsText())
+            assertNull(config.identityDeletion)
         }
 
     @Test

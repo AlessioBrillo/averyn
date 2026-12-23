@@ -109,3 +109,7 @@ Backend integration tests (real PostGIS and object store, as TDD-0002): delete t
 ## 10. What is implemented on the phones (2026-10-26)
 
 Both apps can delete the account (a store requirement for an app that creates accounts): a button in the account section, a last confirmation in which the user types the word, `DELETE /v1/me` through the shared client (repeating it is harmless, so a lost answer can be asked again), then the session ends and the copy of the server on the device is thrown away. The text says what stays: the recordings on the device, and the sign-in at the identity provider. Matrix row S37.
+
+## 11. The sign-in goes too (2026-12-24, ADR-0038)
+
+When the identity provider offers it (`identityDeletion` in `GET /v1/client-config`), the web and the Android app delete the sign-in with the account: the person signs in once more, with an extra scope that no other token has; if the same person comes back, `DELETE /v1/me` runs first and the deletion at the identity provider second, both with that token, which is never stored. Another person deletes nothing. If only the second step fails, the app says so and the whole flow can be repeated. iOS keeps the behaviour of section 10.

@@ -45,12 +45,18 @@ copy_tree() {
   sh "$work/repo/infrastructure/compose/init-env.sh" > /dev/null
   printf 'IDP_PORT=%s\nBACKEND_PORT=%s\nWEB_PORT=%s\n' "$idp_port" "$api_port" "$web_port" >> "$work/repo/infrastructure/compose/.env"
 }
+# idp_admin <path> <body>: a management call with the bootstrap token, from inside the network
+idp_admin() {
+  dc run --rm --no-deps --entrypoint /bin/sh idp-init -c \
+    'curl -fsS -H "Host: ${IDP_ISSUER#*://}" -H "Authorization: Bearer $(cat /bootstrap/admin.pat)" -H "Content-Type: application/json" -X POST "http://idp:${IDP_PORT}/management/v1/$0" -d "$1"' "$1" "$2"
+}
+has_role() { idp_admin "users/$1/memberships/_search" '{}' | grep ORG_USER_SELF_MANAGER; }
 idp_ready() { dc logs idp-init | grep -q 'identity provider ready: project [0-9]*, client [0-9]*'; }
 
 http() {
   files=(-f docker-compose.yml)
   local api="http://127.0.0.1:$api_port" web="http://127.0.0.1:$web_port" issuer="http://idp.localhost:$idp_port"
-  local headers config token
+  local headers config token person
   step="http: start from a clean machine"; copy_tree; dc up -d --build --wait --quiet-pull > "$work/up.log" 2>&1 || { tail -n 20 "$work/up.log" >&2; fail up; }
   step="http: ready, with PostGIS"
   eventually 60 curl -fsS "$api/ready"
@@ -70,6 +76,13 @@ http() {
   [ "$(curl -s -o /dev/null -w '%{http_code}' "$web/v1/activities")" = 401 ]
   ! has '^# HELP' "$(curl -fsS "$web/metrics")" || fail "metrics are public"
   ! dc logs --no-color web | grep -q activities || fail "an activity path is in the web log"
+
+  step="http: a new person gets the role to delete their own sign-in"
+  has "\"identityDeletion\":{\"url\":\"$issuer/auth/v1/users/me\"" "$config"
+  idp_admin 'users/human/_import' '{"userName":"smoke","profile":{"firstName":"S","lastName":"M"},"email":{"email":"smoke@example.org","isEmailVerified":true},"password":"Smoke-1-Smoke-1"}' > "$work/out"
+  person=$(sed -n 's/.*"userId":"\([0-9]*\)".*/\1/p' "$work/out")
+  [ -n "$person" ] || fail "no test person"
+  eventually 100 has_role "$person"
 
   step="http: signed-in import and list"
   token=$(dc run --rm --no-deps -v ./e2e-token.sh:/e2e-token.sh:ro --entrypoint /bin/sh idp-init /e2e-token.sh 2> /dev/null)

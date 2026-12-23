@@ -1117,6 +1117,15 @@ components:
           example: 1
         privacyPolicyUrl: { type: [string, "null"], description: "Where the operator publishes its privacy notice (http or https), or null" }
         termsUrl: { type: [string, "null"], description: "Where the operator publishes its terms of service (http or https), or null" }
+        identityDeletion:
+          description: "How a person deletes their own sign-in at the identity provider (ADR-0038), or null when it does not offer it. A client sends the token only if the address is on the origin of the issuer."
+          oneOf:
+            - type: object
+              required: [url, scope]
+              properties:
+                url: { type: string, format: uri, description: "DELETE here, with a token of the person" }
+                scope: { type: string, description: "Asked for on top of openid, for this token only" }
+            - type: "null"
         minClientVersion:
           type: [string, "null"]
           description: The oldest app version this instance supports (semantic version), null when there is no minimum. A client below it is warned.

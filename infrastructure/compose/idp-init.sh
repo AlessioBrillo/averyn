@@ -93,5 +93,8 @@ fi
 # Single-quoted: the backend entrypoint sources this file with a shell.
 printf "AVERYN_OIDC_ISSUER='%s'\nAVERYN_OIDC_AUDIENCE='%s'\nAVERYN_OIDC_CLIENT_ID='%s'\nAVERYN_OIDC_WEB_CLIENT_ID='%s'\n" \
   "${issuer}" "${project_id}" "${client_id}" "${web_client_id}" > /oidc/oidc.env.tmp
+# How a person deletes their own sign-in (ADR-0038). It works with the role that idp-roles.sh gives.
+printf "AVERYN_IDP_DELETE_URL='%s'\nAVERYN_IDP_DELETE_SCOPE='%s'\n" \
+  "${issuer}/auth/v1/users/me" "urn:zitadel:iam:org:project:id:zitadel:aud" >> /oidc/oidc.env.tmp
 mv /oidc/oidc.env.tmp /oidc/oidc.env
 echo "identity provider ready: project ${project_id}, client ${client_id}, web client ${web_client_id}"

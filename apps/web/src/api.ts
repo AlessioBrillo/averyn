@@ -12,6 +12,8 @@ export interface ClientConfig {
   /** Where the operator publishes its privacy notice and its terms (http or https), when it does. */
   privacyPolicyUrl?: string | null
   termsUrl?: string | null
+  /** How a person deletes their own sign-in at the identity provider (ADR-0038); null when it does not offer it. */
+  identityDeletion?: { url: string; scope: string } | null
 }
 
 export interface ActivitySummary {
@@ -235,7 +237,7 @@ export const deleteActivity = async (id: string) => {
   await request(`/v1/activities/${encodeURIComponent(id)}`, 'DELETE')
 }
 
-/** Removes everything Averyn holds for the user; the identity at the identity provider stays (ADR-0017). */
+/** Removes everything Averyn holds for the user; the sign-in goes separately, see `deletion.ts`. */
 export const deleteAccount = async () => {
   await request('/v1/me', 'DELETE')
 }

@@ -64,15 +64,13 @@ Written from [data-classification.md](../privacy/data-classification.md) and the
 | Photos | Only the picture the user picks for the profile |
 | Shared with third parties | No sale and no advertising. The providers that host the service process data for it **[owner: list them]** |
 | Encrypted in transit | Yes for the managed service |
-| Can the user ask for deletion | Yes, in the app and on the web. **Gap:** the sign-in at the identity provider, with its email, is not removed by it |
+| Can the user ask for deletion | Yes, in the app and on the web: the data, and the sign-in with its email ([ADR-0038](../adr/0038-delete-the-sign-in.md)) |
 | Why location all the time | "Averyn records the route of a run, ride or walk that the user starts. If the phone closes the app or restarts during the activity, location all the time lets the recording resume by itself. It is not used when no activity is recording, and the app works without it." |
 | Foreground service, location | Records the route while the screen is off; started by the user with Start, shown by a notification, ended with Stop |
 | Foreground service, connected device | Receives the heart rate of the strap or band during the same recording |
 | Health Connect | Write only: exercise, route, heart rate, distance; only when the user asks to save an activity |
 
 The video shows: the first-run page on the location, the system prompt, Start, the screen off, the notification, Stop, the summary.
-
-The gap on the sign-in must be closed, or a way to ask for it given, before the closed test: the store asks that deleting an account deletes the account.
 
 The order that does not wait: the owner opens the account (identity check takes days) and finds the 12 testers while the texts of the first two items are written.
 

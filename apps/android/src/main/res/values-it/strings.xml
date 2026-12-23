@@ -324,4 +324,8 @@
     <string name="voice_every_km">Voce a ogni chilometro</string>
     <string name="voice_every_mile">Voce a ogni miglio</string>
     <string name="voice_missing">Questo telefono non ha una voce per questa lingua. Installane una nelle impostazioni di sintesi vocale di Android.</string>
+    <string name="delete_account_sign_in_text">Elimina per sempre dal server tutte le tue attività e i dati registrati, e il tuo accesso con la sua email. Le registrazioni su questo dispositivo restano. Per confermare accedi ancora una volta. Esporta prima i tuoi dati se ne vuoi una copia.</string>
+    <string name="account_and_sign_in_deleted">Il tuo account, i suoi dati e il tuo accesso sono stati eliminati. Le registrazioni su questo dispositivo restano.</string>
+    <string name="sign_in_delete_failed">I tuoi dati sono stati eliminati, ma il tuo accesso no. Accedi ed elimina di nuovo l\'account per riprovare.</string>
+    <string name="delete_other_account">Hai effettuato l\'accesso con un altro account: non è stato eliminato nulla.</string>
 </resources>
