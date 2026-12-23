@@ -50,6 +50,8 @@ a commit on `main`; the upgrade runbook uses commit ids.
 
 ### Fixed
 
+- Android: an activity that ended while another was uploading was not uploaded until the next launch; "Sync now" had no
+  effect during the wait after a failure. Starting with a full storage says so instead of closing the app.
 - Synapse band contract 2.4: the band restarts its sequence counters at every
   BLE connection and now flags the first frame of each stream (`link_start`).
   A reconnect is a reconnect (a `reconnect` gap on the web view), no longer up
