@@ -108,6 +108,9 @@ class AverynApplication : Application() {
         }
     }
 
+    /** The first run just asked for the permissions a recording can do without: the first Start does not ask again. */
+    var permissionsAskedThisLaunch = false
+
     /**
      * Throws the copy of the server away: the session ended, or the server changed.
      *
