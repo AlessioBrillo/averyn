@@ -45,6 +45,26 @@ class ProgressTest {
     }
 
     @Test
+    fun theRecentPeriodsKeepTheEmptyOnesAndEndWithTheCurrent() {
+        val now = isoInstantToEpochMillis("2026-01-08T12:00:00Z")!!
+        val items = listOf(item("2026-01-06T10:00:00Z"), item("2025-12-23T10:00:00Z"), item("2024-01-01T10:00:00Z"))
+
+        val weeks =
+            recentPeriods(progressTotals(items, ProgressPeriod.WEEK, utc), ProgressPeriod.WEEK, now, utc, count = 3)
+        assertEquals(
+            listOf(CivilDate(2025, 12, 22), CivilDate(2025, 12, 29), CivilDate(2026, 1, 5)),
+            weeks.map { it.start },
+        )
+        assertEquals(listOf(1, 0, 1), weeks.map { it.activities })
+
+        val months =
+            recentPeriods(progressTotals(items, ProgressPeriod.MONTH, utc), ProgressPeriod.MONTH, now, utc)
+        assertEquals(8, months.size)
+        assertEquals(CivilDate(2025, 6, 1), months.first().start)
+        assertEquals(CivilDate(2026, 1, 1), months.last().start)
+    }
+
+    @Test
     fun anActivityWithoutNumbersOrDateIsNotInTheTotals() {
         val real = item("2026-10-27T10:00:00Z")
         val recording =
