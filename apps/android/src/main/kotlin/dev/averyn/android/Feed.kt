@@ -40,7 +40,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.Date
 
-/** The Feed tab (TDD-0019): the account's activities and those of the people it follows, newest first. */
+/** The feed section of the People tab (TDD-0019): the account's activities and those of the people it follows, newest first. */
 @Composable
 internal fun FeedScreen(app: AverynApplication) {
     var viewing by rememberSaveable { mutableStateOf<String?>(null) }

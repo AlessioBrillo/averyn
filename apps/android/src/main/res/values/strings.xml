@@ -74,7 +74,6 @@
     <string name="sign_out">Sign out</string>
     <string name="sign_in">Sign in</string>
     <string name="sync_now">Sync now</string>
-    <string name="offline_copy_deleted">The offline copy was deleted</string>
     <string name="delete_offline_copy">Delete the offline copy</string>
     <string name="delete_my_account">Delete my account</string>
     <string name="privacy_policy">Privacy policy</string>
@@ -104,7 +103,6 @@
     <string name="compat_app_too_old">This server is newer than the app: update the app to use everything.</string>
     <string name="compat_below_minimum">This server needs a newer app: update the app.</string>
     <string name="compat_server_too_old">This server is older than the app: some features may be missing.</string>
-    <string name="cache_size">Offline copy: %1$d activities, %2$d kB</string>
     <string name="sync_no_activities">Sync: no activities yet</string>
     <string name="sync_recording">Sync: %1$s (recording)</string>
     <string name="sync_state">Sync: %1$s</string>
@@ -154,7 +152,6 @@
     <string name="health_rationale_title">Why Averyn asks for these permissions</string>
     <string name="health_rationale_text">Averyn saves a finished activity to Health Connect only when you ask it to, from the list of activities on this phone: the workout, its route, the heart rate that was recorded and the distance.\n\nIt only writes. It never reads anything from Health Connect, and it asks for no permission to read.\n\nSaving the same activity again does not make a copy. You can remove what Averyn wrote at any time in Health Connect, and take the permissions back in its settings.</string>
     <string name="tab_record">Record</string>
-    <string name="tab_history">History</string>
     <string name="tab_people">People</string>
     <string name="social_sign_in">Sign in (Account) to use the social features.</string>
     <string name="social_profile_title">Public profile</string>
@@ -254,4 +251,27 @@
     <string name="pz_save_failed">Could not save the zone.</string>
     <string name="pz_no_position">The position is not available. Try again outdoors, with location on.</string>
     <string name="pz_no_permission">Allow the location to add a zone where you are.</string>
+    <string name="settings">Settings</string>
+    <string name="settings_advanced">Advanced</string>
+    <string name="settings_no_server">Recording works without an account. To sign in, set the server address under Advanced.</string>
+    <string name="tab_activities">Activities</string>
+    <string name="people_profile">Profile and people</string>
+    <string name="server_url_explain">The server your activities sync with, once you sign in. Changing it signs you out and deletes the offline copy on this phone. Your recordings stay.</string>
+    <string name="server_url_save">Save the address</string>
+    <string name="server_url_saved">Saved</string>
+    <string name="stored_title">What is stored</string>
+    <string name="stored_on_phone">Activities on this phone: %1$d (%2$s)</string>
+    <string name="stored_split">Only on this phone: %1$d. Waiting to upload: %2$d. Also on the server: %3$d. Upload failed: %4$d.</string>
+    <string name="stored_heart_rate">Activities with intervals between heartbeats: %1$d</string>
+    <string name="stored_zones">Private zones: %1$d</string>
+    <string name="stored_no_copy">No copy of the server is kept on this phone.</string>
+    <string name="stored_copy">Activities in the offline copy of the server: %1$d (%2$s)</string>
+    <string name="stored_consents">Health data you allowed, as the server last said:</string>
+    <string name="stored_no_consent">None</string>
+    <string name="consent_rr">Intervals between heartbeats</string>
+    <string name="consent_hrv">Heart rate variability</string>
+    <string name="consent_quality">Signal quality</string>
+    <string name="consent_stress">Stress estimates</string>
+    <string name="consent_raw">Raw signals of the band</string>
+    <string name="stored_where">Export or delete an activity from the list in Activities. Delete your account in Settings, when you are signed in.</string>
 </resources>

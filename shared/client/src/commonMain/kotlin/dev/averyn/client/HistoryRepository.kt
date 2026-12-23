@@ -292,13 +292,17 @@ class HistoryRepository(
     /** The activities stored on this device, with their files and their state. */
     suspend fun deviceData(): List<DeviceActivityItem> =
         withContext(Dispatchers.Default) {
+            // Only a list read to its end can say that the server lacks something: with no copy, or with the first
+            // pages only, a missing activity is unknown, not deleted.
+            // ponytail: an upload newer than the copy still reads as deleted until the next refresh; the sync status
+            // would need the time of the upload to tell.
             val serverIds =
                 cache
                     .readSummaries()
+                    ?.takeIf { it.nextCursor == null }
                     ?.items
                     ?.map { it.clientActivityId }
                     ?.toSet()
-                    .orEmpty()
             store.list().sortedByDescending { it.startedAtMs }.map { metadata ->
                 val state = statuses.statusOf(metadata.activityId).toHistorySyncState()
                 DeviceActivityItem(
@@ -309,7 +313,11 @@ class HistoryRepository(
                     syncState = state,
                     deletedOnServer =
                         state == HistorySyncState.DELETED_ON_SERVER ||
-                            (state == HistorySyncState.SYNCED && metadata.activityId !in serverIds),
+                            (
+                                state == HistorySyncState.SYNCED &&
+                                    serverIds != null &&
+                                    metadata.activityId !in serverIds
+                            ),
                     localBytes = store.localSize(metadata.activityId),
                     hasHeartRateSidecar = store.hasRr(metadata.activityId),
                 )

@@ -1,6 +1,7 @@
 package dev.averyn.android
 
 import android.content.Intent
+import android.text.format.Formatter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,7 +9,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -19,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,6 +40,8 @@ import dev.averyn.api.ClientCompatibility
 import dev.averyn.api.UnitSystem
 import dev.averyn.api.UserProfile
 import dev.averyn.api.parseMaxHr
+import dev.averyn.client.StoredOverview
+import dev.averyn.client.storedOverviewOf
 import dev.averyn.domain.ActivityState
 import dev.averyn.sync.SyncStatusStore
 import kotlinx.coroutines.Dispatchers
@@ -42,20 +49,44 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** TDD-0002: which server to sync to, sign-in with its identity provider, and where the latest activity stands. */
+/** The settings (TDD-0015 U1, U7, U8): one scrolling page at a time. */
 @Composable
-internal fun AccountSection(app: AverynApplication) {
+internal fun SettingsScreen(
+    app: AverynApplication,
+    page: SettingsPage,
+    open: (SettingsPage) -> Unit,
+) {
+    // Keyed by the page, so each one starts from its top.
+    key(page) {
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when (page) {
+                SettingsPage.HOME -> SettingsHome(app, open)
+                SettingsPage.STORED -> StoredPage(app)
+                SettingsPage.ADVANCED -> AdvancedPage(app)
+            }
+        }
+    }
+}
+
+/** TDD-0002: sign-in with the identity provider of the server, and where the latest activity stands. */
+@Composable
+private fun SettingsHome(
+    app: AverynApplication,
+    open: (SettingsPage) -> Unit,
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val activity = LocalActivity.current as ComponentActivity
     val scope = rememberCoroutineScope()
-    var serverUrl by remember { mutableStateOf(app.auth.serverUrl.orEmpty()) }
+    val hasServer = app.auth.serverUrl != null
     var signedIn by remember { mutableStateOf(app.auth.isSignedIn) }
     var message by remember { mutableStateOf<String?>(null) }
     var syncText by remember { mutableStateOf("") }
     // How this app and the server fit together (TDD-0011): a warning, never a refusal.
     var compatibility by remember { mutableStateOf(app.auth.compatibility()) }
-    var cacheSize by remember { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
 
     // The configuration of the server is public: it can be read without a session, and it says which versions
@@ -63,7 +94,6 @@ internal fun AccountSection(app: AverynApplication) {
     LaunchedEffect(Unit) {
         runCatching { app.auth.refreshServerConfig() }
         compatibility = app.auth.compatibility()
-        cacheSize = cacheSizeText(resources, app)
     }
 
     val signInLauncher =
@@ -92,69 +122,49 @@ internal fun AccountSection(app: AverynApplication) {
         }
     }
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        OutlinedTextField(
-            value = serverUrl,
-            onValueChange = { serverUrl = it },
-            label = { Text(stringResource(R.string.server_url)) },
-            singleLine = true,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (signedIn) {
-                Button(onClick = {
-                    app.auth.signOut()
-                    signedIn = false
-                    scope.launch { cacheSize = cacheSizeText(resources, app) }
-                }) { Text(stringResource(R.string.sign_out)) }
-            } else {
-                Button(onClick = {
-                    app.auth.serverUrl = serverUrl
-                    scope.launch {
-                        try {
-                            signInLauncher.launch(app.auth.signInIntent())
-                            message = null
-                        } catch (e: Exception) {
-                            message = resources.getString(R.string.server_unreachable)
-                        }
-                    }
-                }) { Text(stringResource(R.string.sign_in)) }
-            }
-            Button(onClick = {
-                app.auth.serverUrl = serverUrl
-                enqueueSync(context)
-            }) { Text(stringResource(R.string.sync_now)) }
-        }
-        compatibilityText(resources, compatibility)?.let { Text(it) }
-        // The build under test is named in every row of the device matrix: it is read here, not guessed.
-        Text(stringResource(R.string.build_id, BuildConfig.VERSION_NAME, BuildConfig.COMMIT_ID))
-        if (cacheSize.isNotEmpty()) {
-            Text(cacheSize)
-            Button(onClick = {
-                scope.launch {
-                    app.history().clearCache()
-                    cacheSize = cacheSizeText(resources, app)
-                    message = resources.getString(R.string.offline_copy_deleted)
-                }
-            }) { Text(stringResource(R.string.delete_offline_copy)) }
-        }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (signedIn) {
-            Button(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete_my_account)) }
+            Button(onClick = {
+                app.auth.signOut()
+                signedIn = false
+            }) { Text(stringResource(R.string.sign_out)) }
+        } else {
+            Button(enabled = hasServer, onClick = {
+                scope.launch {
+                    try {
+                        signInLauncher.launch(app.auth.signInIntent())
+                        message = null
+                    } catch (e: Exception) {
+                        message = resources.getString(R.string.server_unreachable)
+                    }
+                }
+            }) { Text(stringResource(R.string.sign_in)) }
         }
-        // The operator's own documents (the controller of the data of this instance), when it published them.
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            app.auth.privacyPolicyUrl?.let { url ->
-                TextButton(onClick = { openLink(context, url) }) { Text(stringResource(R.string.privacy_policy)) }
-            }
-            app.auth.termsUrl?.let { url ->
-                TextButton(onClick = { openLink(context, url) }) { Text(stringResource(R.string.terms_of_service)) }
-            }
-        }
-        message?.let { Text(it) }
-        Text(syncText)
-        ProfileSection(app, signedIn)
-        ZonesSection(app, signedIn)
-        BandSection(app)
+        Button(enabled = hasServer, onClick = { enqueueSync(context) }) { Text(stringResource(R.string.sync_now)) }
     }
+    if (!hasServer) Text(stringResource(R.string.settings_no_server))
+    compatibilityText(resources, compatibility)?.let { Text(it) }
+    message?.let { Text(it) }
+    Text(syncText)
+    ProfileSection(app, signedIn)
+    ZonesSection(app, signedIn)
+    BandSection(app)
+    TextButton(onClick = { open(SettingsPage.STORED) }) { Text(stringResource(R.string.stored_title)) }
+    TextButton(onClick = { open(SettingsPage.ADVANCED) }) { Text(stringResource(R.string.settings_advanced)) }
+    // The operator's own documents (the controller of the data of this instance), when it published them.
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        app.auth.privacyPolicyUrl?.let { url ->
+            TextButton(onClick = { openLink(context, url) }) { Text(stringResource(R.string.privacy_policy)) }
+        }
+        app.auth.termsUrl?.let { url ->
+            TextButton(onClick = { openLink(context, url) }) { Text(stringResource(R.string.terms_of_service)) }
+        }
+    }
+    if (signedIn) {
+        Button(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete_my_account)) }
+    }
+    // The build under test is named in every row of the device matrix: it is read here, not guessed.
+    Text(stringResource(R.string.build_id, BuildConfig.VERSION_NAME, BuildConfig.COMMIT_ID))
 
     if (confirmDelete) {
         DeleteAccountDialog(
@@ -170,7 +180,6 @@ internal fun AccountSection(app: AverynApplication) {
                     if (app.history().deleteAccount(token).failure == null) {
                         app.auth.signOut()
                         signedIn = false
-                        cacheSize = ""
                         message = resources.getString(R.string.account_deleted)
                     } else {
                         message = resources.getString(R.string.account_delete_failed)
@@ -179,6 +188,83 @@ internal fun AccountSection(app: AverynApplication) {
             },
         )
     }
+}
+
+/** Settings › Advanced (U7): the server address. Another server is another account, so a change ends the session. */
+@Composable
+private fun AdvancedPage(app: AverynApplication) {
+    var serverUrl by remember { mutableStateOf(app.auth.serverUrl.orEmpty()) }
+    var saved by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.server_url_explain))
+    OutlinedTextField(
+        value = serverUrl,
+        onValueChange = {
+            serverUrl = it
+            saved = false
+        },
+        label = { Text(stringResource(R.string.server_url)) },
+        singleLine = true,
+    )
+    Button(onClick = {
+        app.auth.serverUrl = serverUrl
+        serverUrl = app.auth.serverUrl.orEmpty()
+        saved = true
+    }) { Text(stringResource(R.string.server_url_save)) }
+    if (saved) Text(stringResource(R.string.server_url_saved))
+}
+
+/**
+ * Settings › What is stored (U8, `storedOverviewOf`): the real counts, read on the phone, with no account needed.
+ * Only numbers: no coordinate and no name of a zone.
+ */
+@Composable
+private fun StoredPage(app: AverynApplication) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var overview by remember { mutableStateOf<StoredOverview?>(null) }
+
+    suspend fun load() {
+        val history = app.history()
+        overview =
+            storedOverviewOf(
+                history.deviceData(),
+                history.cacheStats(),
+                history.privacyZones(),
+                signedIn = app.auth.isSignedIn,
+            )
+    }
+    LaunchedEffect(Unit) { load() }
+
+    val stored = overview ?: return
+    val size = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
+    Text(stringResource(R.string.stored_on_phone, stored.onPhone, size(stored.phoneBytes)))
+    Text(stringResource(R.string.stored_split, stored.onlyOnPhone, stored.waiting, stored.synced, stored.trouble))
+    Text(stringResource(R.string.stored_heart_rate, stored.withHeartRate))
+    Text(stringResource(R.string.stored_zones, stored.privacyZones))
+    if (stored.serverCopies == 0) {
+        Text(stringResource(R.string.stored_no_copy))
+    } else {
+        Text(stringResource(R.string.stored_copy, stored.serverCopies, size(stored.serverCopyBytes)))
+        Button(onClick = {
+            scope.launch {
+                app.history().clearCache()
+                load()
+            }
+        }) { Text(stringResource(R.string.delete_offline_copy)) }
+    }
+    val consents = app.synapseConsents
+    val granted =
+        listOfNotNull(
+            R.string.consent_rr.takeIf { app.hasRrConsent },
+            R.string.consent_hrv.takeIf { consents.hrvAnalysis },
+            R.string.consent_quality.takeIf { consents.signalQuality },
+            R.string.consent_stress.takeIf { consents.stressMonitoring },
+            R.string.consent_raw.takeIf { consents.rawSignals },
+        )
+    Text(stringResource(R.string.stored_consents))
+    if (granted.isEmpty()) Text(stringResource(R.string.stored_no_consent))
+    granted.forEach { Text("• " + stringResource(it)) }
+    Text(stringResource(R.string.stored_where))
 }
 
 /** Opens a link of the operator in the browser; a phone without one just does nothing. */
@@ -380,16 +466,6 @@ internal fun compatibilityText(
         ClientCompatibility.SERVER_TOO_OLD -> resources.getString(R.string.compat_server_too_old)
         ClientCompatibility.UNKNOWN -> null
     }
-
-/** What the copy of the server occupies on this device. */
-private suspend fun cacheSizeText(
-    resources: android.content.res.Resources,
-    app: AverynApplication,
-): String {
-    val stats = app.history().cacheStats()
-    if (stats.detailCount == 0) return ""
-    return resources.getString(R.string.cache_size, stats.detailCount, stats.bytes / 1024)
-}
 
 private fun latestSyncText(
     resources: android.content.res.Resources,
