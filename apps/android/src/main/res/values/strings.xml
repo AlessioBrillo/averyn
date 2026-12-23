@@ -113,16 +113,6 @@
     <string name="live_quality">GPS quality: %1$s</string>
     <string name="map_offline_note">The base map is not available offline; the track is.</string>
     <string name="build_id">Averyn %1$s (%2$s)</string>
-    <string name="diag_quality">Quality: %1$s (%2$s)</string>
-    <string name="diag_samples">Samples: %1$d/%2$d, losses: %3$s</string>
-    <string name="diag_longest_gap">Longest gap: %1$d s</string>
-    <string name="diag_accuracy_none">Accuracy ≤ 20 m: not measured</string>
-    <string name="diag_accuracy">Accuracy ≤ 20 m: %1$.0f%%</string>
-    <string name="diag_battery">Battery: %1$s%% → %2$s%%</string>
-    <string name="diag_battery_rate">Battery: %1$s%% → %2$s%% (%3$.1f%%/h)</string>
-    <string name="diag_gap_open">open</string>
-    <string name="diag_recovered">Recovered: gap %1$s</string>
-    <string name="diag_recovered_reboot">Recovered: gap %1$s (reboot)</string>
     <string name="sport_run">Run</string>
     <string name="sport_ride">Ride</string>
     <string name="sport_walk">Walk</string>
@@ -274,4 +264,15 @@
     <string name="consent_stress">Stress estimates</string>
     <string name="consent_raw">Raw signals of the band</string>
     <string name="stored_where">Export or delete an activity from the list in Activities. Delete your account in Settings, when you are signed in.</string>
+    <string name="summary_done">Done</string>
+    <string name="summary_unreadable">The file of this activity could not be read. It is still on this phone: you can export it from Activities.</string>
+    <string name="summary_heart_rate">Average heart rate %1$d bpm</string>
+    <string name="summary_route_hidden">Part of the route is hidden by a private zone.</string>
+    <string name="summary_quality">GPS quality: %1$s</string>
+    <string name="summary_lost">Records lost: %1$d</string>
+    <string name="summary_only_here">This activity is only on this phone.</string>
+    <string name="summary_waiting">Waiting to upload to your server.</string>
+    <string name="summary_synced">Also on your server.</string>
+    <string name="summary_trouble">The upload failed. The activity is safe on this phone.</string>
+    <string name="summary_time">Moving %1$s · Total %2$s</string>
 </resources>
