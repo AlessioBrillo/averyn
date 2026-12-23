@@ -6,6 +6,7 @@ import { ActivityList } from './ActivityList'
 import { ImportFile } from './ImportFile'
 import { LegalLinks } from './LegalLinks'
 import { People } from './People'
+import { Progress } from './Progress'
 import { PublicProfile } from './PublicProfile'
 import { Records } from './Records'
 import { SharedPage, UserActivityPage } from './SharedPage'
@@ -137,6 +138,15 @@ export function App() {
               {t('Import')}
             </a>{' '}
             <a
+              href="/progress"
+              onClick={(e) => {
+                e.preventDefault()
+                navigate('/progress')
+              }}
+            >
+              {t('Progress')}
+            </a>{' '}
+            <a
               href="/records"
               onClick={(e) => {
                 e.preventDefault()
@@ -202,6 +212,8 @@ export function App() {
               onUnauthorized={expired}
               onImported={(id) => navigate(`/activities/${id}`)}
             />
+          ) : path === '/progress' ? (
+            <Progress onUnauthorized={expired} />
           ) : path === '/records' ? (
             <Records
               onUnauthorized={expired}

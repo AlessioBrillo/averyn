@@ -91,3 +91,45 @@ td {
   white-space: nowrap;
   border: 0;
 }
+
+.bars {
+  width: 100%;
+  max-width: 40rem;
+}
+
+.bars .bar {
+  fill: #e4572e;
+}
+
+.bars text {
+  fill: currentColor;
+  font-size: 13px;
+}
+
+.bars line {
+  stroke: currentColor;
+  opacity: 0.3;
+}
+
+button[aria-pressed='true'] {
+  font-weight: 700;
+  outline: 2px solid currentColor;
+}
+
+.calendar {
+  max-width: 24rem;
+}
+
+.calendar th,
+.calendar td {
+  text-align: center;
+  border-bottom: 0;
+}
+
+.calendar strong {
+  display: inline-block;
+  min-width: 1.8rem;
+  line-height: 1.8rem;
+  border: 2px solid #e4572e;
+  border-radius: 50%;
+}
