@@ -75,6 +75,8 @@ data class FinishedSummary(
     val splits: List<SummarySplit>,
     /** The route with the privacy zones applied; null when there is no usable track left. */
     val route: TrackMap?,
+    /** The same cut route as `[longitude, latitude]` lines, for [routeDrawing]; a hidden stretch is a gap between two. */
+    val routeLines: List<List<List<Double>>>,
     /** True when a zone hid part of the route: the screen says so, and never says where. */
     val routeHidden: Boolean,
     val place: SummaryPlace,
@@ -149,6 +151,7 @@ fun finishedSummaryOf(
                 )
             },
         route = trackMapOf(cut),
+        routeLines = cut.geometry?.coordinates.orEmpty(),
         routeHidden = hidden,
         place = syncState.toPlace(),
     )

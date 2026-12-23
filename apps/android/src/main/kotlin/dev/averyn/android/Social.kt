@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -364,7 +365,7 @@ private fun ProfileEditor(
     Text(stringResource(R.string.social_profile_title))
     Text(stringResource(R.string.social_intro))
     initial.id?.let { AvatarImage(app, it, initial.hasAvatar, avatarVersion) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = onPickAvatar) { Text(stringResource(R.string.social_pick_avatar)) }
         if (initial.hasAvatar) {
             TextButton(
@@ -414,7 +415,7 @@ private fun ProfileEditor(
         Text(stringResource(R.string.social_private_profile))
     }
     Text(stringResource(R.string.social_default_visibility))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
             Visibilities.PRIVATE to R.string.vis_private,
             Visibilities.FOLLOWERS to R.string.vis_followers,
@@ -547,7 +548,7 @@ internal fun UserPageView(
     shown.sport?.let { Text(it) }
     shown.bio?.let { Text(it) }
     message?.let { Text(it) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         when (FollowActions.forRelation(shown.relation)) {
             FollowActions.FOLLOW ->
                 Button(onClick = {
@@ -648,7 +649,7 @@ internal fun ReportForm(
         label = { Text(stringResource(R.string.report_note)) },
     )
     message?.let { Text(it) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = {
             scope.launch {
                 val request = ReportRequest(userId, activityId, reason, note.trim().ifEmpty { null })
@@ -703,7 +704,7 @@ internal fun VisibilityControl(
     }
 
     Text(stringResource(R.string.vis_title))
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         listOf(
             Visibilities.PRIVATE to R.string.vis_private,
             Visibilities.FOLLOWERS to R.string.vis_followers,

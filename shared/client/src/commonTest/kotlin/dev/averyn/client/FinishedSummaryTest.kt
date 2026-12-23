@@ -107,6 +107,7 @@ class FinishedSummaryTest {
         val route = assertNotNull(cut.route)
         // The route starts outside the zone: 200 m is about 0.0018 degrees of latitude.
         assertTrue(route.startLatitude > 45.0 + 0.0017, "the cut route starts at ${route.startLatitude}")
+        assertTrue(cut.routeLines.flatten().all { it[1] > 45.0 + 0.0017 }, "the drawing shows a point of the zone")
         assertEquals(open.distanceM, cut.distanceM)
         assertEquals(open.movingMs, cut.movingMs)
         assertEquals(open.splits, cut.splits)
@@ -118,6 +119,7 @@ class FinishedSummaryTest {
         val zone = PrivacyZones(listOf(PrivacyZone(latitude = 45.006, longitude = 9.0, radiusM = 2_000)))
         val summary = assertNotNull(finishedSummaryOf(store, "all", zone, null))
         assertNull(summary.route)
+        assertTrue(summary.routeLines.isEmpty())
         assertTrue(summary.routeHidden)
         assertTrue(summary.distanceM > 1_000.0)
     }
