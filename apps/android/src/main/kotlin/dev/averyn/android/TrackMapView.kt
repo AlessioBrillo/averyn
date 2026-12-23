@@ -49,12 +49,13 @@ private const val OFFLINE_STYLE =
  * camera fitted to it. The map is a picture, not a tool: its gestures are off, so that it does not trap the
  * scrolling of the screen it sits in.
  *
- * [styleUrl] is the style of the server (`mapStyleUrl`): whoever serves it sees the area looked at.
+ * [styleUrl] is the style of the server (`mapStyleUrl`): whoever serves it sees the area looked at. Null (no server)
+ * draws the line on a plain background, with no request to anyone.
  */
 @Composable
 internal fun TrackMapView(
     track: TrackMap,
-    styleUrl: String,
+    styleUrl: String?,
 ) {
     val context = LocalContext.current
     val lifecycle = (LocalActivity.current as ComponentActivity).lifecycle
@@ -115,7 +116,11 @@ internal fun TrackMapView(
                     map.setStyle(Style.Builder().fromJson(OFFLINE_STYLE)) { draw(it) }
                 }
             }
-            map.setStyle(styleUrl) { draw(it) }
+            if (styleUrl == null) {
+                map.setStyle(Style.Builder().fromJson(OFFLINE_STYLE)) { draw(it) }
+            } else {
+                map.setStyle(styleUrl) { draw(it) }
+            }
         }
     }
 
