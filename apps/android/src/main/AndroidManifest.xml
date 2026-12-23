@@ -30,6 +30,10 @@
     <!-- Health Connect is a separate app before Android 14: the package must be visible to check for it. -->
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- The voice of the phone, for the voice cues. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <!-- A phone without Bluetooth can still record: the heart-rate sensor is optional, the GPS is not. -->

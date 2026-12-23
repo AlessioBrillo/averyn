@@ -12,6 +12,7 @@ a commit on `main`; the upgrade runbook uses commit ids.
 
 ### Added
 
+- Android: a voice at every kilometre or mile, off by default.
 - Android: a recording screen to read while moving (moving time, distance, pace, heart rate with its zone, the last
   kilometre), with Finish held for a second. The notification shows time and distance.
 - Android: the approved look, light and dark, icons for the tabs, and a provisional app icon.

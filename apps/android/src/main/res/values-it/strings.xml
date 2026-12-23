@@ -321,4 +321,7 @@
     <string name="live_finish">Tieni premuto per finire</string>
     <string name="live_keep_screen_on">Tieni lo schermo acceso</string>
     <string name="notif_paused_title">Attività in pausa</string>
+    <string name="voice_every_km">Voce a ogni chilometro</string>
+    <string name="voice_every_mile">Voce a ogni miglio</string>
+    <string name="voice_missing">Questo telefono non ha una voce per questa lingua. Installane una nelle impostazioni di sintesi vocale di Android.</string>
 </resources>

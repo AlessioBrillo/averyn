@@ -51,7 +51,7 @@ With the default Material theme until 2026-12-23, then with the tokens. Walked t
 | Id | Android | Web | Left out |
 |---|---|---|---|
 | U1 | done | - | |
-| U2 | no | - | Inc 3h, after the look; a [rehearsal](../testing/device-matrix.md#changes-to-the-recording) replaces the session zero |
+| U2 | done, with the voice cues | - | a list of the splits; the last one is shown |
 | U4 | done, with the share card, which is also on every activity stored on the phone | - | |
 | U5 | done | done | the newest personal record: the phone does not read the records from the server |
 | U6 | done | - | the "step 2 of 4" indicator; pairing a sensor (the step only asks for the permission) |

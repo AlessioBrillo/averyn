@@ -136,6 +136,9 @@ class AverynApplication : Application() {
         recorder.splitUnitM = splitUnitM(units)
     }
 
+    /** The phone has no voice for the language of the app: said on the recording screen, which has the switch. */
+    var voiceMissing: Boolean by mutableStateOf(false)
+
     /** BLE heart-rate adapter (standard GATT 0x180D/0x2A37). Created lazily so the app installs on
      *  devices without Bluetooth too (the adapter itself is harmless when Bluetooth is off). */
     val hrAdapter: BleHrAdapter by lazy { BleHrAdapter(this) }
