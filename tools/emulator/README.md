@@ -1,0 +1,32 @@
+# Rehearsal of the recording on an emulator
+
+`rehearse.sh` starts, pauses, kills, reboots and recovers a recording on an Android emulator and checks the raw file the app left on the disk. A change to the recording is merged with it green ([the rule](../../docs/testing/device-matrix.md#changes-to-the-recording)). **It is not a row of the device matrix**: it says nothing about the battery, a vendor's process killer or a real GPS.
+
+```sh
+./gradlew :apps:android:assembleDebug
+tools/emulator/rehearse.sh apps/android/build/outputs/apk/debug/android-debug.apk          # everything
+tools/emulator/rehearse.sh apps/android/build/outputs/apk/debug/android-debug.apk kill9    # one scenario
+```
+
+| Scenario | What it does | Like row |
+|---|---|---|
+| `finish` | records and stops | S1 |
+| `pause` | one pause | S3 |
+| `kill9` | the process dies; the system restarts the service, the app is not opened | S5 (b) |
+| `forcestop` | the user's "Force stop", then the app is opened | S5 (a) |
+| `reboot` | the phone restarts, then the app is opened | S6 |
+| `gpsoff` | the location is switched off and on again | S7 |
+| `offline` | airplane mode for the whole recording | S9 |
+| `update` | the APK is installed over the running recording | S10 |
+
+The upload is not here: it needs a server and a sign-in.
+
+## The emulator
+
+Any image with API 34 or later, no Google services needed, in English. It must be a **debug** build (`run-as` reads the file). Python 3 and `adb` on the `PATH`. The script clears the data of the app before each scenario and refuses to run on a real phone.
+
+```sh
+emulator -avd <name> -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048
+```
+
+On Windows with little memory it runs in a WSL2 distribution (`/dev/kvm` is there), with Docker stopped in it first.
