@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,7 +41,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import dev.averyn.client.UnitFormat
 import dev.averyn.domain.ActivityState
 import dev.averyn.domain.Sport
 import dev.averyn.tracking.ActivityMetadata
@@ -102,6 +103,7 @@ internal fun RecordScreen(
             val (elapsedMs, timeMs) = now()
             val (result, closed) =
                 withContext(Dispatchers.IO) {
+                    app.loadUnits()
                     val recovered = recorder.recover(metadata.activityId, elapsedMs, timeMs)
                     val diagnostics =
                         when {
@@ -312,23 +314,28 @@ internal fun RecordScreen(
         )
     }
 
+    /** Ends the activity and shows its summary. */
+    fun finish() {
+        val (e, t) = now()
+        try {
+            val completed = recorder.stop(e, t)
+            context.stopService(Intent(context, TrackingService::class.java))
+            finishedId = completed.activityId
+            historyVersion++
+            enqueueSync(context)
+        } catch (_: IOException) {
+            notice = resources.getString(R.string.storage_failed)
+        } catch (_: IllegalStateException) {
+            // The state moved before the tap (an interruption): the screen shows the new one.
+        }
+    }
+
     if (confirmingStop) {
         StopDialog(
             onDismiss = { confirmingStop = false },
             onConfirm = {
                 confirmingStop = false
-                val (e, t) = now()
-                try {
-                    val completed = recorder.stop(e, t)
-                    context.stopService(Intent(context, TrackingService::class.java))
-                    finishedId = completed.activityId
-                    historyVersion++
-                    enqueueSync(context)
-                } catch (_: IOException) {
-                    notice = resources.getString(R.string.storage_failed)
-                } catch (_: IllegalStateException) {
-                    // The state moved between the dialog and the tap (an interruption): the screen shows the new one.
-                }
+                finish()
             },
         )
     }
@@ -347,8 +354,8 @@ internal fun RecordScreen(
             if (front == AppTab.RECORD && finished != null) {
                 SummaryScreen(app, finished, onDone = { finishedId = null })
             } else if (front == AppTab.RECORD) {
-                LiveMetrics(snapshot, UnitFormat(app.units))
                 Controls(
+                    app = app,
                     snapshot = snapshot,
                     onStart = { sport ->
                         if (recoveryInFlight.get()) {
@@ -406,6 +413,7 @@ internal fun RecordScreen(
                         }
                     },
                     onStop = { confirmingStop = true },
+                    onFinish = ::finish,
                     preparingSinceMs = recorder.currentMetadata()?.startedAtMs ?: 0L,
                     onCancel = {
                         try {
@@ -418,7 +426,7 @@ internal fun RecordScreen(
                         historyVersion++
                     },
                 )
-                BatteryGuidance()
+                if (!recordingFillsScreen(AppTab.RECORD, null, snapshot.state)) BatteryGuidance()
             }
             if (front == AppTab.ACTIVITIES) HistorySection(app, refreshKey = historyVersion to snapshot.state)
         }
@@ -444,31 +452,25 @@ private fun BatteryGuidance() {
 }
 
 @Composable
-private fun LiveMetrics(
-    snapshot: LiveSnapshot,
-    format: UnitFormat,
-) {
-    Text(stringResource(R.string.live_state, snapshot.state))
-    Text(stringResource(R.string.live_distance, format.distance(snapshot.metrics.distanceM)))
-    Text(stringResource(R.string.live_elapsed, snapshot.metrics.elapsedMs / 1000.0))
-    Text(stringResource(R.string.live_pace, snapshot.metrics.paceSecPerKm?.let { format.pace(it) } ?: "—"))
-    Text(stringResource(R.string.live_quality, snapshot.quality.grade))
-}
-
-@Composable
 private fun Controls(
+    app: AverynApplication,
     snapshot: LiveSnapshot,
     onStart: (Sport) -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onStop: () -> Unit,
+    onFinish: () -> Unit,
     onCancel: () -> Unit,
     preparingSinceMs: Long,
 ) {
     when (snapshot.state) {
         ActivityState.IDLE, ActivityState.FAILED, ActivityState.COMPLETED ->
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Sport.entries.forEach { sport -> Button(onClick = { onStart(sport) }) { Text(sportName(sport)) } }
+                Sport.entries.forEach { sport ->
+                    Button(onClick = { onStart(sport) }, modifier = Modifier.heightIn(min = 72.dp)) {
+                        Text(sportName(sport), style = MaterialTheme.typography.titleLarge)
+                    }
+                }
             }
         ActivityState.PREPARING ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -484,16 +486,8 @@ private fun Controls(
                 if (preparingTooLong(nowMs, preparingSinceMs)) Text(stringResource(R.string.waiting_for_gps_long))
                 Button(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
             }
-        ActivityState.RECORDING ->
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onPause) { Text(stringResource(R.string.pause)) }
-                Button(onClick = onStop) { Text(stringResource(R.string.stop)) }
-            }
-        ActivityState.PAUSED ->
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onResume) { Text(stringResource(R.string.resume)) }
-                Button(onClick = onStop) { Text(stringResource(R.string.stop)) }
-            }
+        ActivityState.RECORDING, ActivityState.PAUSED ->
+            LiveScreen(app, snapshot, onPause, onResume, onAskFinish = onStop, onFinish = onFinish)
         ActivityState.STOPPING ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.finishing))
@@ -523,7 +517,7 @@ private fun RecoveryDialog(
     AlertDialog(
         onDismissRequest = {},
         title = { Text(stringResource(R.string.recovery_title)) },
-        text = { Text(stringResource(R.string.recovery_text, metadata.sport)) },
+        text = { Text(stringResource(R.string.recovery_text, sportName(metadata.sport))) },
         confirmButton = { TextButton(onClick = onResume) { Text(stringResource(R.string.resume)) } },
         dismissButton = { TextButton(onClick = onFinish) { Text(stringResource(R.string.finish_now)) } },
     )
@@ -559,6 +553,7 @@ private fun startRecording(
     sport: Sport,
 ) {
     val (elapsedMs, timeMs) = now()
+    app.recorder.splitUnitM = splitUnitM(app.units)
     app.recorder.start(UUID.randomUUID().toString(), sport, elapsedMs, timeMs)
     context.startForegroundService(Intent(context, TrackingService::class.java))
 }

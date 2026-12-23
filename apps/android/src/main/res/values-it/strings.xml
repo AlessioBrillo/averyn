@@ -107,11 +107,6 @@
     <string name="sync_no_activities">Sincronizzazione: nessuna attività finora</string>
     <string name="sync_recording">Sincronizzazione: %1$s (in registrazione)</string>
     <string name="sync_state">Sincronizzazione: %1$s</string>
-    <string name="live_state">Stato: %1$s</string>
-    <string name="live_distance">Distanza: %1$s</string>
-    <string name="live_elapsed">Trascorso: %1$.0f s</string>
-    <string name="live_pace">Passo: %1$s</string>
-    <string name="live_quality">Qualità GPS: %1$s</string>
     <string name="map_description">Il percorso su una mappa</string>
     <string name="map_offline_note">La mappa di base non è disponibile offline; il percorso sì.</string>
     <string name="build_id">Averyn %1$s (%2$s)</string>
@@ -135,7 +130,6 @@
     <string name="recovery_lost">Il recupero ha perso %1$d record danneggiati dell\'attività interrotta</string>
     <string name="channel_tracking">Registrazione attività</string>
     <string name="notif_recording_title">Registrazione in corso</string>
-    <string name="notif_recording_text">Tocca per tornare ad Averyn</string>
     <string name="channel_interrupted">Attività interrotta</string>
     <string name="notif_interrupted_title">Attività interrotta</string>
     <string name="notif_interrupted_text">Tocca per riprenderla o concluderla.</string>
@@ -309,4 +303,22 @@
     <string name="card_map_loading">Preparo la mappa…</string>
     <string name="card_map_failed">Impossibile caricare la mappa. Controlla la connessione e riprova, oppure condividi la scheda senza mappa.</string>
     <string name="card_failed">Impossibile salvare la scheda. Libera spazio sul telefono e riprova.</string>
+    <string name="live_paused">In pausa</string>
+    <string name="live_moving_time">Tempo in movimento</string>
+    <string name="live_distance">Distanza</string>
+    <string name="live_pace">Passo medio</string>
+    <string name="live_heart_rate">Battito</string>
+    <string name="live_zone">zona %1$d</string>
+    <string name="live_last_km">Chilometro %1$d</string>
+    <string name="live_last_mile">Miglio %1$d</string>
+    <string name="live_gps_good">GPS buono</string>
+    <string name="live_gps_fair">GPS discreto</string>
+    <string name="live_gps_poor">GPS debole</string>
+    <string name="live_gps_unknown">GPS attivo</string>
+    <string name="live_gps_lost">Nessun segnale GPS</string>
+    <string name="live_sensor_on">Sensore collegato</string>
+    <string name="live_sensor_off">Nessun sensore</string>
+    <string name="live_finish">Tieni premuto per finire</string>
+    <string name="live_keep_screen_on">Tieni lo schermo acceso</string>
+    <string name="notif_paused_title">Attività in pausa</string>
 </resources>

@@ -24,6 +24,15 @@ data class HeartRateZones(
     val zones: List<HeartRateZone>,
 )
 
+/** The first bpm of zones 2 to 5. */
+private fun zoneLimits(maxHrBpm: Int) = ZONE_LOWER_PERCENT.map { (maxHrBpm * it + 99) / 100 }
+
+/** The zone (1 to 5) of one heart rate, by the same `hr-zones-v1` limits as the totals of an activity. */
+fun heartRateZoneOf(
+    bpm: Int,
+    maxHrBpm: Int,
+): Int = 1 + zoneLimits(maxHrBpm).count { bpm >= it }
+
 /**
  * `hr-zones-v1`: five zones by share of [maxHrBpm] (Z1 below 60 %, Z2 from 60 %, Z3 from 70 %, Z4 from 80 %,
  * Z5 from 90 %). The limit of a zone is rounded up to a whole bpm, so a bpm belongs to exactly one zone and the
@@ -34,8 +43,7 @@ fun heartRateZones(
     maxHrBpm: Int,
 ): HeartRateZones {
     require(maxHrBpm > 0) { "the maximum heart rate must be positive" }
-    // The first bpm of zones 2 to 5.
-    val lower = ZONE_LOWER_PERCENT.map { (maxHrBpm * it + 99) / 100 }
+    val lower = zoneLimits(maxHrBpm)
     val time = LongArray(5)
     histogram.timeMs.forEachIndexed { index, ms ->
         val bpm = histogram.fromBpm + index

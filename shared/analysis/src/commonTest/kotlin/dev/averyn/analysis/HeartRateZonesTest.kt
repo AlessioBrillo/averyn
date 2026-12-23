@@ -69,6 +69,14 @@ class HeartRateZonesTest {
     }
 
     @Test
+    fun oneHeartRateFallsInTheZoneTheTotalsCountItIn() {
+        for (bpm in 40..220) {
+            val counted = heartRateZones(oneSecondEach(bpm, bpm), 187).zones.single { it.timeMs > 0 }
+            assertEquals(counted.zone, heartRateZoneOf(bpm, 187), "$bpm bpm")
+        }
+    }
+
+    @Test
     fun aMaximumThatIsNotPositiveIsRefused() {
         assertFailsWith<IllegalArgumentException> { heartRateZones(AnalysisHeartRateHistogram(), 0) }
     }

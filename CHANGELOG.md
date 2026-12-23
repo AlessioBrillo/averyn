@@ -12,6 +12,8 @@ a commit on `main`; the upgrade runbook uses commit ids.
 
 ### Added
 
+- Android: a recording screen to read while moving (moving time, distance, pace, heart rate with its zone, the last
+  kilometre), with Finish held for a second. The notification shows time and distance.
 - Android: the approved look, light and dark, icons for the tabs, and a provisional app icon.
 - Synapse band contract 2.5: the green PPG channel (`ppg_green`) is recorded, stored
   and shown with the other raw signals, under the same consent. Android and web;

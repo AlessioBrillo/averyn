@@ -235,6 +235,45 @@ class ActivityRecorderTest {
         )
     }
 
+    /** One sample every 10 s, 50 m apart: a kilometre in 200 s. */
+    private fun ActivityRecorder.run(
+        from: Int,
+        to: Int,
+        bpm: Int?,
+    ) = (from..to).forEach { i ->
+        bpm?.let { onHeartRate(HeartRateSample(i * 10_000L, i * 10_000L, it)) }
+        onSample(sample(i * 10_000L, i * 50.0 / 111_195.08))
+    }
+
+    @Test
+    fun theSplitsCarryTheirHeartRateAndSurviveAKill() {
+        val spoken = mutableListOf<SplitCue>()
+        val first = ActivityRecorder(store).apply { onSplit = { spoken += it } }
+        first.start("a1", Sport.RUN, 0, 0)
+        first.gpsReady(0, 0)
+        first.run(0, 30, bpm = 140) // 1.5 km
+
+        assertEquals(1, first.snapshot().lastSplit?.index)
+        assertEquals(140, first.snapshot().lastSplit?.avgHrBpm)
+        assertEquals(140, first.snapshot().heartRate?.bpm)
+
+        val recovered = ActivityRecorder(store).apply { onSplit = { spoken += it } }
+        recovered.recover("a1", 301_000, 301_000)
+        assertEquals(first.snapshot().lastSplit, recovered.snapshot().lastSplit)
+        assertEquals(listOf(1), spoken.map { it.index }) // the recovery says nothing again
+
+        recovered.run(31, 41, bpm = null)
+        val second = recovered.snapshot().lastSplit!!
+        assertEquals(listOf(1, 2), spoken.map { it.index })
+        assertEquals(200_000.0, second.splitMovingMs.toDouble(), 2_000.0) // the whole kilometre, over the kill
+        assertEquals(140, second.avgHrBpm) // from the samples before the kill, which the file still has
+
+        recovered.stop(420_000, 420_000)
+        recovered.start("a2", Sport.RUN, 500_000, 500_000)
+        assertEquals(null, recovered.snapshot().lastSplit)
+        assertEquals(null, recovered.snapshot().heartRate)
+    }
+
     @Test
     fun recoverFinalizesAnActivityKilledWhileStopping() {
         val original = ActivityRecorder(store)

@@ -67,15 +67,17 @@ fresh() {
   launch && tap Continue # the welcome page; the others have nothing left to ask
 }
 record() { gps "${1:-90}"; tap Run && sleep "${2:-15}"; }
+# Finish: a short tap asks first (the way of a screen reader), a hold of a second does not.
 # Twice, because just after a boot the screen can be too slow to take the first one.
 finish() { { ask_finish || ask_finish; } && sleep 2; }
-ask_finish() { tap Stop && tap Stop; }
+ask_finish() { tap "Hold to finish" && tap Stop; }
+hold_finish() { tap "Hold to finish" 1500 && sleep 2; }
 
 start="PREPARING:USER RECORDING:GPS_READY"
 end="STOPPING:USER COMPLETED:USER"
 back="RECORDING:RECOVERED"
 
-s_finish() { record && finish && raw | python3 "$here/check.py" --expect "$start $end" --min-samples 10; }
+s_finish() { record && hold_finish && raw | python3 "$here/check.py" --expect "$start $end" --min-samples 10; }
 s_pause() {
   record && tap Pause && sleep 5 && tap Resume && sleep 8 && finish &&
     raw | python3 "$here/check.py" --expect "$start PAUSED:USER RECORDING:USER $end" --min-samples 15

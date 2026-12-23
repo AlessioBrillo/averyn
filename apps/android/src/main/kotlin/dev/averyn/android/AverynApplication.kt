@@ -17,6 +17,7 @@ import dev.averyn.client.ApiFailureKind
 import dev.averyn.client.ApiResult
 import dev.averyn.client.AverynClient
 import dev.averyn.client.HistoryRepository
+import dev.averyn.client.METERS_PER_MILE
 import dev.averyn.sensors.HeartRateSample
 import dev.averyn.sensors.RrInterval
 import dev.averyn.tracking.ActivityRecorder
@@ -126,6 +127,15 @@ class AverynApplication : Application() {
      */
     var units: UnitSystem by mutableStateOf(UnitSystem.METRIC)
 
+    /**
+     * Reads the units this phone last knew. The recording is the first screen and its splits are cut in this unit, so it
+     * cannot wait for the history to be opened; a recovery calls it before it rebuilds the splits.
+     */
+    suspend fun loadUnits() {
+        units = history().cachedUnits()
+        recorder.splitUnitM = splitUnitM(units)
+    }
+
     /** BLE heart-rate adapter (standard GATT 0x180D/0x2A37). Created lazily so the app installs on
      *  devices without Bluetooth too (the adapter itself is harmless when Bluetooth is off). */
     val hrAdapter: BleHrAdapter by lazy { BleHrAdapter(this) }
@@ -222,6 +232,7 @@ class AverynApplication : Application() {
             // Killed before the first fix: nothing was recorded, and the file would stay for good.
             // The activity this process is recording (a Start tapped at once) is not that file.
             val liveId = recorder.currentActivityId
+            loadUnits()
             store.discardEmptyPreparing(exceptId = liveId, nowTimeMs = System.currentTimeMillis())
             // Killed before the first usable fix but holding data: closed as FAILED, kept, and now due for sync.
             if (store.failOrphanedPreparing(exceptId = liveId, nowTimeMs = System.currentTimeMillis()) > 0) {
@@ -231,6 +242,9 @@ class AverynApplication : Application() {
         }
     }
 }
+
+/** The length of a split, and of a voice cue, in the unit of the profile. */
+internal fun splitUnitM(units: UnitSystem): Double = if (units == UnitSystem.IMPERIAL) METERS_PER_MILE else 1_000.0
 
 /** Forwards HR samples from the adapter to the recorder while an activity is RECORDING, and stores RR
  *  intervals in the consent-gated sidecar. */
