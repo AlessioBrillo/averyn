@@ -63,7 +63,7 @@
     <string name="recovery_unreadable">An interrupted activity could not be read. Its file is kept; export it from History.</string>
     <string name="precise_location_needed">Precise location is needed to record. Choose “Precise” when asked, or allow it in the app settings.</string>
     <string name="background_location_title">Keep recording if the app is closed</string>
-    <string name="background_location_text">If your phone closes the app or restarts during an activity, Averyn can resume the recording by itself only when location is allowed all the time. Choose “Allow all the time” on the next screen. Your location stays on this phone and is used only while an activity is recording. You can skip this: the recording works anyway, and you will get a notification to resume.</string>
+    <string name="background_location_text">If your phone closes the app or restarts during an activity, Averyn can resume the recording by itself only when location is allowed all the time. Choose “Allow all the time” on the next screen. This means Averyn collects your location even when the app is closed, but only while an activity is recording. The recording is saved on this phone; if you sign in to a server, your finished activities are uploaded to it. You can skip this: the recording works anyway, and you will get a notification to resume.</string>
     <string name="background_location_allow">Continue</string>
     <string name="background_location_skip">Not now</string>
     <string name="battery_guidance">Battery optimisation can stop a long recording. Set Averyn to unrestricted / not optimised.</string>
@@ -289,4 +289,12 @@
         <item quantity="one">%1$d activity</item>
         <item quantity="other">%1$d activities</item>
     </plurals>
+    <string name="first_welcome_title">Welcome to Averyn</string>
+    <string name="first_welcome_text">Averyn records your runs, rides and walks and saves them on this phone. You do not need an account. To keep a copy on a server, sign in later from Settings.\n\nThe next steps explain what Averyn asks for. You can skip each one.</string>
+    <string name="first_location_title">Your location, to record</string>
+    <string name="first_location_text">Averyn uses your location to draw your route and measure distance and pace, also with the screen off. Choose “Precise” when asked: an approximate position is not enough to record.\n\nThe recording is saved on this phone. It leaves it only if you share or export it, or if you sign in to a server: then your finished activities are uploaded to it.</string>
+    <string name="first_notifications_title">Notifications while you record</string>
+    <string name="first_notifications_text">A notification shows that a recording is running, and tells you if it was interrupted or the GPS signal is lost. The recording works without it too.</string>
+    <string name="first_sensor_title">Heart-rate sensor (optional)</string>
+    <string name="first_sensor_text">If you use a Bluetooth heart-rate strap or band, Averyn needs permission to find it and connect to it. Without a sensor, choose “Not now”: everything else works the same.</string>
 </resources>
