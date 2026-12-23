@@ -36,6 +36,12 @@ Non-goals: a map style, a logo or a public name (owner's decision, ADR-0008), th
 | U7 | **Advanced** (under Settings) holds the server address and the diagnostics export. Nothing about a server appears on the main screens. |
 | U8 | **What is stored** (under Settings) is one page that says, from the real counts: how many activities are only on this phone and how many are also on the server, whether a copy of the server is kept on the phone and how to delete it, which consents are on, how many privacy zones exist, and where export and account deletion are. It is computed on the phone (`shared/client`), works with no account, and shows no coordinate. The classes it reflects are in [data classification](../privacy/data-classification.md). |
 
+### The share card (#127)
+
+An image of 1080 x 1350 made on the phone: sport and date, distance, moving time, pace (speed for a ride), and the shape of the route with the private zones cut. A preview comes first; the route can be left out, and with no zone in it the preview says that the start and the end show. Sharing is the system's share sheet: the app uploads nothing.
+
+Left out on purpose: a base map (it needs the network and names the place), the heart rate (no page for other people has it) and the time of day. The colours and the font wait for the approved look.
+
 ### What is built (2026-12-23)
 
 With the default Material theme and **not opened on a phone yet**: no row of the matrix is green.
@@ -44,7 +50,7 @@ With the default Material theme and **not opened on a phone yet**: no row of the
 |---|---|---|---|
 | U1 | done | - | |
 | U2 | no | - | waits for the look and the session zero |
-| U4 | done | - | the Share card action (#127) |
+| U4 | done, with the share card | - | |
 | U5 | done | done | the newest personal record: the phone does not read the records from the server |
 | U6 | done | - | the "step 2 of 4" indicator; pairing a sensor (the step only asks for the permission) |
 | U7 | server address | - | the diagnostics export stays in Activities, as U4 says: the campaign uses it there |

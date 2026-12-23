@@ -297,4 +297,9 @@
     <string name="first_notifications_text">A notification shows that a recording is running, and tells you if it was interrupted or the GPS signal is lost. The recording works without it too.</string>
     <string name="first_sensor_title">Heart-rate sensor (optional)</string>
     <string name="first_sensor_text">If you use a Bluetooth heart-rate strap or band, Averyn needs permission to find it and connect to it. Without a sensor, choose “Not now”: everything else works the same.</string>
+    <string name="card_title">Share card</string>
+    <string name="card_share">Share</string>
+    <string name="card_with_route">Show the route</string>
+    <string name="card_whole_route">The whole route is on the card, start and end too. A private zone hides the places you choose: add one in Settings.</string>
+    <string name="card_failed">The card could not be saved. Free some space on the phone and try again.</string>
 </resources>

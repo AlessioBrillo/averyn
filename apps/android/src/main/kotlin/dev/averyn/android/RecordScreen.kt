@@ -490,7 +490,7 @@ private fun Controls(
 }
 
 @Composable
-private fun sportName(sport: Sport): String =
+internal fun sportName(sport: Sport): String =
     stringResource(
         when (sport) {
             Sport.RUN -> R.string.sport_run

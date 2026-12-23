@@ -298,4 +298,9 @@
     <string name="first_notifications_text">Una notifica mostra che la registrazione è in corso e ti avvisa se si è interrotta o se manca il segnale GPS. La registrazione funziona anche senza.</string>
     <string name="first_sensor_title">Sensore di frequenza cardiaca (facoltativo)</string>
     <string name="first_sensor_text">Se usi una fascia o un bracciale Bluetooth per la frequenza cardiaca, Averyn ha bisogno del permesso per trovarlo e collegarsi. Se non hai un sensore scegli «Non ora»: tutto il resto funziona allo stesso modo.</string>
+    <string name="card_title">Scheda da condividere</string>
+    <string name="card_share">Condividi</string>
+    <string name="card_with_route">Mostra il percorso</string>
+    <string name="card_whole_route">Sulla scheda c\'è tutto il percorso, con partenza e arrivo. Una zona privata nasconde i luoghi che scegli: aggiungila dalle Impostazioni.</string>
+    <string name="card_failed">Impossibile salvare la scheda. Libera spazio sul telefono e riprova.</string>
 </resources>
