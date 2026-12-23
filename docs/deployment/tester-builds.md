@@ -52,6 +52,28 @@ The longest wait of the launch is not code: a new personal Play account must run
 6. **Account deletion**: in the app and at a public address (the app creates accounts).
 7. **The rest of the forms**: content rating, no ads, target API level, app signing by Play.
 
+### Draft answers
+
+Written from [data-classification.md](../privacy/data-classification.md) and the manifest; compare them with the wording of the form.
+
+| Question | Answer |
+|---|---|
+| Precise location | Collected. On the phone always; sent to the server only with a signed-in sync. Purpose: app functionality. Also collected with the app closed, only while an activity is recording |
+| Health and fitness | Heart rate and activities, collected the same way. Intervals between beats and the signals of a band only with a consent for each kind |
+| Personal information | The email of the sign-in, at the identity provider; the handle, name and bio if the user writes them |
+| Photos | Only the picture the user picks for the profile |
+| Shared with third parties | No sale and no advertising. The providers that host the service process data for it **[owner: list them]** |
+| Encrypted in transit | Yes for the managed service |
+| Can the user ask for deletion | Yes, in the app and on the web. **Gap:** the sign-in at the identity provider, with its email, is not removed by it |
+| Why location all the time | "Averyn records the route of a run, ride or walk that the user starts. If the phone closes the app or restarts during the activity, location all the time lets the recording resume by itself. It is not used when no activity is recording, and the app works without it." |
+| Foreground service, location | Records the route while the screen is off; started by the user with Start, shown by a notification, ended with Stop |
+| Foreground service, connected device | Receives the heart rate of the strap or band during the same recording |
+| Health Connect | Write only: exercise, route, heart rate, distance; only when the user asks to save an activity |
+
+The video shows: the first-run page on the location, the system prompt, Start, the screen off, the notification, Stop, the summary.
+
+The gap on the sign-in must be closed, or a way to ask for it given, before the closed test: the store asks that deleting an account deletes the account.
+
 The order that does not wait: the owner opens the account (identity check takes days) and finds the 12 testers while the texts of the first two items are written.
 
 ## iOS (the iOS milestone, after the launch)

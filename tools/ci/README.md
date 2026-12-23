@@ -38,6 +38,19 @@ directory (`/tmp/ci-local-<repo>`) so the named cache volumes stay warm. Set
 `CI_LOCAL_WORKDIR` to override it and `CI_LOCAL_TIMEOUT` to change the 3-hour
 default.
 
+## On another machine
+
+When this machine is short of memory, run the gate on a Linux box with Docker, `git` and `woodpecker-cli`, over ssh. Push the branch first; `<box>` is a host of your own ssh configuration, never written here.
+
+```sh
+sha=$(git rev-parse HEAD)
+ssh <box> "cd averyn && git fetch origin && git checkout --detach $sha && tools/ci/ci-local.sh"
+```
+
+Write the commit and the result in the pull request. On a box where `/tmp` is a RAM disk, set `CI_LOCAL_WORKDIR` to a directory on the real disk.
+
+A second WSL distribution on the same PC is not another machine: it shares the memory limit of every other one, Docker Desktop included.
+
 ## Troubleshooting
 
 **`Could not connect to Ryuk at host.docker.internal:<port>`** in `:backend:test`.

@@ -2154,9 +2154,9 @@
     "semantic_hash": "500b33af6cefeea15adec23c6580593a"
   },
   "docs/README.md": {
-    "mtime": 1797888292.8373733,
-    "seen": 1797888765.8550441,
-    "ast_hash": "9d103e7168795a8cdd33cfa4a79e5d02",
+    "mtime": 1798016437.2068777,
+    "seen": 1798016446.524593,
+    "ast_hash": "33739186faef354f69e4be6da822e183",
     "semantic_hash": ""
   },
   "docs/adr/0001-record-decisions-with-adrs.md": {
@@ -2406,9 +2406,9 @@
     "semantic_hash": ""
   },
   "docs/deployment/tester-builds.md": {
-    "mtime": 1797971742.513481,
-    "seen": 1797972351.4814303,
-    "ast_hash": "722e3790f68bdf46cf9548a7a0469469",
+    "mtime": 1798016419.9764726,
+    "seen": 1798016446.5343764,
+    "ast_hash": "91bb97a0a7d86817526a130fa4761d8f",
     "semantic_hash": ""
   },
   "docs/design/TDD-0001-tracking-engine.md": {
@@ -2634,10 +2634,10 @@
     "semantic_hash": "ce23469d1baed6d20e228b223f24bd23"
   },
   "docs/privacy/dpia.md": {
-    "mtime": 1796721073.7730649,
-    "seen": 1797537627.0688124,
-    "ast_hash": "07455adbaf11dcbebb0c137eccf4780d",
-    "semantic_hash": "07455adbaf11dcbebb0c137eccf4780d"
+    "mtime": 1798016419.9754486,
+    "seen": 1798016446.553362,
+    "ast_hash": "52855717b1f048c1cf305626ff26f184",
+    "semantic_hash": ""
   },
   "docs/privacy/threat-model.md": {
     "mtime": 1795119456.41691,
@@ -2652,9 +2652,9 @@
     "semantic_hash": "abcde32d6e92538e18c9e821f50e970e"
   },
   "docs/product/mvp-launch.md": {
-    "mtime": 1798016320.927444,
-    "seen": 1798016337.493112,
-    "ast_hash": "d2e008fea6cb1d7613ec30f9aaf6078d",
+    "mtime": 1798016419.97748,
+    "seen": 1798016446.5548706,
+    "ast_hash": "f4dd4cf4ef3250e85e4c3fdab973fb65",
     "semantic_hash": ""
   },
   "docs/product/reference-report-v0.1.md": {
@@ -2760,9 +2760,9 @@
     "semantic_hash": "38b728982f15b325b3a332d17b9c1ade"
   },
   "tools/ci/README.md": {
-    "mtime": 1797888292.8736193,
-    "seen": 1797888765.866812,
-    "ast_hash": "cfc36dd0ef901f04ee7b744ce2c5fa22",
+    "mtime": 1798016419.9754486,
+    "seen": 1798016446.5651052,
+    "ast_hash": "e20003fc36b4b02f8b6df99fa5780707",
     "semantic_hash": ""
   },
   "apps/web/public/favicon.svg": {
@@ -2949,6 +2949,18 @@
     "mtime": 1798016269.6830256,
     "seen": 1798016337.4168477,
     "ast_hash": "1b2fc03b823b3ffe102728bee99fef6c",
+    "semantic_hash": ""
+  },
+  "docs/legal/privacy-notice.md": {
+    "mtime": 1798016420.0110006,
+    "seen": 1798016446.5477216,
+    "ast_hash": "9190b5ff92a5cfaf58e1b6b1226bcfd3",
+    "semantic_hash": ""
+  },
+  "docs/legal/terms.md": {
+    "mtime": 1798016420.0414627,
+    "seen": 1798016446.5477216,
+    "ast_hash": "55f4aecbbcc8c31e77674c3cbed122ff",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {
