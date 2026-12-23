@@ -1,6 +1,6 @@
 # TDD-0016: Privacy zones
 
-- **Status:** implemented, partly (the server, the shared code, the phone's store and the screens that set a zone on the web and on Android are implemented with tests; the iOS screen and the share card are not, and the matrix row S42 is not run)
+- **Status:** implemented, partly (the server, the shared code, the phone's store and the screens that set a zone on the web and on Android are implemented with tests; and so is the share card on Android; the iOS screen is not, and the matrix row S42 is not run)
 - **Version:** 0.1
 - **Author:** @AlessioBrillo
 - **Date:** 2026-11-05
@@ -49,7 +49,7 @@ Non-goals: changing the recorded data, the distance, the time or any metric (zon
 
 ### 5.4 What a future share-by-link must do
 
-Whoever else can see a track (a public activity, a link) sees it through the same cut with the zones of the owner, and a zone is not removable by the viewer. The share card of #127 is made on the phone with the phone's zones. Neither exists yet.
+Whoever else can see a track (a public activity, a link) sees it through the same cut with the zones of the owner, and a zone is not removable by the viewer. The share card of #127 is made on the phone with the phone's zones (Android, 2026-12-23).
 
 ### 5.5 Known limits
 

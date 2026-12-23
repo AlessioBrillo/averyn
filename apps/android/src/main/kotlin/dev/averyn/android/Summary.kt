@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import dev.averyn.client.FinishedSummary
@@ -38,6 +39,7 @@ internal fun SummaryScreen(
     var summary by remember(activityId) { mutableStateOf<FinishedSummary?>(null) }
     var place by remember(activityId) { mutableStateOf(SummaryPlace.ONLY_ON_PHONE) }
     var unreadable by remember(activityId) { mutableStateOf(false) }
+    var sharing by rememberSaveable { mutableStateOf(false) }
     val format = UnitFormat(app.units)
 
     LaunchedEffect(activityId) {
@@ -61,6 +63,10 @@ internal fun SummaryScreen(
 
     summary?.let { SummaryNumbers(it, format, place, app.auth.mapStyleUrl) }
     if (unreadable) Text(stringResource(R.string.summary_unreadable))
+    summary?.let {
+        Button(onClick = { sharing = true }) { Text(stringResource(R.string.card_title)) }
+        if (sharing) ShareCardDialog(it, format, app.auth.mapStyleUrl, onClose = { sharing = false })
+    }
     Button(onClick = onDone) { Text(stringResource(R.string.summary_done)) }
 }
 

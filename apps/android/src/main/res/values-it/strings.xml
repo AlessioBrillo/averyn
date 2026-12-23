@@ -53,6 +53,7 @@
     <string name="export_raw">File grezzo</string>
     <string name="save_to_health">Salva in Health Connect</string>
     <string name="sync_local_only">in registrazione</string>
+    <string name="sync_only_here">solo su questo telefono</string>
     <string name="sync_queued">in attesa di caricamento</string>
     <string name="sync_uploading">in caricamento</string>
     <string name="sync_synced">sul server</string>
@@ -111,6 +112,7 @@
     <string name="live_elapsed">Trascorso: %1$.0f s</string>
     <string name="live_pace">Passo: %1$s</string>
     <string name="live_quality">Qualità GPS: %1$s</string>
+    <string name="map_description">Il percorso su una mappa</string>
     <string name="map_offline_note">La mappa di base non è disponibile offline; il percorso sì.</string>
     <string name="build_id">Averyn %1$s (%2$s)</string>
     <string name="sport_run">Corsa</string>
@@ -298,4 +300,13 @@
     <string name="first_notifications_text">Una notifica mostra che la registrazione è in corso e ti avvisa se si è interrotta o se manca il segnale GPS. La registrazione funziona anche senza.</string>
     <string name="first_sensor_title">Sensore di frequenza cardiaca (facoltativo)</string>
     <string name="first_sensor_text">Se usi una fascia o un bracciale Bluetooth per la frequenza cardiaca, Averyn ha bisogno del permesso per trovarlo e collegarsi. Se non hai un sensore scegli «Non ora»: tutto il resto funziona allo stesso modo.</string>
+    <string name="card_title">Scheda da condividere</string>
+    <string name="card_share">Condividi</string>
+    <string name="card_with_route">Mostra il percorso</string>
+    <string name="card_whole_route">Sulla scheda c\'è tutto il percorso, con partenza e arrivo. Una zona privata nasconde i luoghi che scegli: aggiungila dalle Impostazioni.</string>
+    <string name="card_with_map">Mettilo su una mappa</string>
+    <string name="card_map_needs_server">La mappa arriva da un server: per usarla accedi dalle Impostazioni.</string>
+    <string name="card_map_loading">Preparo la mappa…</string>
+    <string name="card_map_failed">Impossibile caricare la mappa. Controlla la connessione e riprova, oppure condividi la scheda senza mappa.</string>
+    <string name="card_failed">Impossibile salvare la scheda. Libera spazio sul telefono e riprova.</string>
 </resources>

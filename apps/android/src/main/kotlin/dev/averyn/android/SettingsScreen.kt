@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -122,7 +123,7 @@ private fun SettingsHome(
         }
     }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (signedIn) {
             Button(onClick = {
                 app.auth.signOut()
@@ -145,14 +146,15 @@ private fun SettingsHome(
     if (!hasServer) Text(stringResource(R.string.settings_no_server))
     compatibilityText(resources, compatibility)?.let { Text(it) }
     message?.let { Text(it) }
-    Text(syncText)
+    // With no session nothing is synced, so there is no state to tell.
+    if (app.auth.isSignedIn) Text(syncText)
     ProfileSection(app, signedIn)
     ZonesSection(app, signedIn)
     BandSection(app)
     TextButton(onClick = { open(SettingsPage.STORED) }) { Text(stringResource(R.string.stored_title)) }
     TextButton(onClick = { open(SettingsPage.ADVANCED) }) { Text(stringResource(R.string.settings_advanced)) }
     // The operator's own documents (the controller of the data of this instance), when it published them.
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         app.auth.privacyPolicyUrl?.let { url ->
             TextButton(onClick = { openLink(context, url) }) { Text(stringResource(R.string.privacy_policy)) }
         }
@@ -389,7 +391,7 @@ private fun ProfileSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.profile))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = units == UnitSystem.METRIC,
                 onClick = { units = UnitSystem.METRIC },

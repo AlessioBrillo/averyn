@@ -1,5 +1,7 @@
 package dev.averyn.android
 
+import android.content.Context
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +22,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import dev.averyn.client.TrackMap
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -27,9 +31,11 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.snapshotter.MapSnapshotter
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
+import kotlin.coroutines.resume
 
 private const val TRACK_SOURCE = "track"
 private const val TRACK_LAYER = "track-line"
@@ -58,11 +64,13 @@ internal fun TrackMapView(
     styleUrl: String?,
 ) {
     val context = LocalContext.current
+    val description = stringResource(R.string.map_description)
     val lifecycle = (LocalActivity.current as ComponentActivity).lifecycle
     val mapView =
         remember {
             MapLibre.getInstance(context)
-            MapView(context)
+            // The library describes gestures that are off here.
+            MapView(context).apply { contentDescription = description }
         }
     var offline by remember { mutableStateOf(false) }
 
@@ -98,14 +106,7 @@ internal fun TrackMapView(
                 if (drawn) return
                 drawn = true
                 style.addSource(GeoJsonSource(TRACK_SOURCE, track.geoJson))
-                style.addLayer(
-                    LineLayer(TRACK_LAYER, TRACK_SOURCE).withProperties(
-                        PropertyFactory.lineColor("#e4572e"),
-                        PropertyFactory.lineWidth(4f),
-                        PropertyFactory.lineCap("round"),
-                        PropertyFactory.lineJoin("round"),
-                    ),
-                )
+                style.addLayer(trackLine())
                 fitCamera(map, track)
             }
             // The style of the server could not be read (no network): the track is still drawn, on a plain
@@ -131,15 +132,68 @@ internal fun TrackMapView(
     if (offline) Text(stringResource(R.string.map_offline_note))
 }
 
+private fun trackLine(): LineLayer =
+    LineLayer(TRACK_LAYER, TRACK_SOURCE).withProperties(
+        PropertyFactory.lineColor("#e4572e"),
+        PropertyFactory.lineWidth(4f),
+        PropertyFactory.lineCap("round"),
+        PropertyFactory.lineJoin("round"),
+    )
+
+private fun TrackMap.bounds(): LatLngBounds =
+    LatLngBounds
+        .Builder()
+        .include(LatLng(minLatitude, minLongitude))
+        .include(LatLng(maxLatitude, maxLongitude))
+        .build()
+
 private fun fitCamera(
     map: MapLibreMap,
     track: TrackMap,
 ) {
-    val bounds =
-        LatLngBounds
-            .Builder()
-            .include(LatLng(track.minLatitude, track.minLongitude))
-            .include(LatLng(track.maxLatitude, track.maxLongitude))
-            .build()
-    map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, CAMERA_PADDING_PX))
+    map.moveCamera(CameraUpdateFactory.newLatLngBounds(track.bounds(), CAMERA_PADDING_PX))
 }
+
+/** The pixels of a picture per map point: at 1 the names on the map would be too small to read. */
+private const val PICTURE_RATIO = 2
+
+/**
+ * The same map as a picture of [width] x [height] pixels, with its attribution on it; null when it could not be
+ * made in time (no network, or a style that does not load). Call it on the main thread.
+ */
+internal suspend fun trackMapPicture(
+    context: Context,
+    track: TrackMap,
+    styleUrl: String,
+    width: Int,
+    height: Int,
+): Bitmap? {
+    MapLibre.getInstance(context)
+    val style =
+        Style
+            .Builder()
+            .fromUri(styleUrl)
+            .withSource(GeoJsonSource(TRACK_SOURCE, track.geoJson))
+            .withLayer(trackLine())
+    val padding = CAMERA_PADDING_PX / PICTURE_RATIO
+    val options =
+        MapSnapshotter
+            .Options(width / PICTURE_RATIO, height / PICTURE_RATIO)
+            .withPixelRatio(PICTURE_RATIO.toFloat())
+            .withStyleBuilder(style)
+            .withRegion(track.bounds())
+            .withPadding(padding, padding, padding, padding)
+            .withLogo(false)
+    return withTimeoutOrNull(PICTURE_TIMEOUT_MS) {
+        suspendCancellableCoroutine { result ->
+            val snapshotter = MapSnapshotter(context, options)
+            result.invokeOnCancellation { snapshotter.cancel() }
+            snapshotter.start(
+                { if (result.isActive) result.resume(it.bitmap) },
+                { if (result.isActive) result.resume(null) },
+            )
+        }
+    }
+}
+
+private const val PICTURE_TIMEOUT_MS = 20_000L
