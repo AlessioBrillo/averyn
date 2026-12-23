@@ -225,7 +225,13 @@ private fun StoredPage(app: AverynApplication) {
 
     suspend fun load() {
         val history = app.history()
-        overview = storedOverviewOf(history.deviceData(), history.cacheStats(), history.privacyZones())
+        overview =
+            storedOverviewOf(
+                history.deviceData(),
+                history.cacheStats(),
+                history.privacyZones(),
+                signedIn = app.auth.isSignedIn,
+            )
     }
     LaunchedEffect(Unit) { load() }
 
