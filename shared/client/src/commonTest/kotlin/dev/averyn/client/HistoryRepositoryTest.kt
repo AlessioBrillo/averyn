@@ -183,6 +183,18 @@ class HistoryRepositoryTest {
         }
 
     @Test
+    fun `an uploaded activity stays in the list until a complete list says the server lacks it`() =
+        runTest {
+            localActivity("local1")
+            statuses.write("local1", dev.averyn.sync.SyncStatus(dev.averyn.sync.SyncState.READY))
+            assertEquals(1, repository.loadCached().items.size)
+            reader.page = ActivityPage(listOf(summary("s1")), "more")
+            assertEquals(2, repository.refresh("token").items.size)
+            reader.page = ActivityPage(listOf(summary("s1")), null)
+            assertEquals(listOf("s1"), repository.refresh("token").items.map { it.clientActivityId })
+        }
+
+    @Test
     fun `an activity that is on the server is one row`() =
         runTest {
             localActivity("local1")

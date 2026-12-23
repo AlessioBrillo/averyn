@@ -50,12 +50,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** The tabs (TDD-0015 U1). Progress joins them with its screen: an empty tab is not shown. */
+/** The tabs (TDD-0015 U1). */
 internal enum class AppTab(
     val label: Int,
 ) {
     RECORD(R.string.tab_record),
     ACTIVITIES(R.string.tab_activities),
+    PROGRESS(R.string.tab_progress),
     PEOPLE(R.string.tab_people),
 }
 
@@ -151,6 +152,8 @@ private fun MainScaffold(app: AverynApplication) {
             RecordScreen(app, front = tab.takeIf { page == null })
             if (page != null) {
                 SettingsScreen(app, page, open = { settings = it })
+            } else if (tab == AppTab.PROGRESS) {
+                ProgressScreen(app)
             } else if (tab == AppTab.PEOPLE) {
                 PeopleTab(app, pending, onPending = { pending = it })
             }

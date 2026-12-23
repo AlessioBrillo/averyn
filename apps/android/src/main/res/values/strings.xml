@@ -275,4 +275,18 @@
     <string name="summary_synced">Also on your server.</string>
     <string name="summary_trouble">The upload failed. The activity is safe on this phone.</string>
     <string name="summary_time">Moving %1$s · Total %2$s</string>
+    <string name="tab_progress">Progress</string>
+    <string name="progress_weeks">Weeks</string>
+    <string name="progress_months">Months</string>
+    <string name="progress_this_week">This week</string>
+    <string name="progress_this_month">This month</string>
+    <string name="progress_chart">Bar chart of the distance; the same numbers are in the list below.</string>
+    <string name="progress_partial">These totals may miss older activities: your whole history has not been read from the server yet.</string>
+    <string name="progress_previous_month">Previous month</string>
+    <string name="progress_next_month">Next month</string>
+    <string name="progress_active_day">%1$s, active</string>
+    <plurals name="progress_activities">
+        <item quantity="one">%1$d activity</item>
+        <item quantity="other">%1$d activities</item>
+    </plurals>
 </resources>

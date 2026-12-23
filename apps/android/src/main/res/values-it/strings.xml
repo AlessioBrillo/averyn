@@ -275,4 +275,19 @@
     <string name="summary_synced">Anche sul tuo server.</string>
     <string name="summary_trouble">L\'invio non è riuscito. L\'attività è al sicuro su questo telefono.</string>
     <string name="summary_time">In movimento %1$s · Totale %2$s</string>
+    <string name="tab_progress">Progressi</string>
+    <string name="progress_weeks">Settimane</string>
+    <string name="progress_months">Mesi</string>
+    <string name="progress_this_week">Questa settimana</string>
+    <string name="progress_this_month">Questo mese</string>
+    <string name="progress_chart">Grafico a barre della distanza; gli stessi numeri sono nell\'elenco qui sotto.</string>
+    <string name="progress_partial">In questi totali possono mancare attività più vecchie: la cronologia completa non è ancora stata letta dal server.</string>
+    <string name="progress_previous_month">Mese precedente</string>
+    <string name="progress_next_month">Mese successivo</string>
+    <string name="progress_active_day">%1$s, attivo</string>
+    <plurals name="progress_activities">
+        <item quantity="one">%1$d attività</item>
+        <item quantity="many">%1$d attività</item>
+        <item quantity="other">%1$d attività</item>
+    </plurals>
 </resources>
