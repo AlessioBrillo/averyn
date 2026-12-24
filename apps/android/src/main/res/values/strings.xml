@@ -320,4 +320,7 @@
     <string name="live_finish">Hold to finish</string>
     <string name="live_keep_screen_on">Keep the screen on</string>
     <string name="notif_paused_title">Activity paused</string>
+    <string name="voice_every_km">Voice every kilometre</string>
+    <string name="voice_every_mile">Voice every mile</string>
+    <string name="voice_missing">This phone has no voice for this language. Install one in the text-to-speech settings of Android.</string>
 </resources>

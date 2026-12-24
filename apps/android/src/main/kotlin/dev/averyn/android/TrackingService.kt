@@ -26,7 +26,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dev.averyn.android.ble.HrSensor
+import dev.averyn.client.CueLanguage
 import dev.averyn.client.UnitFormat
+import dev.averyn.client.cueSentence
 import dev.averyn.client.formatDuration
 import dev.averyn.domain.ActivityState
 import dev.averyn.domain.LocationSample
@@ -36,6 +38,7 @@ import dev.averyn.tracking.DroppedInputReason
 import dev.averyn.tracking.LiveSnapshot
 import dev.averyn.tracking.RecoveryResult
 import dev.averyn.tracking.ResumeAction
+import dev.averyn.tracking.SplitCue
 import dev.averyn.tracking.isUsableFirstFix
 import dev.averyn.tracking.planLaunchRecovery
 import kotlinx.coroutines.CoroutineScope
@@ -97,6 +100,9 @@ class TrackingService : Service() {
     private val watchdogHandler = Handler(Looper.getMainLooper())
     private var lastFixMs: Long = 0
     private var gpsLostPosted = false
+
+    private val recordPrefs by lazy { RecordPrefs(this) }
+    private val voice by lazy { VoiceCues(this, onNoVoice = { app.voiceMissing = true }) }
 
     private var notifiedState: ActivityState? = null
     private var notifiedMs = 0L
@@ -202,6 +208,7 @@ class TrackingService : Service() {
         super.onCreate()
         locationManager = getSystemService(LocationManager::class.java)
         createNotificationChannel()
+        recorder.onSplit = ::onSplit // from onSample, which the location listener calls on the main thread
         // A recovery emits from a background thread; the wake lock and the sensor belong to the main one.
         removeRecorderListener =
             app.addRecorderListener { snapshot ->
@@ -213,6 +220,13 @@ class TrackingService : Service() {
                     mainHandler.post { if (removeRecorderListener != null) onRecorderState(recorder.currentState) }
                 }
             }
+    }
+
+    /** With the setting off nothing starts: no engine, no audio focus (V5). */
+    private fun onSplit(split: SplitCue) {
+        if (!recordPrefs.voiceCues) return
+        val language = CueLanguage.of(resources.configuration.locales[0].toLanguageTag())
+        voice.say(cueSentence(split, language), language)
     }
 
     private fun onRecorderState(state: ActivityState) {
@@ -346,6 +360,8 @@ class TrackingService : Service() {
     override fun onDestroy() {
         removeRecorderListener?.invoke()
         removeRecorderListener = null
+        recorder.onSplit = null
+        voice.close()
         locationManager.removeUpdates(listener)
         watchdogHandler.removeCallbacks(watchdogRunnable)
         cancelGpsLostNotification(this)

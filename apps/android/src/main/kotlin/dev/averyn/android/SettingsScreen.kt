@@ -153,6 +153,7 @@ private fun SettingsHome(
     ProfileSection(app, signedIn)
     ZonesSection(app, signedIn)
     BandSection(app)
+    VoiceSwitch(app)
     TextButton(onClick = { open(SettingsPage.STORED) }) { Text(stringResource(R.string.stored_title)) }
     TextButton(onClick = { open(SettingsPage.ADVANCED) }) { Text(stringResource(R.string.settings_advanced)) }
     // The operator's own documents (the controller of the data of this instance), when it published them.

@@ -1,6 +1,6 @@
 # TDD-0022: Voice cues
 
-- **Status:** approved (2026-12-23), no code yet beyond `SplitCueTracker`; the matrix row S44 is not run
+- **Status:** implemented on Android, not verified: the matrix row S44 is not run and the voice was never heard on a phone; iOS has nothing
 - **Version:** 0.2
 - **Author:** @AlessioBrillo
 - **Date:** 2026-12-21
@@ -20,8 +20,8 @@ Non-goals: cues by time or by heart-rate zone, coaching text, a choice of voice,
 
 | # | Requirement |
 |---|---|
-| V1 | A `SplitCueTracker` is created when a recording starts, with `unitM` from the profile (1000 m or 1609.344 m) and, after a recovery, the distance, the moving time and the last boundary of the replayed activity, so a recovered activity does not repeat a boundary. It is fed by the same recorder listener that updates the notification. |
-| V2 | A cue is one sentence built by a pure function in `shared/client` (so both phones say the same thing and it is tested in `commonTest`): the index of the boundary with its unit, the split time, the pace of the split per unit, and the average heart rate of the split when there is one. Numbers are said as the app writes them (`UnitFormat`). One sentence per cue; several cues from one gap are said in order, never in parallel. |
+| V1 | The recorder owns the splits (`LiveSplits` around `SplitCueTracker`), with `splitUnitM` from the profile (1000 m or 1609.344 m). A recovery replays the file through the same object, so the activity carries on with the same splits and repeats no boundary: the replay calls nobody, only a live fix calls `onSplit`. |
+| V2 | A cue is one sentence built by a pure function in `shared/client` (so both phones say the same thing and it is tested in `commonTest`): the index of the boundary with its unit, the moving time of the activity, the pace of the split per unit (the time of the split is the same number, so it is not said twice), and the average heart rate of the split when there is one. Numbers are words, not `5:12`, which a voice may read as an hour of the day. One sentence per cue; several cues from one gap are said in order, never in parallel. |
 | V3 | The speech is the platform text-to-speech in the language of the app (the profile language, not the phone's), through the voice channel that ducks other audio (`AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`) and gives the focus back when the sentence ends. If the language has no voice installed, the cue is skipped and a notice is shown once on the recording screen. |
 | V4 | The setting is a device setting ("Voice every 1 km", default **off**), not a field of the synced profile: it is stored in the app's preferences next to the band choice, because the profile goes to the server and a voice choice has no reason to. It is changed in Settings and from the recording screen, and the change applies to the next boundary. |
 | V5 | When the setting is off there is no text-to-speech engine started, no audio focus requested and no tracker work beyond the comparison of two numbers. |
@@ -38,9 +38,9 @@ Non-goals: cues by time or by heart-rate zone, coaching text, a choice of voice,
 ## 5. Design
 
 ```text
-recorder listener (snapshot) → SplitCueTracker.onSnapshot → List<SplitCue>
-   → CueSentence.of(cue, unit format, heart-rate average of the split)   [shared/client, pure]
-   → VoiceCues.speak(sentence)                                           [Android: TextToSpeech + audio focus]
+live fix → ActivityRecorder.onSplit(SplitCue, with the average heart rate of the split)
+   → cueSentence(cue, language)          [shared/client, pure]
+   → VoiceCues.say(sentence, language)   [Android: TextToSpeech + audio focus]
 ```
 
 - `shared/client`: `CueSentence` (new, small) builds the text from a `SplitCue`, the profile's unit and language, and the split's average heart rate if any; the strings for the two languages are in the same file, as the units are in `UnitFormat`.
@@ -74,4 +74,4 @@ No migration, no new endpoint, no new permission. The setting is off by default,
 |---|---|---|
 | Whether the cue should also be offered every 5 km or by time, for people who find 1 km too frequent | owner | after S44; for now every kilometre (or mile), off by default |
 
-Decided on 2026-12-23, the wording: "Kilometre 3. Time 5 minutes 12. Pace 5 12 per kilometre. Heart rate 148." and "Chilometro 3. Tempo 5 minuti e 12. Passo 5 e 12 al chilometro. Battito 148."; the last sentence only with a strap.
+Decided on 2026-12-23, the wording: "Kilometre 3. Time 15 minutes 40. Pace 5 12 per kilometre. Heart rate 148." and "Chilometro 3. Tempo 15 minuti e 40. Passo 5 e 12 al chilometro. Battito 148."; the last sentence only with a strap.

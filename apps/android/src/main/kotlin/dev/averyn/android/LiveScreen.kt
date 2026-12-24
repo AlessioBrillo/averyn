@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.averyn.analysis.heartRateZoneOf
+import dev.averyn.api.UnitSystem
 import dev.averyn.client.UnitFormat
 import dev.averyn.client.formatDuration
 import dev.averyn.domain.ActivityState
@@ -64,6 +65,11 @@ internal class RecordPrefs(
     var keepScreenOn: Boolean
         get() = prefs.getBoolean("keep_screen_on", false)
         set(value) = prefs.edit().putBoolean("keep_screen_on", value).apply()
+
+    /** A sentence at every kilometre or mile (TDD-0022). Off by default. */
+    var voiceCues: Boolean
+        get() = prefs.getBoolean("voice_cues", false)
+        set(value) = prefs.edit().putBoolean("voice_cues", value).apply()
 }
 
 /**
@@ -152,6 +158,8 @@ internal fun LiveScreen(
             )
         }
         HoldToFinish(onAskFinish, onFinish)
+        VoiceSwitch(app)
+        if (app.voiceMissing) Text(stringResource(R.string.voice_missing))
         KeepScreenOn(app)
     }
 }
@@ -257,6 +265,19 @@ private fun KeepScreenOn(app: AverynApplication) {
     SwitchRow(stringResource(R.string.live_keep_screen_on), on) {
         on = it
         prefs.keepScreenOn = it
+    }
+}
+
+/** The voice of the recording; a change holds from the next kilometre or mile. */
+@Composable
+internal fun VoiceSwitch(app: AverynApplication) {
+    val prefs = remember { RecordPrefs(app) }
+    var on by remember { mutableStateOf(prefs.voiceCues) }
+    val label = if (app.units == UnitSystem.IMPERIAL) R.string.voice_every_mile else R.string.voice_every_km
+    SwitchRow(stringResource(label), on) {
+        on = it
+        prefs.voiceCues = it
+        app.voiceMissing = false
     }
 }
 
