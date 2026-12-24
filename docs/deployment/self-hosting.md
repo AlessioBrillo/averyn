@@ -114,11 +114,24 @@ The stack does not depend on a provider or a region ([ADR-0027](../adr/0027-mana
 | The host and its region | nowhere: any machine with Docker runs the stack | nothing to prepare |
 | The public names | `AVERYN_DOMAIN` and `IDP_HOST` in `.env`, then the [TLS overlay](#tls-public-instance) | ready |
 | The off-site backup target | `BACKUP_UPLOAD_CMD` of `backup.sh` (any command that sends the directory away, for example `restic` or `rclone`); `restore.sh` reads the same directory | ready; the restore drill on the real host is #73 |
-| The map tiles | `AVERYN_MAP_STYLE_URL` and `AVERYN_MAP_ORIGINS` | ready |
+| The map tiles | `sh map.sh`, then `-f docker-compose.map.yml` ([below](#a-map-of-your-own)); or `AVERYN_MAP_STYLE_URL` and `AVERYN_MAP_ORIGINS` for a map served by someone else | ready |
 | The privacy notice and the terms | `AVERYN_PRIVACY_POLICY_URL` and `AVERYN_TERMS_URL` (the apps link to them) | ready; the texts are #74 |
 | Open sign-up | `AVERYN_OPEN_SIGNUP=true` (closed by default; checked on a fresh instance: the login policy of the IdP follows it) | ready; email verification needs the next row |
 | The mail server (SMTP) for verification and password reset | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` in `.env` | ready; applied by `idp-init` at every start when they changed. `tools/ci/compose-smoke.sh mail` proves the sign-up, the verification and the password reset on a fresh instance |
 | The limits per account | `AVERYN_USER_QUOTA_BYTES`, `AVERYN_RATE_LIMIT_PER_MINUTE` | ready (anti-abuse, [ADR-0032](../adr/0032-revenue-model.md)) |
+
+## A map of your own
+
+The default map is a demonstration with no streets, served by a third party. In `infrastructure/compose`:
+
+```sh
+sh map.sh      # Italy, zoom 14: about 2.3 GB to download and keep; MAP_BBOX and MAP_MAXZOOM for another area
+docker compose -f docker-compose.yml -f docker-compose.map.yml --env-file .env up -d   # add -f docker-compose.tls.yml in TLS mode
+```
+
+The instance then serves the tiles, the style, the fonts and the icons itself, under `/tiles`: no other host sees which places your users look at. The data are from OpenStreetMap, and the map says so. Outside the area only the background is drawn, and a route is always drawn. Run the script again for a newer map, then `docker compose ... restart tiles web`. The map is not part of the backup: it can be made again.
+
+If you change the public address of the instance, run the script again: the style holds absolute addresses.
 
 ## Logs
 

@@ -58,6 +58,7 @@ The gate does not start the Compose stack. This does, from generated secrets on 
 tools/ci/compose-smoke.sh          # all the parts
 tools/ci/compose-smoke.sh http     # clean start, signed-in import, backup, wipe, restore, export, account deletion
 tools/ci/compose-smoke.sh mail     # the identity provider with a fake mailbox: sign-up, verification code, password reset
+tools/ci/compose-smoke.sh map      # a map of a few streets, made and served by the instance; reads from the internet
 tools/ci/compose-smoke.sh tls      # the TLS overlay: one published edge, https issuer, HSTS, CSP
 ```
 

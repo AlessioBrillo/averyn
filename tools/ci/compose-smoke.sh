@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# The self-hosting stack from a clean machine, in three parts (tools/ci/README.md):
+# The self-hosting stack from a clean machine, in four parts (tools/ci/README.md):
 #   http  the generated secrets, the services, a signed-in round trip with a token of the real identity provider,
 #         a backup, every volume wiped, a restore, the export and the deletion of the account
 #   mail  the identity provider alone with a fake mailbox: sign-up, verification code, password reset
+#   map   a small map made by map.sh and served by the instance itself (reads from the internet)
 #   tls   the TLS overlay: one published edge, the https issuer, HSTS and the CSP
 #
-#   tools/ci/compose-smoke.sh [http|mail|tls]     default: all, one after the other
+#   tools/ci/compose-smoke.sh [http|mail|map|tls]     default: all, one after the other
 #
 # It runs on a copy of the tree, as its own Compose project (averyn-smoke) and on its own ports, so an instance on this
 # machine is not touched. It deletes the volumes of that project only. Linux (or WSL) with Docker, git, curl, unzip.
@@ -137,6 +138,29 @@ mail() {
   echo "SMOKE mail ok"
 }
 
+map() {
+  files=(-f docker-compose.yml -f docker-compose.map.yml)
+  local web="http://localhost:$web_port" style url
+  step="map: made for a few streets"; copy_tree
+  (cd "$work/repo/infrastructure/compose" && MAP_BBOX=9.18,45.46,9.20,45.47 sh map.sh) > "$work/up.log" 2>&1 || { tail -n 20 "$work/up.log" >&2; fail map.sh; }
+  step="map: start"
+  dc up -d --build --wait --quiet-pull > "$work/up.log" 2>&1 || { tail -n 20 "$work/up.log" >&2; fail up; }
+  step="map: the style is the one of this instance, and names nobody else"
+  has "\"mapStyleUrl\":\"$web/tiles/style.json\"" "$(curl -fsS "$web/v1/client-config")"
+  style=$(curl -fsS "$web/tiles/style.json")
+  has 'OpenStreetMap' "$style"
+  ! grep -oE 'https?://[^/"]+' <<< "$style" | grep -vE "^($web|https://www.openstreetmap.org)$" || fail "the style asks another host"
+  has "connect-src 'self' http://idp.localhost:$idp_port ;" "$(curl -sSI "$web/")"
+  step="map: a tile, a font and the icons"
+  [ "$(curl -sS -o "$work/tile" -w '%{http_code}' "$web/tiles/map/14/8610/5863.mvt")" = 200 ] && [ -s "$work/tile" ]
+  [ "$(curl -sS -o /dev/null -w '%{http_code}' "$web/tiles/fonts/Noto%20Sans%20Regular/0-255.pbf")" = 200 ]
+  [ "$(curl -sS -o /dev/null -w '%{http_code}' "$web/tiles/sprites/v4/light@2x.png")" = 200 ]
+  # The containers of map.sh wrote as root: so must who removes it.
+  docker run --rm -v "$work/repo/infrastructure/compose/map:/map" alpine sh -c 'rm -rf /map/*'
+  dc down -v > /dev/null 2>&1
+  echo "SMOKE map ok"
+}
+
 tls() {
   files=(-f docker-compose.yml -f docker-compose.tls.yml -f smoke.yml)
   local site=averyn.localhost idp=auth.averyn.localhost published
@@ -171,7 +195,8 @@ tls() {
 case "${1:-all}" in
 http) http ;;
 mail) mail ;;
+map) map ;;
 tls) tls ;;
-all) http; mail; tls ;;
-*) echo "usage: compose-smoke.sh [http|mail|tls]" >&2; exit 64 ;;
+all) http; mail; map; tls ;;
+*) echo "usage: compose-smoke.sh [http|mail|map|tls]" >&2; exit 64 ;;
 esac

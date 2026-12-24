@@ -1,0 +1,23 @@
+# The map of the instance itself (ADR-0027), made by map.sh:
+#   docker compose -f docker-compose.yml [-f docker-compose.tls.yml] -f docker-compose.map.yml --env-file .env up -d
+# The web server gives out the style, the fonts and the tiles under /tiles, so the browser and the apps ask nobody else.
+services:
+  tiles:
+    image: protomaps/go-pmtiles:v1.31.2
+    restart: unless-stopped
+    command: ["serve", "/map", "--port=8080"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    volumes:
+      - ./map/live:/map:ro
+
+  backend:
+    environment:
+      AVERYN_MAP_STYLE_URL: ${AVERYN_MAP_STYLE_URL:?run map.sh first}
+
+  web:
+    environment:
+      AVERYN_MAP_ORIGINS: ""
+    volumes:
+      - ./map/live:/srv-map:ro
