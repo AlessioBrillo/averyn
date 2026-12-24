@@ -11,7 +11,7 @@ pkg=dev.averyn.app
 here=$(cd "$(dirname "$0")" && pwd)
 apk="${1:?usage: rehearse.sh <debug.apk> [scenario...]}"
 shift
-all=(finish pause kill9 forcestop reboot gpsoff gpsoffstart offline update)
+all=(finish pause kill9 forcestop reboot gpsoff gpsoffstart offline update signinreturn)
 [ $# -gt 0 ] || set -- "${all[@]}"
 
 export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5554}"
@@ -117,6 +117,11 @@ s_gpsoffstart() {
 s_offline() {
   adb shell cmd connectivity airplane-mode enable; sleep 2
   record && finish && raw | python3 "$here/check.py" --expect "$start $end" --min-samples 10
+}
+# The browser comes back from a sign-in nobody asked for: the app must take it, not end (the log below is the check).
+s_signinreturn() {
+  adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "dev.averyn.app:/oauth2redirect?state=x\&code=y" > /dev/null
+  sleep 3; launch; sleep 1; tap Record
 }
 s_update() {
   # The instant the installer ends the process is not known, so the loss is not measured here.

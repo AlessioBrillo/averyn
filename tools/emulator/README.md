@@ -18,6 +18,7 @@ tools/emulator/rehearse.sh apps/android/build/outputs/apk/debug/android-debug.ap
 | `gpsoff` | the location is switched off and on again | S7 |
 | `gpsoffstart` | Start with the location off: the app says why and records nothing | S7 |
 | `offline` | airplane mode for the whole recording | S9 |
+| `signinreturn` | the browser comes back from a sign-in: the app takes it and does not end | S12 |
 | `update` | the APK is installed over the running recording | S10 |
 
 The upload is not here: it needs a server and a sign-in.
