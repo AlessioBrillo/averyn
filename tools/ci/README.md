@@ -55,12 +55,13 @@ The status trusts whoever runs the script: it stops a merge by mistake, not a di
 The gate does not start the Compose stack. This does, from generated secrets on a copy of the tree, as its own Compose project (`averyn-smoke`) and on its own ports, so an instance on the same machine is not touched:
 
 ```sh
-tools/ci/compose-smoke.sh          # both parts
+tools/ci/compose-smoke.sh          # all the parts
 tools/ci/compose-smoke.sh http     # clean start, signed-in import, backup, wipe, restore, export, account deletion
+tools/ci/compose-smoke.sh mail     # the identity provider with a fake mailbox: sign-up, verification code, password reset
 tools/ci/compose-smoke.sh tls      # the TLS overlay: one published edge, https issuer, HSTS, CSP
 ```
 
-Run it for a change to `infrastructure/`, the sign-in, a database migration or the export, and before a release. It needs Linux or WSL with Docker and its `compose` and `buildx` plugins, `curl` and `unzip`, and about 2 GB of free memory. It replaces the compose jobs of the disabled GitHub workflow.
+Run it for a change to `infrastructure/`, the sign-in, a database migration or the export, and before a release. It needs Linux or WSL with Docker and its `compose` and `buildx` plugins, `curl`, `unzip` and `python3`, and about 2 GB of free memory. It replaces the compose jobs of the disabled GitHub workflow.
 
 ## On another machine
 

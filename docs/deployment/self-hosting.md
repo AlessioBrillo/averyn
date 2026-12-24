@@ -117,8 +117,12 @@ The stack does not depend on a provider or a region ([ADR-0027](../adr/0027-mana
 | The map tiles | `AVERYN_MAP_STYLE_URL` and `AVERYN_MAP_ORIGINS` | ready |
 | The privacy notice and the terms | `AVERYN_PRIVACY_POLICY_URL` and `AVERYN_TERMS_URL` (the apps link to them) | ready; the texts are #74 |
 | Open sign-up | `AVERYN_OPEN_SIGNUP=true` (closed by default; checked on a fresh instance: the login policy of the IdP follows it) | ready; email verification needs the next row |
-| The mail server (SMTP) for verification and password reset | the identity provider's SMTP settings | **not wired**: the stack passes no SMTP setting to Zitadel yet, so it is set by hand in the console; wiring it from `.env` is part of #73 and must be tried on a fresh instance before it is relied on |
+| The mail server (SMTP) for verification and password reset | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` in `.env` | ready; applied by `idp-init` at every start when they changed. `tools/ci/compose-smoke.sh mail` proves the sign-up, the verification and the password reset on a fresh instance |
 | The limits per account | `AVERYN_USER_QUOTA_BYTES`, `AVERYN_RATE_LIMIT_PER_MINUTE` | ready (anti-abuse, [ADR-0032](../adr/0032-revenue-model.md)) |
+
+## Logs
+
+Each container keeps at most 30 MB of logs (three files of 10 MB), so they cannot fill the disk. What you want to keep longer goes to a log service of yours.
 
 ## Backups and upgrades
 
@@ -126,4 +130,4 @@ Runbooks: [back up](../runbooks/backup-database.md), [restore](../runbooks/resto
 
 ## Not yet available (tracked)
 
-Automated backups · secret rotation · troubleshooting.
+Secret rotation · troubleshooting.

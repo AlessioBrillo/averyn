@@ -1,0 +1,11 @@
+[Unit]
+Description=Averyn backup, every night
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15m
+# A host that was off at that time does it at the next start.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

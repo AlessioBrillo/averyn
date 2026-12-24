@@ -5,8 +5,16 @@
 # the stack refuses to start with unset credentials.
 name: averyn
 
+# Docker keeps the logs of a container for ever: on a small disk they end up stopping the database.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
+    logging: *logging
     image: postgis/postgis:18-3.7-alpine
     restart: unless-stopped
     environment:
@@ -29,9 +37,9 @@ services:
 
   storage:
     # S3-compatible object storage (ADR-0006). Any S3 API implementation can replace it.
-    # Held at 4.48: 4.50 failed the restore drill (the first export after a restore got an empty reply), see issue #142.
-    # The bump (Dependabot PR #133) is retried after #145 and needs three green restore drills in a row.
-    image: chrislusf/seaweedfs:4.48
+    # A bump needs a green restore drill (tools/ci/compose-smoke.sh http): one version failed it once (#142).
+    logging: *logging
+    image: chrislusf/seaweedfs:4.50
     restart: unless-stopped
     command: ["server", "-dir=/data", "-s3", "-s3.config=/etc/seaweedfs/s3.json"]
     volumes:
@@ -50,6 +58,7 @@ services:
   # same hostname resolve to this container inside the Compose network, so the backend and the phone / browser
   # see one identical issuer (the `iss` claim must match exactly). Zitadel also listens on IDP_PORT.
   idp:
+    logging: *logging
     image: ghcr.io/zitadel/zitadel:v4.21.0
     restart: unless-stopped
     command: start-from-init --masterkey "${ZITADEL_MASTERKEY:?set ZITADEL_MASTERKEY in .env (32 characters)}" --tlsMode disabled
@@ -68,6 +77,8 @@ services:
       ZITADEL_PORT: ${IDP_PORT:-8081}
       # Zitadel itself never terminates TLS here (--tlsMode disabled, or external behind the TLS edge).
       ZITADEL_TLS_ENABLED: "false"
+      # At the default level it writes the address, the name and the code of every message it sends into the log.
+      ZITADEL_LOG_LEVEL: error
       ZITADEL_EXTERNALDOMAIN: ${IDP_HOST:-idp.localhost}
       ZITADEL_EXTERNALPORT: ${IDP_PORT:-8081}
       ZITADEL_EXTERNALSECURE: "false"
@@ -104,6 +115,7 @@ services:
 
   # One-shot: Zitadel (uid 1000) and idp-init (curl_user, uid 100) run as non-root, a fresh named volume is root-owned.
   idp-perms:
+    logging: *logging
     image: curlimages/curl:8.23.0
     user: root
     entrypoint: ["/bin/sh", "-c", "chown 1000:1000 /bootstrap && chown 100:101 /oidc"]
@@ -114,6 +126,7 @@ services:
   # One-shot, idempotent: creates the Averyn project and its public (PKCE) OIDC app in Zitadel, then writes
   # the generated ids to oidc.env for the backend. The PAT volume is mounted here and in idp-roles only.
   idp-init:
+    logging: *logging
     image: curlimages/curl:8.23.0
     depends_on:
       idp:
@@ -126,6 +139,13 @@ services:
       IDP_ISSUER: http://${IDP_HOST:-idp.localhost}:${IDP_PORT:-8081}
       # Public URL of the web app (must be exactly what users type): the browser app's redirect is registered with it.
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:${WEB_PORT:-8082}}
+      # The mail server for the verification of an address and the password reset. Unset: no mail.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_TLS: ${SMTP_TLS:-true}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Averyn}
     entrypoint: ["/bin/sh", "/idp-init.sh"]
     volumes:
       - idp-bootstrap:/bootstrap:ro
@@ -135,6 +155,7 @@ services:
   # Gives each person the role to delete their own sign-in (ADR-0038). Next to the identity provider and not in the
   # backend, which must never hold this token.
   idp-roles:
+    logging: *logging
     image: curlimages/curl:8.23.0
     restart: unless-stopped
     depends_on:
@@ -149,6 +170,7 @@ services:
       - ./idp-roles.sh:/idp-roles.sh:ro
 
   backend:
+    logging: *logging
     build:
       context: ../..
       dockerfile: infrastructure/docker/backend.Dockerfile
@@ -195,6 +217,7 @@ services:
 
   # Web app (TDD-0003): static SPA + reverse proxy for /v1. Browse to WEB_ORIGIN (default http://localhost:8082).
   web:
+    logging: *logging
     build:
       context: ../../apps/web
       dockerfile: ../../infrastructure/docker/web.Dockerfile
