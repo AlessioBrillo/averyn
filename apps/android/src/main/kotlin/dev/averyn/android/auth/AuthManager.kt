@@ -32,6 +32,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
+import java.security.MessageDigest
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -58,6 +59,13 @@ internal fun sameOrigin(
         runCatching { URI(text) }.getOrNull()?.takeIf { it.host != null }?.let { Triple(it.scheme, it.host, it.port) }
     return origin(url) != null && origin(url) == origin(issuer)
 }
+
+/** SHA-256 of [parts], in hexadecimal. The separator cannot be in a URL or in a subject. */
+internal fun digestOf(vararg parts: String): String =
+    MessageDigest
+        .getInstance("SHA-256")
+        .digest(parts.joinToString("\n").encodeToByteArray())
+        .joinToString("") { "%02x".format(it) }
 
 /** Debug builds only: like AppAuth's default builder, but it also opens plain-HTTP URLs (the dev stack). */
 private object CleartextConnectionBuilder : ConnectionBuilder {
@@ -110,6 +118,26 @@ class AuthManager(
 
     val isSignedIn: Boolean get() = state?.isAuthorized == true
 
+    /**
+     * Which account of which server is signed in, as a digest that only serves to be compared; null when none is, or
+     * when the identity provider does not say who it is.
+     */
+    val accountKey: String?
+        get() {
+            if (!isSignedIn) return null
+            prefs.getString(KEY_ACCOUNT, null)?.let { return it }
+            // A refresh can answer without an identity token: what the sign-in said is remembered.
+            val token = state?.parsedIdToken ?: return null
+            val key = digestOf(serverUrl.orEmpty(), token.issuer, token.subject)
+            prefs.edit { putString(KEY_ACCOUNT, key) }
+            return key
+        }
+
+    /** The account the sync states on this phone are about. It outlives the session. */
+    var syncOwner: String?
+        get() = prefs.getString(KEY_SYNC_OWNER, null)
+        set(value) = prefs.edit { putString(KEY_SYNC_OWNER, value) }
+
     /** The intent that opens the system browser at the IdP's login page. Throws if the server cannot be reached. */
     suspend fun signInIntent(): Intent =
         // offline_access: a refresh token, so background sync keeps working.
@@ -142,7 +170,11 @@ class AuthManager(
     }
 
     /** Finishes sign-in from the browser's result intent: exchanges the code for tokens and stores the session. */
-    suspend fun completeSignIn(data: Intent) = persist(exchange(data))
+    suspend fun completeSignIn(data: Intent) {
+        val fresh = exchange(data)
+        prefs.edit { remove(KEY_ACCOUNT) }
+        persist(fresh)
+    }
 
     private suspend fun exchange(data: Intent): AuthState {
         val response =
@@ -242,6 +274,7 @@ class AuthManager(
     fun signOut() {
         state = null
         storage.clear()
+        prefs.edit { remove(KEY_ACCOUNT) }
         onSessionEnded?.invoke()
     }
 
@@ -358,6 +391,8 @@ class AuthManager(
 
     private companion object {
         const val KEY_SERVER_URL = "server_url"
+        const val KEY_ACCOUNT = "account"
+        const val KEY_SYNC_OWNER = "sync_owner"
         const val KEY_API_VERSION = "api_version"
         const val KEY_MIN_CLIENT_VERSION = "min_client_version"
         const val KEY_MAP_STYLE_URL = "map_style_url"

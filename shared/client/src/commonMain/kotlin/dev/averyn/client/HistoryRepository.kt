@@ -677,6 +677,7 @@ internal fun SyncStatus.toHistorySyncState(): HistorySyncState =
         SyncState.UPLOADING -> HistorySyncState.UPLOADING
         SyncState.READY -> HistorySyncState.SYNCED
         SyncState.FAILED_RETRYABLE -> HistorySyncState.FAILED_RETRYABLE
+        SyncState.KEPT_LOCAL -> HistorySyncState.KEPT_LOCAL
         SyncState.FAILED_PERMANENT ->
             if (lastError ==
                 DELETED_ON_SERVER

@@ -293,6 +293,12 @@ internal fun HistorySection(
                         }
                     },
                     onDelete = { toDelete = item },
+                    onUpload = {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { app.uploadKept(item.activityId) }
+                            deviceData = app.history().deviceData()
+                        }
+                    },
                     onHealth = { startHealth(item.activityId) },
                     onCard = {
                         scope.launch {
@@ -552,6 +558,7 @@ private fun DeviceRowView(
     onDelete: () -> Unit,
     onHealth: () -> Unit,
     onCard: () -> Unit,
+    onUpload: () -> Unit,
 ) {
     Column(
         modifier =
@@ -570,6 +577,9 @@ private fun DeviceRowView(
             Button(onClick = { onExport(ExportKind.DIAGNOSTICS) }) { Text(stringResource(R.string.export_diagnostics)) }
             Button(onClick = { onExport(ExportKind.RAW) }) { Text(stringResource(R.string.export_raw)) }
             Button(onClick = onDelete) { Text(stringResource(R.string.delete)) }
+        }
+        if (signedIn && item.syncState == HistorySyncState.KEPT_LOCAL) {
+            Button(onClick = onUpload) { Text(stringResource(R.string.upload_kept)) }
         }
         // A finished activity can be saved to the health platform of the phone, at the user's request.
         if (item.summary != null) {
@@ -596,6 +606,7 @@ private fun syncLabel(
             HistorySyncState.FAILED_RETRYABLE -> R.string.sync_failed_retryable
             HistorySyncState.FAILED_PERMANENT -> R.string.sync_failed_permanent
             HistorySyncState.DELETED_ON_SERVER -> R.string.sync_deleted_on_server
+            HistorySyncState.KEPT_LOCAL -> R.string.sync_only_here
         },
     )
 

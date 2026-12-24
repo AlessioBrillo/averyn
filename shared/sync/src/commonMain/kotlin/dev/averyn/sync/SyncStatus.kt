@@ -27,6 +27,9 @@ enum class SyncState {
 
     /** The server rejected the file (409 / 413 / 422 / other 4xx): retrying the same bytes cannot work. */
     FAILED_PERMANENT,
+
+    /** The user chose to keep it on this phone when they signed in to another account: uploaded only if they ask. */
+    KEPT_LOCAL,
 }
 
 @Serializable
@@ -37,11 +40,19 @@ data class SyncStatus(
     val lastError: String? = null,
     /** The server's id for the activity, once uploaded. */
     val serverActivityId: String? = null,
+    /**
+     * Of a sidecar recorded under another account (see [SyncStatusStore.startOver]): it goes up only once this account
+     * gives the consent, and a refusal does not delete the only copy.
+     */
+    val inherited: Boolean = false,
 )
 
 /**
  * Persists one [SyncStatus] per activity as `<activityId>.sync.json` next to the activity's `.jsonl`; the
  * ADR-0015 store itself is never touched. Written to a temp file and renamed, so a kill leaves the old status.
+ *
+ * The statuses are about one account of one server. When another one signs in, the app asks the user and then calls
+ * [startOver] or [keepAll] before the next upload (TDD-0002 §5.3).
  */
 class SyncStatusStore(
     private val store: ActivityStore,
@@ -130,6 +141,37 @@ class SyncStatusStore(
     fun delete(activityId: String) {
         val path = pathFor(activityId)
         if (SystemFileSystem.exists(path)) SystemFileSystem.delete(path)
+    }
+
+    /** Whether anything on this device was ever uploaded, tried or kept. */
+    fun hasAny(): Boolean = SystemFileSystem.list(directory).any { it.name.endsWith(".sync.json") }
+
+    /** How many activities of this device could be uploaded. */
+    fun finishedCount(): Int = store.list().count { isFinished(it.activityId) }
+
+    /** Another account takes everything on this device: every activity is due again. Safe to repeat. */
+    fun startOver() = store.list().forEach { uploadAgain(it.activityId) }
+
+    /**
+     * Another account signs in and takes nothing of what is on this device. [exceptId] is the activity being recorded:
+     * it belongs to who is signed in when it ends. Safe to repeat.
+     */
+    fun keepAll(exceptId: String? = null) =
+        store.list().forEach { if (it.activityId != exceptId) write(it.activityId, SyncStatus(SyncState.KEPT_LOCAL)) }
+
+    /** The activity is due again, for an account that may not have given the consents of its sidecars. */
+    fun uploadAgain(activityId: String) {
+        val inherited = SyncStatus(SyncState.QUEUED, inherited = true)
+        // The sidecars first: a kill in between must not leave them to an account that would refuse and delete them.
+        if (store.hasRr(activityId)) writeRr(activityId, inherited) else deleteRr(activityId)
+        for (kind in SynapseSidecarKind.entries) {
+            if (store.hasSynapse(activityId, kind)) {
+                writeSynapse(activityId, kind, inherited)
+            } else {
+                deleteSynapse(activityId, kind)
+            }
+        }
+        delete(activityId)
     }
 
     /** Throws the status of the heart-rate sidecar away. */

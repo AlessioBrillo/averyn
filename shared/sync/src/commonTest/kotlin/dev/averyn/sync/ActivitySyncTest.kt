@@ -31,6 +31,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+private const val NO_CONSENT = """{"error":"signal_quality consent not granted"}"""
+
 class ActivitySyncTest {
     private lateinit var dir: Path
     private lateinit var store: ActivityStore
@@ -219,7 +221,7 @@ class ActivitySyncTest {
             val result =
                 sync { request ->
                     if (request.url.toString().endsWith("/rr")) {
-                        respond("", HttpStatusCode.Forbidden)
+                        respond(NO_CONSENT, HttpStatusCode.Forbidden)
                     } else {
                         respond(
                             """{"id":"srv-1"}""",
@@ -417,7 +419,8 @@ class ActivitySyncTest {
             finishedActivity("a1", startedAtMs = 1_000)
             finishedActivity("a2", startedAtMs = 2_000)
 
-            val result = sync(failing(HttpStatusCode.Forbidden)).syncPending("tok")
+            val result =
+                sync { respond("""{"error":"account was deleted"}""", HttpStatusCode.Forbidden) }.syncPending("tok")
 
             assertEquals(1, requests.size)
             assertEquals(1, result.permanent)
@@ -454,9 +457,10 @@ class ActivitySyncTest {
 
     private fun synapseAnswer(
         code: HttpStatusCode,
+        body: String = "",
     ): suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData =
         { request ->
-            if ("/synapse/" in request.url.encodedPath) respond("", code) else created(this, request)
+            if ("/synapse/" in request.url.encodedPath) respond(body, code) else created(this, request)
         }
 
     @Test
@@ -494,7 +498,7 @@ class ActivitySyncTest {
     fun aRefusalForConsentOrDeletionIsPermanentAndTakesTheLocalCopyWithIt() =
         runTest {
             withSynapse("a1", SynapseSidecarKind.FEATURES)
-            sync(synapseAnswer(HttpStatusCode.Forbidden)).syncPending("tok")
+            sync(synapseAnswer(HttpStatusCode.Forbidden, NO_CONSENT)).syncPending("tok")
             assertEquals(
                 SyncStatus(SyncState.FAILED_PERMANENT, 1, "CONSENT_REVOKED"),
                 statuses.readSynapse("a1", SynapseSidecarKind.FEATURES),
@@ -559,5 +563,112 @@ class ActivitySyncTest {
             withSynapse("a1", SynapseSidecarKind.FEATURES)
             val result = sync(synapseAnswer(HttpStatusCode.Unauthorized)).syncPending("tok")
             assertTrue(result.needsLogin)
+        }
+
+    // --- Another account, or another server (TDD-0002 §5.3)
+
+    private fun withRr(id: String) {
+        finishedActivity(id)
+        store.ensureRrMetadata(ActivityMetadata(id, Sport.RUN, 1_000))
+        store.appendRrInterval(id, RrInterval(1_000, 1_000, 857))
+    }
+
+    @Test
+    fun anotherAccountThatTakesEverythingGetsWhatTheFirstOneAlreadyHad() =
+        runTest {
+            finishedActivity("a1")
+            sync(created).syncPending("first")
+            requests.clear()
+
+            statuses.startOver()
+            val result = sync(created).syncPending("second")
+
+            assertEquals(1, result.uploaded)
+            assertEquals("Bearer second", requests.single().headers[HttpHeaders.Authorization])
+        }
+
+    @Test
+    fun anotherAccountThatTakesNothingGetsOnlyWhatIsRecordedFromThenOn() =
+        runTest {
+            finishedActivity("uploaded")
+            sync(created).syncPending("first")
+            finishedActivity("waiting", startedAtMs = 2_000)
+            recordingActivity("live")
+            requests.clear()
+
+            statuses.keepAll(exceptId = "live")
+            finishedActivity("later", startedAtMs = 9_000)
+            sync(created).syncPending("second")
+
+            assertEquals(listOf("/v1/activities/later"), requests.map { it.url.encodedPath })
+            assertEquals(SyncState.KEPT_LOCAL, statuses.statusOf("uploaded").state)
+            assertEquals(SyncState.LOCAL_ONLY, statuses.statusOf("live").state)
+
+            statuses.uploadAgain("waiting")
+            assertEquals(1, sync(created).syncPending("second").uploaded)
+        }
+
+    @Test
+    fun anInheritedSidecarWaitsForTheConsentAndIsNeverDeletedByARefusal() =
+        runTest {
+            withRr("a1")
+            sync(created).syncPending("first")
+            statuses.startOver()
+            requests.clear()
+
+            sync(created).syncPending("second")
+            assertTrue(requests.none { it.url.encodedPath.endsWith("/rr") }, "no consent of this account")
+
+            // The consent as this phone knows it is old: the server refuses.
+            sync { respond("""{"error":"rr_recording consent not granted"}""", HttpStatusCode.Forbidden) }
+                .apply { consentScopes = setOf("rr_recording") }
+                .syncPending("second")
+            assertTrue(store.hasRr("a1"))
+
+            sync(created).apply { consentScopes = setOf("rr_recording") }.syncPending("second")
+            assertEquals(SyncState.READY, statuses.readRr("a1")?.state)
+        }
+
+    // --- Refusals that are not an answer of the server
+
+    @Test
+    fun aForbiddenFromAProxyIsRetriedAndDeletesNothing() =
+        runTest {
+            withRr("a1")
+            sync(failing(HttpStatusCode.Forbidden)).syncPending("tok")
+            assertEquals(SyncStatus(SyncState.FAILED_RETRYABLE, 1, "HTTP_403"), statuses.statusOf("a1"))
+
+            sync { request ->
+                if (request.url.encodedPath.endsWith("/rr")) {
+                    respond("", HttpStatusCode.Forbidden)
+                } else {
+                    created(this, request)
+                }
+            }.syncPending("tok")
+            assertEquals(SyncState.FAILED_RETRYABLE, statuses.readRr("a1")?.state)
+            assertTrue(store.hasRr("a1"))
+        }
+
+    @Test
+    fun aWrongAddressIsRetriedAndTheUserCanAskAgainForWhatWasRefused() =
+        runTest {
+            finishedActivity("a1")
+            sync(failing(HttpStatusCode.NotFound)).syncPending("tok")
+            assertEquals(SyncState.FAILED_RETRYABLE, statuses.statusOf("a1").state)
+
+            sync(failing(HttpStatusCode.MethodNotAllowed)).syncPending("tok")
+            assertEquals(SyncState.FAILED_PERMANENT, statuses.statusOf("a1").state)
+            assertEquals(0, sync(created).syncPending("tok").uploaded)
+            assertEquals(1, sync(created).apply { retryRefused = true }.syncPending("tok").uploaded)
+        }
+
+    @Test
+    fun aRefusedFileIsNotSentAgainEvenIfTheUserAsks() =
+        runTest {
+            finishedActivity("a1")
+            sync(failing(HttpStatusCode.UnprocessableEntity)).syncPending("tok")
+            requests.clear()
+            sync(created).apply { retryRefused = true }.syncPending("tok")
+            assertTrue(requests.isEmpty())
         }
 }
