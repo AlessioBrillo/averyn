@@ -13,9 +13,11 @@ import kotlin.system.exitProcess
 private const val USAGE = """usage: campaign evaluate <diagnostics.json> --row S15 [options]
   --row <ID>              the scenario of docs/testing/device-matrix.md (S1-S8, S10, S11, S15, S19, S29 are checked by number)
   --ref <strap.fit>       the strap's own FIT file (S15, S29)
-  --gpx <activity.gpx>    the exported GPX, validated against the GPX 1.1 schema (S1)
+  --gpx <activity.gpx>    the exported GPX, validated against the GPX 1.1 schema (S1, S11);
+                          default: the check the app made itself, when the report has one
   --xsd <gpx-1.1.xsd>     default: tests/gps-fixtures/schema/gpx-1.1.xsd
-  --kill-at <instant>     the instant of the kill: ISO (2026-11-09T10:15:30Z) or the epoch milliseconds adb-kill.sh prints (S5)
+  --kill-at <instant>     the instant of the kill: ISO (2026-11-09T10:15:30Z) or the epoch milliseconds adb-kill.sh prints (S5);
+                          default: the one the phone recorded, when the report names exactly one
   --paused-s <seconds>    the sum of the pauses you timed (S3)
   --ref-distance-m <m>    the reference distance of the route (S1)
   --date <YYYY-MM-DD>     default: today
@@ -31,7 +33,9 @@ fun main(args: Array<String>) {
         usage("options come in pairs: --name value")
     }
     val row = options["--row"] ?: usage("--row is required")
-    val (report, device) = parseExport(File(args[1]).readText())
+    val export = File(args[1]).readText()
+    val (report, device) = parseExport(export)
+    val exits = parseProcessExits(export)
 
     val reference =
         options["--ref"]?.let { path ->
@@ -58,15 +62,15 @@ fun main(args: Array<String>) {
             device = device,
             hrReference = reference,
             gpxValid = gpxValid,
-            killAtMs = options["--kill-at"]?.let(::parseKillAt),
+            gpxCheck = parseGpxCheck(export),
+            killAtMs = options["--kill-at"]?.let(::parseKillAt) ?: killFromExits(report, exits),
             referenceDistanceM = options["--ref-distance-m"]?.toDouble(),
             expectedPausedMs = options["--paused-s"]?.let { (it.toDouble() * 1000).toLong() },
         )
     val result = evaluate(row, input)
     println(render(result, input, options["--date"] ?: LocalDate.now().toString()))
     // A kill the platform recorded explains a red S5/S6/S11 row: it belongs in the Notes by hand.
-    val exits = parseProcessExits(File(args[1]).readText())
-    if (exits.isNotEmpty()) println("process exits: ${exits.joinToString()}")
+    if (exits.isNotEmpty()) println("process exits: ${exits.joinToString { "${it.reason}@${it.atMs}" }}")
     exitProcess(
         when (result.verdict) {
             Verdict.PASS -> 0

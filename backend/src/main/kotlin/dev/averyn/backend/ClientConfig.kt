@@ -5,6 +5,7 @@ import dev.averyn.api.ClientConfig
 import dev.averyn.api.IdentityDeletion
 import dev.averyn.api.SemanticVersion
 import dev.averyn.backend.auth.OidcConfig
+import dev.averyn.backend.consent.ConsentScope
 import io.ktor.server.application.Application
 import io.ktor.server.response.respond
 import io.ktor.server.routing.get
@@ -24,6 +25,8 @@ fun Application.clientConfig(
     privacyPolicyUrl: String? = null,
     termsUrl: String? = null,
     identityDeletion: IdentityDeletion? = null,
+    social: Boolean = true,
+    consentScopes: Set<String> = ConsentScope.ALL,
 ) {
     // A minimum that is not a version is a configuration mistake: it is ignored (and logged), never fatal —
     // the server has to keep serving its clients.
@@ -47,6 +50,8 @@ fun Application.clientConfig(
             privacyPolicyUrl = legalUrl("privacy policy", privacyPolicyUrl),
             termsUrl = legalUrl("terms", termsUrl),
             identityDeletion = identityDeletion?.takeIf { onIssuerOrigin(oidc.issuer, it.url) },
+            social = social,
+            consentScopes = consentScopes.toList(),
         )
     routing {
         get("/v1/client-config") { call.respond(config) }

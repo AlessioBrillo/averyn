@@ -369,4 +369,12 @@ export const it: Record<string, string> = {
     'Attività registrate: {recorded}. Importate: {imported}. Con frequenza cardiaca: {heartRate}.',
   'It also keeps your profile, your private zones and your consents, which are on this page. What is only on your phone is listed in the settings of the app.':
     'Conserva anche il profilo, le zone private e i consensi, che trovi in questa pagina. Quello che è solo sul telefono è elencato nelle impostazioni dell’app.',
+  'Use this server in the app':
+    "Usa questo server nell'app",
+  'Open this page on the phone where the app is installed, then tap the link. The app asks before it changes anything.':
+    "Apri questa pagina sul telefono dove hai installato l'app, poi tocca il link. L'app chiede conferma prima di cambiare qualcosa.",
+  'Open the app':
+    "Apri l'app",
+  'If nothing happens, write this address in the app, under Settings › Advanced: {origin}':
+    "Se non succede nulla, scrivi questo indirizzo nell'app, in Impostazioni › Avanzate: {origin}",
 }

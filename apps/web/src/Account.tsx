@@ -25,7 +25,12 @@ const DELETE_WORD = 'delete'
  * The scopes the user can grant here, one by one (ADR-0021, ADR-0030): what a sensor may record. Granting one never
  * implies another; the raw signals are the most identifying data a band has and have their own.
  */
-const GRANTABLE_SCOPES = ['rr_recording', 'signal_quality', 'stress_monitoring', 'hrv_analysis', 'raw_signals'] as const
+const GRANTABLE_SCOPES = ['rr_recording', 'signal_quality', 'stress_monitoring', 'hrv_analysis', 'raw_signals']
+
+/** The scopes to offer: those of this page that the instance asks for and the person has not answered yet. */
+export function scopesToOffer(offered: string[] | null | undefined, answered: { scope: string }[]): string[] {
+  return GRANTABLE_SCOPES.filter((s) => (offered ?? GRANTABLE_SCOPES).includes(s) && !answered.some((g) => g.scope === s))
+}
 
 function scopeDescription(scope: string): string {
   switch (scope) {
@@ -87,11 +92,14 @@ export function Account({
   onUnauthorized,
   onProfileSaved,
   identityDeletion,
+  consentScopes,
 }: {
   onUnauthorized: () => void
   onProfileSaved: (profile: UserProfile) => void
   /** Null when the sign-in cannot be deleted from here: the text says where. */
   identityDeletion: IdentityDeletion | null
+  /** What the instance asks for (`ClientConfig.consentScopes`). */
+  consentScopes?: string[] | null
 }) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
@@ -267,71 +275,74 @@ export function Account({
           {t('Delete my account')}
         </button>
       </section>
-      <section>
-        <h3>{t('Sensor data consent')}</h3>
-        <p>
-          {t(
-            'Some sensors (a heart-rate strap, a Synapse band) can record beat-to-beat intervals, derived values and raw signals. That is health data: Averyn only stores each kind while you consent to it, one scope at a time, and you can withdraw a consent at any time. Withdrawing stops new recordings immediately and deletes what was uploaded for that scope.',
-          )}
-        </p>
-        {consentsLoaded ? (
-          <table>
-            <thead>
-              <tr>
-                <th>{t('Scope')}</th>
-                <th>{t('Granted')}</th>
-                <th>{t('Revoked')}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {consents.length === 0 && (
+      {/* Nothing asked and nothing given: no section. A grant from before is always here, to be withdrawn. */}
+      {(consentScopes?.length !== 0 || consents.length > 0) && (
+        <section>
+          <h3>{t('Sensor data consent')}</h3>
+          <p>
+            {t(
+              'Some sensors (a heart-rate strap, a Synapse band) can record beat-to-beat intervals, derived values and raw signals. That is health data: Averyn only stores each kind while you consent to it, one scope at a time, and you can withdraw a consent at any time. Withdrawing stops new recordings immediately and deletes what was uploaded for that scope.',
+            )}
+          </p>
+          {consentsLoaded ? (
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={4}>{t('No consent grants yet.')}</td>
+                  <th>{t('Scope')}</th>
+                  <th>{t('Granted')}</th>
+                  <th>{t('Revoked')}</th>
+                  <th></th>
                 </tr>
-              )}
-              {consents.map((g) => (
-                <tr key={g.scope}>
-                  <td>
-                    {g.scope}
-                    <br />
-                    <small>{scopeDescription(g.scope)}</small>
-                  </td>
-                  <td>{formatDateTime(g.grantedAt)}</td>
-                  <td>{g.revokedAt == null ? '—' : formatDateTime(g.revokedAt)}</td>
-                  <td>
-                    {g.revokedAt == null ? (
-                      <button onClick={() => revoke(g.scope)} disabled={busy}>
-                        {t('Revoke')}
+              </thead>
+              <tbody>
+                {consents.length === 0 && (
+                  <tr>
+                    <td colSpan={4}>{t('No consent grants yet.')}</td>
+                  </tr>
+                )}
+                {consents.map((g) => (
+                  <tr key={g.scope}>
+                    <td>
+                      {g.scope}
+                      <br />
+                      <small>{scopeDescription(g.scope)}</small>
+                    </td>
+                    <td>{formatDateTime(g.grantedAt)}</td>
+                    <td>{g.revokedAt == null ? '—' : formatDateTime(g.revokedAt)}</td>
+                    <td>
+                      {g.revokedAt == null ? (
+                        <button onClick={() => revoke(g.scope)} disabled={busy}>
+                          {t('Revoke')}
+                        </button>
+                      ) : (
+                        <span role="status">{t('Revoked')}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {scopesToOffer(consentScopes, consents).map((scope) => (
+                  <tr key={scope}>
+                    <td>
+                      {scope}
+                      <br />
+                      <small>{scopeDescription(scope)}</small>
+                    </td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>
+                      <button onClick={() => grant(scope)} disabled={busy}>
+                        {t('Grant')}
                       </button>
-                    ) : (
-                      <span role="status">{t('Revoked')}</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {GRANTABLE_SCOPES.filter((scope) => !consents.some((g) => g.scope === scope)).map((scope) => (
-                <tr key={scope}>
-                  <td>
-                    {scope}
-                    <br />
-                    <small>{scopeDescription(scope)}</small>
-                  </td>
-                  <td>—</td>
-                  <td>—</td>
-                  <td>
-                    <button onClick={() => grant(scope)} disabled={busy}>
-                      {t('Grant')}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p>{t('Loading…')}</p>
-        )}
-      </section>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p>{t('Loading…')}</p>
+          )}
+        </section>
+      )}
       {failed && <p role="alert">{failed}</p>}
     </>
   )

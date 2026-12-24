@@ -42,12 +42,16 @@ fun interface ConsentDataDeletion {
  *
  * Revocation answers 204 even when nothing was granted: idempotent, and the caller can't distinguish "never
  * granted" from "revoked" (no enumeration of which scopes a user considered).
+ *
+ * A scope this instance does not offer cannot be granted, and a grant it already has counts as not given; it is still
+ * listed and can still be revoked, so that a person can always see and delete what was stored for it.
  */
 fun Application.consent(
     db: DataSource,
+    offered: Set<String> = ConsentScope.ALL,
     deletion: ConsentDataDeletion,
 ): ConsentStore {
-    val store = ConsentStore(db)
+    val store = ConsentStore(db, offered)
     perUserRateLimit()
 
     routing {
@@ -59,10 +63,11 @@ fun Application.consent(
                         withContext(Dispatchers.IO) { store.list(owner) }
                     call.respond(
                         grants.map {
-                            mapOf(
-                                "scope" to it.scope,
-                                "grantedAt" to it.grantedAt.toString(),
-                                "revokedAt" to it.revokedAt?.toString(),
+                            dev.averyn.api.ConsentGrant(
+                                scope = it.scope,
+                                grantedAt = it.grantedAt.toString(),
+                                revokedAt = it.revokedAt?.toString(),
+                                offered = it.scope in store.offered,
                             )
                         },
                     )
@@ -76,6 +81,13 @@ fun Application.consent(
                     }
                     if (scope !in ConsentScope.ALL) {
                         call.respond(HttpStatusCode.BadRequest, mapOf("error" to "unknown consent scope"))
+                        return@post
+                    }
+                    if (scope !in store.offered) {
+                        call.respond(
+                            HttpStatusCode.UnprocessableEntity,
+                            mapOf("error" to "this server does not offer this consent"),
+                        )
                         return@post
                     }
                     val owner = call.owner(db) ?: return@post
@@ -123,6 +135,24 @@ object ConsentScope {
     /** The band's raw ECG, PPG and IMU streams (L1R). The most identifying data the band has: its own scope. */
     val RAW_SIGNALS = "raw_signals"
     val ALL = setOf(RR_RECORDING, HRV_ANALYSIS, SIGNAL_QUALITY, STRESS_MONITORING, RAW_SIGNALS)
+
+    /**
+     * The scopes named in the configuration, separated by commas: nothing means all of them, `none` means none. A name
+     * that is not a scope stops the server: a typing mistake must not decide which health data is asked for.
+     */
+    fun offeredBy(value: String?): Set<String> {
+        val names =
+            value
+                ?.split(',')
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                .orEmpty()
+        if (names.isEmpty()) return ALL
+        if (names == listOf("none")) return emptySet()
+        val unknown = names - ALL
+        require(unknown.isEmpty()) { "AVERYN_CONSENT_SCOPES: $unknown is not one of $ALL, or none" }
+        return names.toSet()
+    }
 }
 
 /** The caller's Averyn user id, or null after answering 403 because the account was deleted (ADR-0017). */

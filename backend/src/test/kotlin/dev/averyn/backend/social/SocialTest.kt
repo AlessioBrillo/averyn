@@ -36,6 +36,8 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.auth.jwt.JWTPrincipal
+import io.ktor.server.routing.getAllRoutes
+import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import kotlinx.io.files.Path
 import kotlinx.serialization.builtins.ListSerializer
@@ -1036,4 +1038,55 @@ class SocialTest {
         }
 
     private fun rawExists(key: String) = raw.exists(key)
+
+    @Test
+    fun withTheSocialPartOffOnlyTheOwnersOwnActivityIsServed() =
+        testApplication {
+            var routes = emptySet<String>()
+            application {
+                content()
+                auth(idp.config, idp.jwks)
+                social(db, raw, enabled = false)
+                routes = routing { }.getAllRoutes().map { "/v1/" + it.toString().substringAfter("/v1/") }.toSet()
+                activities(db, raw)
+            }
+            // An allowlist: a new social route must not be served by an instance that switched them off.
+            startApplication()
+            assertEquals(
+                setOf("/v1/activities/{id}/visibility/(method:PUT)", "/v1/activities/{id}/details/(method:PUT)"),
+                routes,
+            )
+
+            val aliceId = idOf(alice)
+            confirmAge(aliceId)
+            val shared = insertActivity(aliceId, "link")
+            val token = "a".repeat(32)
+            db.connection.use {
+                it.createStatement().execute("UPDATE activities SET share_token = '$token' WHERE id = '$shared'")
+            }
+            assertEquals(HttpStatusCode.NotFound, client.get("/v1/shared/$token").status)
+            for (path in listOf("feed", "me/public-profile", "users/$aliceId", "users/$aliceId/activities")) {
+                assertEquals(HttpStatusCode.NotFound, client.get("/v1/$path") { bearerAuth(alice) }.status, path)
+            }
+
+            suspend fun visibility(value: String) =
+                client.put("/v1/activities/$shared/visibility") {
+                    bearerAuth(alice)
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"visibility":"$value"}""")
+                }
+            for (value in listOf("public", "followers", "link")) {
+                assertEquals(HttpStatusCode.UnprocessableEntity, visibility(value).status, value)
+            }
+            assertEquals("link", scalar("SELECT visibility FROM activities WHERE id = '$shared'"))
+            assertEquals(HttpStatusCode.OK, visibility("private").status)
+            assertEquals("private", scalar("SELECT visibility FROM activities WHERE id = '$shared'"))
+            val details =
+                client.put("/v1/activities/$shared/details") {
+                    bearerAuth(alice)
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"title":"Morning"}""")
+                }
+            assertEquals(HttpStatusCode.OK, details.status)
+        }
 }

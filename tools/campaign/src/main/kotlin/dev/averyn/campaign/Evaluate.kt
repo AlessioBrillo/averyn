@@ -5,11 +5,13 @@ import dev.averyn.domain.ActivityState
 import dev.averyn.domain.Reason
 import dev.averyn.tracking.DeviceInfo
 import dev.averyn.tracking.DiagnosticsReport
+import dev.averyn.tracking.GpxCheck
 import dev.averyn.tracking.ProcessExit
 import dev.averyn.tracking.QualityFlag
 import dev.averyn.tracking.QualityGrade
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
 import kotlin.math.abs
 
@@ -48,6 +50,8 @@ class Inputs(
     val device: DeviceInfo,
     val hrReference: HrReference? = null,
     val gpxValid: Boolean? = null,
+    /** The app's own check of its GPX (`diagnostics-v7`); null in an older export. */
+    val gpxCheck: GpxCheck? = null,
     /** Wall-clock instant of the kill (S5), noted by the tester. */
     val killAtMs: Long? = null,
     val referenceDistanceM: Double? = null,
@@ -77,12 +81,32 @@ fun parseExport(json: String): Pair<DiagnosticsReport, DeviceInfo> {
     return report to device
 }
 
-/** Why the app's process ended during the activity (`diagnostics-v6`), as `REASON@ms`; empty before v6 or below Android 11. */
-fun parseProcessExits(json: String): List<String> {
+/** Why the app's process ended during the activity (`diagnostics-v6`); empty before v6 or below Android 11. */
+fun parseProcessExits(json: String): List<ProcessExit> {
     val lenient = Json { ignoreUnknownKeys = true }
     val exits = lenient.parseToJsonElement(json).jsonObject["processExits"] ?: return emptyList()
-    val list = lenient.decodeFromJsonElement(ListSerializer(ProcessExit.serializer()), exits)
-    return list.map { "${it.reason}@${it.atMs}" }
+    return lenient.decodeFromJsonElement(ListSerializer(ProcessExit.serializer()), exits)
+}
+
+/**
+ * The instant of the kill as the phone itself recorded it, for a tester with no cable (S5). Only when there is one
+ * recovery and exactly one end of the process between the last stored sample and the recovery: with anything else a
+ * person decides. The samples carry the time of the GPS and the exits the one of the phone, hence the tolerance.
+ */
+fun killFromExits(
+    report: DiagnosticsReport,
+    exits: List<ProcessExit>,
+): Long? {
+    val gap = report.recoveryGaps.singleOrNull() ?: return null
+    val before = gap.lastSampleBeforeMs ?: return null
+    return exits.singleOrNull { it.atMs in before - S5_MAX_LOSS_MS..gap.recoveredAtMs }?.atMs
+}
+
+/** What the app found reading back its own GPX (`diagnostics-v7`); null before. */
+fun parseGpxCheck(json: String): GpxCheck? {
+    val lenient = Json { ignoreUnknownKeys = true }
+    val check = lenient.parseToJsonElement(json).jsonObject["gpxCheck"] ?: return null
+    return if (check is JsonNull) null else lenient.decodeFromJsonElement(GpxCheck.serializer(), check)
 }
 
 /** The strap's average and maximum over [fromMs, toMs]; null when it has no reading in the window. */
@@ -136,13 +160,29 @@ private fun s1(input: Inputs): List<Check> {
             r.quality.grade in setOf(QualityGrade.GOOD, QualityGrade.FAIR),
             r.quality.grade.name,
         ),
-        Check("GPX validates", input.gpxValid, if (input.gpxValid == null) "give --gpx" else input.gpxValid.toString()),
+        gpxOf(input),
         Check(
             "distance within 2% of the reference",
             reference?.let { abs(r.distanceM - it) <= S1_DISTANCE_TOLERANCE * it },
             distanceDetail,
         ),
     )
+}
+
+/** The file against the schema when it was given (a tester is never asked for it), or else the app's own check. */
+private fun gpxOf(input: Inputs): Check {
+    val own = input.gpxCheck
+    return when {
+        input.gpxValid != null -> Check("GPX validates", input.gpxValid, "against the schema: ${input.gpxValid}")
+        own != null ->
+            Check(
+                "GPX is whole (checked by the app; the schema is a test of the build)",
+                own.isGood(input.report.recordingSamples),
+                "${own.points} points for ${input.report.recordingSamples} samples, ${own.badPoints} bad, " +
+                    "${own.segments} segment(s), well formed: ${own.wellFormed}",
+            )
+        else -> Check("GPX validates", null, "give --gpx")
+    }
 }
 
 private fun s2(input: Inputs): List<Check> {
@@ -170,7 +210,10 @@ private fun s5(input: Inputs): List<Check> {
         Check(
             "last stored sample within 1 s of the kill",
             lossMs?.let { it <= S5_MAX_LOSS_MS },
-            if (kill == null) "give --kill-at" else "kill minus last stored sample = ${lossMs ?: "-"} ms",
+            when (kill) {
+                null -> "give --kill-at: the report does not name one kill"
+                else -> "kill minus last stored sample = ${lossMs ?: "-"} ms"
+            },
         ),
     )
 }
@@ -282,7 +325,7 @@ private fun s11(input: Inputs): List<Check> {
     val r = input.report
     return listOf(
         Check("at least 3 h", r.elapsedMs >= S11_MIN_ELAPSED_MS, "${r.elapsedMs / 60_000} min"),
-        Check("GPX validates", input.gpxValid, if (input.gpxValid == null) "give --gpx" else input.gpxValid.toString()),
+        gpxOf(input),
         Check(
             "battery drain per hour is in the report",
             r.batteryDrainPercentPerHour != null,

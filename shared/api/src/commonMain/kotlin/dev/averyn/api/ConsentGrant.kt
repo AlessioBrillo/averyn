@@ -16,4 +16,6 @@ data class ConsentGrant(
     val grantedAt: String,
     /** ISO-8601 instant when the grant was revoked, or null when still active. */
     val revokedAt: String?,
+    /** False when the instance no longer asks for this scope: the grant counts as not given, but can be revoked. */
+    val offered: Boolean = true,
 )

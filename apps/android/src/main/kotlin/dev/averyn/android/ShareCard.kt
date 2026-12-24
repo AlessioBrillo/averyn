@@ -242,24 +242,34 @@ private suspend fun shareCard(
     context: Context,
     card: Bitmap,
 ): Boolean {
-    val uri =
+    val file =
         withContext(Dispatchers.IO) {
             try {
                 val file = File(context.cacheDir, "share/averyn.png")
                 file.parentFile?.mkdirs()
                 file.outputStream().use { card.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                FileProvider.getUriForFile(context, "${context.packageName}.share", file)
+                file
             } catch (_: IOException) {
                 null
             }
         } ?: return false
+    shareFile(context, file, "image/png")
+    return true
+}
+
+/** Lends [file], which must be in the `share` folder of the cache (share_paths.xml), to the app the user picks. */
+internal fun shareFile(
+    context: Context,
+    file: File,
+    mimeType: String,
+) {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.share", file)
     val send =
         Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
+            type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
             clipData = ClipData.newRawUri(null, uri) // the read grant follows the clip data through the chooser
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     context.startActivity(Intent.createChooser(send, null))
-    return true
 }

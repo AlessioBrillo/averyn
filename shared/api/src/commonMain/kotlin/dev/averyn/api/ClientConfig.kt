@@ -33,6 +33,10 @@ data class ClientConfig(
     val termsUrl: String? = null,
     /** How a person deletes their own sign-in at the identity provider (ADR-0038), or null when it does not offer it. */
     val identityDeletion: IdentityDeletion? = null,
+    /** Whether this instance has the social part: profiles, people, feed, shared links (ADR-0036). */
+    val social: Boolean = true,
+    /** The sensor consents a person can give on this instance; null from a server that does not say, which has them all. */
+    val consentScopes: List<String>? = null,
 )
 
 /**

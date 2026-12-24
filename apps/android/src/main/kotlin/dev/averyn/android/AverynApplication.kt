@@ -160,6 +160,9 @@ class AverynApplication : Application() {
         }
     }
 
+    /** The server an invitation link proposed (Invitation.kt), until the user answers. */
+    var invitation: String? by mutableStateOf(null)
+
     /** The first run just asked for the permissions a recording can do without: the first Start does not ask again. */
     var permissionsAskedThisLaunch = false
 

@@ -46,7 +46,7 @@ live fix → ActivityRecorder.onSplit(SplitCue, with the average heart rate of t
 - `shared/client`: `CueSentence` (new, small) builds the text from a `SplitCue`, the profile's unit and language, and the split's average heart rate if any; the strings for the two languages are in the same file, as the units are in `UnitFormat`.
 - Android: `VoiceCues` owns the engine and the audio focus, with a queue so that two cues never overlap; `TrackingService` calls it from the recorder listener only when the setting is on.
 - The heart rate of a split comes from the samples of the snapshot window; with no strap the sentence has no heart-rate part.
-- Failure modes: no voice for the language (V3), engine slow to start (the first cue is queued, not dropped), the service killed and recovered (V1 restores the boundary), the setting turned on in the middle of a recording (the tracker starts from the current distance, so it does not say the past boundaries).
+- Failure modes: the audio focus refused (a call; from Android 17, a service that the system restarted while the app was not in front): the sentence is not said, and the recording screen tells it until one is heard; no voice for the language (V3), engine slow to start (the first cue is queued, not dropped), the service killed and recovered (V1 restores the boundary), the setting turned on in the middle of a recording (the tracker starts from the current distance, so it does not say the past boundaries).
 
 ## 6. Test strategy
 

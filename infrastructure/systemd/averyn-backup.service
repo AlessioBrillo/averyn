@@ -3,8 +3,8 @@
 Description=Averyn backup
 Requires=docker.service
 After=docker.service
-# Without this a backup that fails is only in the journal: name a unit of yours that reaches you.
-#OnFailure=notify-me@%n.service
+# A backup that fails reaches you (ALERT_URL in /etc/averyn-backup.env).
+OnFailure=averyn-alert@%n.service
 
 [Service]
 Type=oneshot
@@ -15,3 +15,6 @@ Environment=BACKUP_KEEP=14
 # Off site and encrypted, for example: BACKUP_UPLOAD_CMD=restic backup "$B" (root-only file, it can hold credentials)
 EnvironmentFile=-/etc/averyn-backup.env
 ExecStart=/bin/sh backup.sh
+# Optional: BACKUP_PING_URL, an address that expects a call every day and tells you when none came. The alert above says
+# that a backup failed; only this one says that none was tried (the host is off, the timer is not enabled).
+ExecStartPost=-/bin/sh -c '[ -z "$BACKUP_PING_URL" ] || curl -fsS -m 20 --retry 5 -o /dev/null "$BACKUP_PING_URL"'

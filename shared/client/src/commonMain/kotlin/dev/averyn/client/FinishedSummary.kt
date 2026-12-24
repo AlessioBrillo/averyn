@@ -34,7 +34,8 @@ fun HistorySyncState?.toPlace(): SummaryPlace =
             SummaryPlace.ONLY_ON_PHONE
         HistorySyncState.QUEUED, HistorySyncState.UPLOADING -> SummaryPlace.WAITING
         HistorySyncState.SYNCED -> SummaryPlace.SYNCED
-        HistorySyncState.FAILED_RETRYABLE, HistorySyncState.FAILED_PERMANENT -> SummaryPlace.TROUBLE
+        HistorySyncState.FAILED_RETRYABLE, HistorySyncState.SERVER_FULL, HistorySyncState.FAILED_PERMANENT ->
+            SummaryPlace.TROUBLE
     }
 
 /** [toPlace] for a phone that may have no session: nothing waits for an upload that cannot start. */
