@@ -8,6 +8,7 @@ import dev.averyn.domain.StateEvent
 import dev.averyn.sensors.HeartRateSample
 import dev.averyn.sensors.RrInterval
 import dev.averyn.sensors.SynapseSidecarSink
+import kotlinx.io.IOException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -346,12 +347,23 @@ class ActivityStore(
             DecodeResult.Loss(lossOf(e))
         }
 
+    /** The activities that can be read. One bad file (an I/O error) must not hide the others. */
     fun list(): List<ActivityMetadata> =
+        activityIds().mapNotNull {
+            try {
+                metadataOf(it)
+            } catch (e: IOException) {
+                null // [planLaunchRecovery] reads every id and reports the failure to the user
+            }
+        }
+
+    /** The id of every activity file, readable or not. */
+    internal fun activityIds(): List<String> =
         SystemFileSystem
             .list(directory)
             // The heart-rate sidecar (`<id>.rr.jsonl`) is not an activity of its own: it belongs to one.
             .filter { it.name.endsWith(".jsonl") && !it.name.endsWith(RR_FILE_SUFFIX) }
-            .mapNotNull { metadataOf(it.name.removeSuffix(".jsonl")) }
+            .map { it.name.removeSuffix(".jsonl") }
 
     /**
      * The state after [activityId]'s last EVENT, or null if it has none (or no file).
@@ -395,13 +407,14 @@ class ActivityStore(
     }
 
     /** Activities whose last EVENT left them RECORDING/PAUSED/STOPPING without a clean end (TDD-0001 F4). */
-    fun interrupted(): List<ActivityMetadata> =
-        list().filter { metadata ->
-            val lastState = lastStateOf(metadata.activityId)
-            lastState == ActivityState.RECORDING ||
-                lastState == ActivityState.PAUSED ||
-                lastState == ActivityState.STOPPING
-        }
+    fun interrupted(): List<ActivityMetadata> = list().filter { isInterrupted(it.activityId) }
+
+    internal fun isInterrupted(activityId: String): Boolean {
+        val lastState = lastStateOf(activityId)
+        return lastState == ActivityState.RECORDING ||
+            lastState == ActivityState.PAUSED ||
+            lastState == ActivityState.STOPPING
+    }
 
     /**
      * Removes the activities that were killed while still PREPARING and have no sample: the user pressed start and

@@ -119,6 +119,8 @@
     <string name="stop_confirm_title">Stop this activity?</string>
     <string name="stop_confirm_text">It will be saved and cannot be continued.</string>
     <string name="recovery_in_progress">Wait a moment: an interrupted activity is being restored.</string>
+    <string name="location_off">The location of the phone is off, so nothing can be recorded. Turn it on and try again.</string>
+    <string name="location_settings">Location settings</string>
     <string name="storage_failed">The phone could not write to its storage (full?). Free some space and try again.</string>
     <string name="pause">Pause</string>
     <string name="stop">Stop</string>

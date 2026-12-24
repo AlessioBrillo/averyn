@@ -3,6 +3,7 @@ package dev.averyn.android
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
@@ -77,6 +78,8 @@ internal fun RecordScreen(
     var recoveryWarning by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var permissionMessage by remember { mutableStateOf<String?>(null) }
+    // The location of the phone is off: nothing can be recorded, and the settings are one tap away.
+    var locationOff by remember { mutableStateOf(false) }
     var confirmingStop by remember { mutableStateOf(false) }
     // Reloads the history when something was finished or recovered.
     var historyVersion by remember { mutableStateOf(0) }
@@ -86,6 +89,17 @@ internal fun RecordScreen(
         val remove = app.addRecorderListener { snapshot = it }
         onDispose { remove() }
     }
+
+    // The service ends a recording that has no source before the first fix: the buttons come back, and here is why.
+    LaunchedEffect(snapshot.state) {
+        if (snapshot.state != ActivityState.FAILED) return@LaunchedEffect
+        if (hasPreciseLocation(context)) {
+            locationOff = true
+        } else {
+            permissionMessage = resources.getString(R.string.precise_location_needed)
+        }
+    }
+    OnResume { if (gpsEnabled(context)) locationOff = false }
 
     // Only one recovery at a time, for the screen and for the service restarted by the system (see the field).
     val recoveryInFlight = app.recoveryInFlight
@@ -130,8 +144,10 @@ internal fun RecordScreen(
             // The "tap to resume" notification is no longer needed once the activity has been recovered.
             NotificationManagerCompat.from(context).cancel(INTERRUPTED_NOTIFICATION_ID)
             return result
-        } catch (e: RuntimeException) {
-            if (e is CancellationException) throw e
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Exception and not RuntimeException, which an IOException is not.
             // A full disk or an unreadable file: the activity stays interrupted on disk, the app stays up.
             Log.w("Averyn", "recovery failed: ${e.javaClass.simpleName}")
             notice = resources.getString(R.string.recovery_unreadable)
@@ -192,6 +208,8 @@ internal fun RecordScreen(
 
     /** Starts the recording, or says why it could not (a full disk refuses the file: nothing was started). */
     fun startNow() {
+        locationOff = !gpsEnabled(context)
+        if (locationOff) return
         try {
             startRecording(context, app, pendingSport)
         } catch (_: IOException) {
@@ -350,6 +368,12 @@ internal fun RecordScreen(
             notice?.let { Text(it) }
             recoveryWarning?.let { Text(it) }
             permissionMessage?.let { Text(it) }
+            if (locationOff) {
+                Text(stringResource(R.string.location_off))
+                Button(onClick = {
+                    context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                }) { Text(stringResource(R.string.location_settings)) }
+            }
             val finished = finishedId?.takeIf { snapshot.state == ActivityState.IDLE || snapshot.state.isTerminal }
             if (front == AppTab.RECORD && finished != null) {
                 SummaryScreen(app, finished, onDone = { finishedId = null })
@@ -396,6 +420,8 @@ internal fun RecordScreen(
                     },
                     onResume = {
                         if (hasPreciseLocation(context)) {
+                            locationOff = !gpsEnabled(context)
+                            if (locationOff) return@Controls // resumed now, it would be paused again at once
                             val (e, t) = now()
                             try {
                                 recorder.resume(e, t)
@@ -546,6 +572,10 @@ private fun droppedRecordWarning(
     } else {
         null
     }
+
+/** Whether the source of the recording is on: the location switch of the phone. */
+private fun gpsEnabled(context: android.content.Context): Boolean =
+    context.getSystemService(LocationManager::class.java).isProviderEnabled(LocationManager.GPS_PROVIDER)
 
 private fun startRecording(
     context: android.content.Context,
