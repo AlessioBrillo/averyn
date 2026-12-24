@@ -203,6 +203,7 @@ export const it: Record<string, string> = {
   'Raw ECG, pulse wave and motion signals from a Synapse band. The most identifying data a band has.': 'ECG, onda del polso e segnali di movimento grezzi di una band Synapse. I dati più identificativi che una band possieda.',
   'ECG (band)': 'ECG (band)',
   'Pulse wave (band)': 'Onda del polso (band)',
+  'Pulse wave, green light (band)': 'Onda del polso, luce verde (band)',
   'Accelerometer': 'Accelerometro',
   'Gyroscope': 'Giroscopio',
   'Magnetometer': 'Magnetometro',

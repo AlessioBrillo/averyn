@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The contract files of the device repository (`SYNAPSE-24` MVP-2.21, contract 2.4), vendored here and
+ * The contract files of the device repository (`SYNAPSE-24` MVP-3.0, contract 2.5), vendored here and
  * pinned by checksum so that a change of the contract is a decision and not an accident (ADR-0030). The constants
  * of this module are compared with the vendored JSON: a UUID, a size or a unit that drifts fails the build.
  *
@@ -24,9 +24,9 @@ class SynapseContractPinTest {
         mapOf(
             // Retired, byte-identical: kept only because the research service UUIDs live in it, not in v2.
             "gatt_v1.json" to "0c6b9e38fccbf5510ea82741ed5b40c2b2338ce08fe47a7e5655f75a6b0688a9",
-            "gatt_v2.json" to "36e86e0e4199e5583c20c9d39cf41be812c366cd259f4411217a239d0eca39d5",
-            "raw_frame_v1.json" to "0766dc8eed00e0f13a60d3e3039c9f6c176a7941105b5f3a27411390813d63a7",
-            "consumer_v2_vectors.json" to "12124541f5812b1f1cdd99abcc639ce8ad2dc366c1df2419ae442b306d655f7a",
+            "gatt_v2.json" to "0bc801da546c868a97c99febcbe36cc5e00bfd50ed156b2850be33c8f2980d77",
+            "raw_frame_v1.json" to "58f8984ba9239ac53a12323ae3fa815679bf4f972a4c846b1396b01ffef57e6c",
+            "consumer_v2_vectors.json" to "cb8ac2ea8875b6de9dee8eeccc3c31d6930a721a3d1da5727a894b92e4eef02c",
             "raw_frame_vectors_v1.json" to "cd1f5362a8a7de619a3fcd9f697dac18fd0f59e306afb6653260332bd210ef7e",
             "band_scenarios_v1.json" to "7c5748855a9b43c3a8990a69f031336c758b14e8cd5c8702bcff0b090a6b3697",
             "session_60s.expected.json" to "987673e2207a4ee6c108325ff266034778861569130f9f990e00b032aa639287",
@@ -48,11 +48,11 @@ class SynapseContractPinTest {
     }
 
     @Test
-    fun theVendoredContractIsVersion24() {
-        assertEquals("2.4", gatt.getValue("version").jsonPrimitive.content)
+    fun theVendoredContractIsVersion25() {
+        assertEquals("2.5", gatt.getValue("version").jsonPrimitive.content)
     }
 
-    /** Since 2.3 the research UUIDs live in gatt_v2 too; the retired gatt_v1 copy must keep agreeing with them. */
+    /** Since 2.3 the research UUIDs live in gatt_v2 too; for the streams it knows, the retired gatt_v1 copy must keep agreeing with them. */
     @Test
     fun theResearchServiceOfV2IsTheOneOfTheRetiredV1() {
         val v2 = gatt.getValue("research_service").jsonObject
@@ -72,6 +72,7 @@ class SynapseContractPinTest {
                 "gyro" to SynapseRawStream.GYRO,
                 "mag" to SynapseRawStream.MAG,
                 "power" to SynapseRawStream.POWER,
+                "ppg_green" to SynapseRawStream.PPG_GREEN,
             )
         for ((name, stream) in byName) {
             assertEquals(
@@ -145,7 +146,8 @@ class SynapseContractPinTest {
                 "$name characteristic",
             )
         }
-        assertEquals(byName.size, SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS.size)
+        // PPG_GREEN came with 2.5: the retired v1 never had it, theResearchServiceOfV2 covers it.
+        assertEquals(byName.keys.size + 1, SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS.size)
     }
 
     @Test
@@ -331,7 +333,7 @@ class SynapseContractPinTest {
     /** The format a stream travels in, from the contract's table; the parser reads the format from each header. */
     private fun formatOf(stream: SynapseRawStream): SynapseRawFormat =
         when (stream) {
-            SynapseRawStream.PPG, SynapseRawStream.POWER -> SynapseRawFormat.S32
+            SynapseRawStream.PPG, SynapseRawStream.PPG_GREEN, SynapseRawStream.POWER -> SynapseRawFormat.S32
             else -> SynapseRawFormat.S16
         }
 

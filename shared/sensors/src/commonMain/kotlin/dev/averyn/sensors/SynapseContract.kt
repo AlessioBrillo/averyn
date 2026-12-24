@@ -1,6 +1,6 @@
 package dev.averyn.sensors
 
-// The GATT identifiers of a Synapse band, contract 2.4 (`contracts/gatt_v2.json` and `gatt_v1.json` of the device
+// The GATT identifiers of a Synapse band, contract 2.5 (`contracts/gatt_v2.json` and `gatt_v1.json` of the device
 // repository; vendored and pinned by checksum in the tests, ADR-0030). They are constants and not parsed at run
 // time: a test compares each one with the vendored contract, so a change of the contract fails the build.
 
@@ -31,6 +31,7 @@ val SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS: Map<SynapseRawStream, String> =
         SynapseRawStream.GYRO to "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c74",
         SynapseRawStream.MAG to "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c75",
         SynapseRawStream.POWER to "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c79",
+        SynapseRawStream.PPG_GREEN to "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c7a",
     )
 
 /** The ATT MTU a v2 feature notification needs: 27 bytes plus the 3-byte ATT header. */

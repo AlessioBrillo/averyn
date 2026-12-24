@@ -12,6 +12,9 @@ a commit on `main`; the upgrade runbook uses commit ids.
 
 ### Added
 
+- Synapse band contract 2.5: the green PPG channel (`ppg_green`) is recorded, stored
+  and shown with the other raw signals, under the same consent. Android and web;
+  iOS does not subscribe to it yet.
 - Social, slice S1 ([TDD-0018](docs/design/TDD-0018-social-graph.md)): public profile and handle, follow with
   approval, block, report, per-activity visibility (`private`, `followers`, `public`, `link`), shared link page,
   on web and Android.
