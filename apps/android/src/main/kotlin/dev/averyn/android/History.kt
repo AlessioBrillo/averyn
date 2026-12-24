@@ -292,6 +292,12 @@ internal fun HistorySection(
                             ExportKind.RAW -> raw.launch("${item.activityId}.jsonl")
                         }
                     },
+                    onShareReport = {
+                        scope.launch {
+                            val sent = shareDiagnostics(context, app.store, item.activityId)
+                            if (!sent) message = resources.getString(R.string.export_failed)
+                        }
+                    },
                     onDelete = { toDelete = item },
                     onUpload = {
                         scope.launch {
@@ -555,6 +561,7 @@ private fun DeviceRowView(
     format: UnitFormat,
     signedIn: Boolean,
     onExport: (ExportKind) -> Unit,
+    onShareReport: () -> Unit,
     onDelete: () -> Unit,
     onHealth: () -> Unit,
     onCard: () -> Unit,
@@ -575,6 +582,7 @@ private fun DeviceRowView(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { onExport(ExportKind.GPX) }) { Text("GPX") }
             Button(onClick = { onExport(ExportKind.DIAGNOSTICS) }) { Text(stringResource(R.string.export_diagnostics)) }
+            Button(onClick = onShareReport) { Text(stringResource(R.string.share_diagnostics)) }
             Button(onClick = { onExport(ExportKind.RAW) }) { Text(stringResource(R.string.export_raw)) }
             Button(onClick = onDelete) { Text(stringResource(R.string.delete)) }
         }

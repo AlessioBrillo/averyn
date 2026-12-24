@@ -90,7 +90,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-        <!-- Lends the share card, and nothing else, to the app the user picks. -->
+        <!-- Lends the share card or the diagnostics report, and nothing else, to the app the user picks. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.share"

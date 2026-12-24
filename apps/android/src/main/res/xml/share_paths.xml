@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the share card can leave through the provider: never the store of the activities. -->
+<!-- Only the share card and the diagnostics report, which holds no route, can leave through the provider: never the store. -->
 <paths>
     <cache-path name="share" path="share/" />
 </paths>

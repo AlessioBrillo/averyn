@@ -50,6 +50,7 @@
     <string name="server_lacks_it">Il server non ce l\'ha più.</string>
     <string name="kb_on_device">%1$s kB su questo dispositivo</string>
     <string name="export_diagnostics">Diagnostica</string>
+    <string name="share_diagnostics">Manda la diagnostica</string>
     <string name="export_raw">File grezzo</string>
     <string name="save_to_health">Salva in Health Connect</string>
     <string name="sync_local_only">in registrazione</string>
