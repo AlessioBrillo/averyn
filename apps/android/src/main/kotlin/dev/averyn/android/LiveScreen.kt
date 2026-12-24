@@ -160,6 +160,7 @@ internal fun LiveScreen(
         HoldToFinish(onAskFinish, onFinish)
         VoiceSwitch(app)
         if (app.voiceMissing) Text(stringResource(R.string.voice_missing))
+        if (app.voiceSilenced) Text(stringResource(R.string.voice_silenced))
         KeepScreenOn(app)
     }
 }
@@ -278,6 +279,7 @@ internal fun VoiceSwitch(app: AverynApplication) {
         on = it
         prefs.voiceCues = it
         app.voiceMissing = false
+        app.voiceSilenced = false
     }
 }
 

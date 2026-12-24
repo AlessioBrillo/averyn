@@ -333,6 +333,9 @@
     <string name="notif_paused_title">Attività in pausa</string>
     <string name="voice_every_km">Voce a ogni chilometro</string>
     <string name="voice_every_mile">Voce a ogni miglio</string>
+    <string name="local_network_text">Il tuo server è nella rete locale. Android richiede il tuo permesso perché Averyn possa raggiungerlo.</string>
+    <string name="local_network_allow">Consenti la rete locale</string>
+    <string name="voice_silenced">Il telefono non ha permesso di far sentire l\'ultimo annuncio. Al prossimo ci riprovo.</string>
     <string name="voice_missing">Questo telefono non ha una voce per questa lingua. Installane una nelle impostazioni di sintesi vocale di Android.</string>
     <string name="delete_account_sign_in_text">Elimina per sempre dal server tutte le tue attività e i dati registrati, e il tuo accesso con la sua email. Le registrazioni su questo dispositivo restano. Per confermare accedi ancora una volta. Esporta prima i tuoi dati se ne vuoi una copia.</string>
     <string name="account_and_sign_in_deleted">Il tuo account, i suoi dati e il tuo accesso sono stati eliminati. Le registrazioni su questo dispositivo restano.</string>

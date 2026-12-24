@@ -15,11 +15,13 @@ import java.util.Locale
 /**
  * Says the voice cues over whatever is playing (TDD-0022 V3, V6). The engine starts with the first sentence and ends
  * with [close]. Used on the main thread only; nothing here throws into the recording. [onNoVoice] is called when the
- * phone has no voice for the language.
+ * phone has no voice for the language, [onSilenced] with true when the phone did not let a sentence be heard and with
+ * false when it did.
  */
 internal class VoiceCues(
     private val context: Context,
     private val onNoVoice: () -> Unit,
+    private val onSilenced: (Boolean) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -96,7 +98,11 @@ internal class VoiceCues(
     ) {
         val engine = engine ?: return
         if (engine.setLanguage(Locale.forLanguageTag(language.tag)) < TextToSpeech.LANG_AVAILABLE) return onNoVoice()
-        if (speaking == 0) audio.requestAudioFocus(focus)
+        // Refused during a call, and from Android 17 to a service the system restarted while the app was not in front:
+        // what is said then nobody hears.
+        val heard = speaking > 0 || audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        onSilenced(!heard)
+        if (!heard) return
         speaking++
         if (engine.speak(sentence, TextToSpeech.QUEUE_ADD, null, "cue") != TextToSpeech.SUCCESS) ended(engine)
     }

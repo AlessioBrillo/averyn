@@ -102,7 +102,9 @@ class TrackingService : Service() {
     private var gpsLostPosted = false
 
     private val recordPrefs by lazy { RecordPrefs(this) }
-    private val voice by lazy { VoiceCues(this, onNoVoice = { app.voiceMissing = true }) }
+    private val voice by lazy {
+        VoiceCues(this, onNoVoice = { app.voiceMissing = true }, onSilenced = { app.voiceSilenced = it })
+    }
 
     private var notifiedState: ActivityState? = null
     private var notifiedMs = 0L
