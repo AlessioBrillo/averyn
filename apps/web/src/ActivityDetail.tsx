@@ -27,11 +27,14 @@ export function ActivityDetail({
   mapStyleUrl,
   onUnauthorized,
   onDeleted,
+  social,
 }: {
   id: string
   mapStyleUrl: string
   onUnauthorized: () => void
   onDeleted: () => void
+  /** Whether the instance lets an activity be shown to someone else. */
+  social: boolean
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<'notFound' | 'failed' | null>(null)
@@ -165,7 +168,7 @@ export function ActivityDetail({
         <p role="status">{t('The analysis of this activity is not available. The numbers above are still there.')}</p>
       )}
       <DetailsForm key={activity.id} activity={activity} onUnauthorized={onUnauthorized} />
-      <VisibilityControl activity={activity} onUnauthorized={onUnauthorized} />
+      {social && <VisibilityControl activity={activity} onUnauthorized={onUnauthorized} />}
       <p className="small">
         {t('Algorithms: {versions}', {
           versions: `${activity.metricsAlgorithmVersion}, ${activity.qualityAlgorithmVersion}`,

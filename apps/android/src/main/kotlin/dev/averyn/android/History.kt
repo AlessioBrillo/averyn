@@ -407,7 +407,7 @@ private fun ActivityDetailView(
         // Who can see it (TDD-0018): only for an activity the server holds.
         summary?.let {
             DetailsEditor(app, it)
-            VisibilityControl(app, it)
+            if (app.auth.social) VisibilityControl(app, it)
         }
         // The track on a map (TDD-0012): from the copy of the server, so it is there offline too.
         detail.track?.let { track ->
