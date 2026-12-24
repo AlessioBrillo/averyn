@@ -102,8 +102,8 @@ class AverynClient(
             busyOnServiceUnavailable = true,
         ) { json.decodeFromString(ActivityAnalysis.serializer(), it) }
 
-    /** The caller's active consent grants (ADR-0021): the server also lists the revoked ones, they are dropped here
-     *  so no adapter reads a revoked scope as a grant. Fail-closed: an empty list when the server cannot
+    /** The caller's active consent grants (ADR-0021): the server also lists the revoked ones and the ones it does not
+     *  offer any more, they are dropped here so no adapter reads a revoked scope as a grant. Fail-closed: an empty list when the server cannot
      *  be reached or answers unsuccessfully, so the adapter never self-grants RR recording. */
     override suspend fun consents(accessToken: String): ApiResult<List<ConsentGrant>> =
         get(
@@ -115,7 +115,7 @@ class AverynClient(
                 is JsonArray ->
                     element
                         .map { json.decodeFromString(ConsentGrant.serializer(), it.toString()) }
-                        .filter { it.revokedAt == null }
+                        .filter { it.revokedAt == null && it.offered }
                 else -> emptyList()
             }
         }

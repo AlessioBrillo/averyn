@@ -35,6 +35,11 @@ averyn:
   legal:
     privacyPolicyUrl: "$?AVERYN_PRIVACY_POLICY_URL"
     termsUrl: "$?AVERYN_TERMS_URL"
+  # What this instance offers (ADR-0036, DPIA section 3). social: true or false, default true. consentScopes: the sensor
+  # consents people can give, separated by commas; unset means all of them, "none" means none.
+  features:
+    social: "$?AVERYN_SOCIAL"
+    consentScopes: "$?AVERYN_CONSENT_SCOPES"
   # Per-user limits (TDD-0005): authenticated requests per minute (default 120) and raw bytes stored (default 1 GiB).
   limits:
     requestsPerMinute: "$?AVERYN_RATE_LIMIT_PER_MINUTE"
