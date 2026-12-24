@@ -121,6 +121,14 @@
     <string name="recovery_in_progress">Un attimo: sto ripristinando un\'attività interrotta.</string>
     <string name="location_off">La posizione del telefono è disattivata: non si può registrare. Attivala e riprova.</string>
     <string name="location_settings">Impostazioni di posizione</string>
+    <string name="other_account_title">Un altro account</string>
+    <plurals name="other_account_text">
+        <item quantity="one">Su questo telefono c\'è %1$d attività. Caricarla nell\'account con cui hai appena effettuato l\'accesso? Scegli “Tieni sul telefono” se non è tua: potrai caricarla dopo, da Attività.</item>
+        <item quantity="other">Su questo telefono ci sono %1$d attività. Caricarle nell\'account con cui hai appena effettuato l\'accesso? Scegli “Tieni sul telefono” se non sono tutte tue: potrai caricarle una alla volta, da Attività.</item>
+    </plurals>
+    <string name="other_account_upload">Carica</string>
+    <string name="other_account_keep">Tieni sul telefono</string>
+    <string name="upload_kept">Carica nel mio account</string>
     <string name="storage_failed">Il telefono non riesce a scrivere in memoria (piena?). Libera spazio e riprova.</string>
     <string name="pause">Pausa</string>
     <string name="stop">Stop</string>

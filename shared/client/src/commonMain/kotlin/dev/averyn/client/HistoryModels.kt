@@ -40,6 +40,9 @@ enum class HistorySyncState {
 
     /** The server deleted it (or refused it as already deleted): the local copy is all there is. */
     DELETED_ON_SERVER,
+
+    /** Kept on this phone by the user's choice when they changed account; it can still be uploaded. */
+    KEPT_LOCAL,
 }
 
 /** Whether the analysis of an activity can be shown. */

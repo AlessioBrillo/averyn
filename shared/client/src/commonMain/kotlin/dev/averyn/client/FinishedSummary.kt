@@ -30,7 +30,8 @@ enum class SummaryPlace {
 /** The place an activity is in, from its sync state; null (never queued, no account) is "only on this phone". */
 fun HistorySyncState?.toPlace(): SummaryPlace =
     when (this) {
-        null, HistorySyncState.LOCAL_ONLY, HistorySyncState.DELETED_ON_SERVER -> SummaryPlace.ONLY_ON_PHONE
+        null, HistorySyncState.LOCAL_ONLY, HistorySyncState.DELETED_ON_SERVER, HistorySyncState.KEPT_LOCAL ->
+            SummaryPlace.ONLY_ON_PHONE
         HistorySyncState.QUEUED, HistorySyncState.UPLOADING -> SummaryPlace.WAITING
         HistorySyncState.SYNCED -> SummaryPlace.SYNCED
         HistorySyncState.FAILED_RETRYABLE, HistorySyncState.FAILED_PERMANENT -> SummaryPlace.TROUBLE

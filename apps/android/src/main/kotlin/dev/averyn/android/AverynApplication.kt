@@ -18,8 +18,10 @@ import dev.averyn.client.ApiResult
 import dev.averyn.client.AverynClient
 import dev.averyn.client.HistoryRepository
 import dev.averyn.client.METERS_PER_MILE
+import dev.averyn.domain.ActivityState
 import dev.averyn.sensors.HeartRateSample
 import dev.averyn.sensors.RrInterval
+import dev.averyn.sync.SyncStatusStore
 import dev.averyn.tracking.ActivityRecorder
 import dev.averyn.tracking.ActivityStore
 import dev.averyn.tracking.DroppedInputReason
@@ -40,9 +42,58 @@ class AverynApplication : Application() {
         AuthManager(this) {
             clearServerCache()
             consentCache.edit().clear().apply()
+            uploadQuestion = null
+            cancelSync(this) // an upload of the old session must not mark an activity for the next one
         }
     }
     val store: ActivityStore by lazy { ActivityStore(Path(filesDir.absolutePath, "activities")) }
+
+    private val syncStatuses by lazy { SyncStatusStore(store) }
+
+    /**
+     * Another account signed in and there are this many activities on the phone: nothing is uploaded until the user says
+     * whether they are of this account ([answerUploadQuestion]). Null when there is nothing to ask.
+     */
+    var uploadQuestion: Int? by mutableStateOf(null)
+        private set
+
+    /** Before a sign-in: states left by a build that did not write whose they are belong to nobody known. */
+    fun beforeSignIn() {
+        if (auth.syncOwner == null && syncStatuses.hasAny()) auth.syncOwner = UNKNOWN_OWNER
+    }
+
+    /** Whether the sync may run for the account signed in now; raises [uploadQuestion] when only the user can tell. */
+    fun syncAllowed(): Boolean {
+        val account = auth.accountKey ?: return true
+        val count = if (auth.syncOwner == null || auth.syncOwner == account) 0 else syncStatuses.finishedCount()
+        if (count == 0) {
+            if (auth.syncOwner != account) auth.syncOwner = account
+            return true
+        }
+        uploadQuestion = count
+        return false
+    }
+
+    /** The answer to [uploadQuestion]. The owner is written last: a kill half way asks again. */
+    fun answerUploadQuestion(upload: Boolean) {
+        val account = auth.accountKey ?: return
+        if (upload) syncStatuses.startOver() else syncStatuses.keepAll(exceptId = liveActivityId())
+        auth.syncOwner = account
+        uploadQuestion = null
+        enqueueSync(this)
+    }
+
+    /** One activity kept on the phone goes up after all. */
+    fun uploadKept(activityId: String) {
+        syncStatuses.uploadAgain(activityId)
+        enqueueSync(this, byUser = true)
+    }
+
+    private fun liveActivityId(): String? =
+        recorder.takeIf { it.currentState != ActivityState.IDLE && !it.currentState.isTerminal }?.currentActivityId
+
+    /** The consents this account has given, as last known. */
+    val consentScopes: Set<String> get() = consentCache.getStringSet(CONSENT_SCOPES_KEY, null).orEmpty()
 
     /** More than one reader of the recorder's state (the screen, the service): a single slot made one erase the other. */
     private val recorderListeners = CopyOnWriteArrayList<(LiveSnapshot) -> Unit>()
@@ -213,7 +264,7 @@ class AverynApplication : Application() {
                 } catch (e: Exception) {
                     null
                 }
-            val cached = consentCache.getStringSet(CONSENT_SCOPES_KEY, null).orEmpty()
+            val cached = consentScopes
             val scopes = consentScopesAfterRead(result, cached)
             if (scopes != cached) consentCache.edit().putStringSet(CONSENT_SCOPES_KEY, scopes).apply()
             setRrConsent(scopes.contains(rrConsentScope))
@@ -226,6 +277,8 @@ class AverynApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // The first start of a build that writes whose the states are: they are of who is signed in.
+        if (auth.syncOwner == null) auth.accountKey?.let { auth.syncOwner = it }
         // Anything finished earlier and not uploaded yet (offline, killed, signed out) goes up now.
         if (auth.serverUrl != null) enqueueSync(this)
         refreshConsents()
@@ -278,6 +331,9 @@ fun AverynApplication.feedRrInterval(rr: RrInterval) {
 }
 
 private const val CONSENT_SCOPES_KEY = "scopes"
+
+/** An owner no account is equal to. */
+private const val UNKNOWN_OWNER = "unknown"
 
 /**
  * The consent scopes in force after a read of `GET /v1/consents` ([result] null when the call threw). The server's

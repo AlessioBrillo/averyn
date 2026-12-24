@@ -102,8 +102,10 @@ private fun SettingsHome(
             val data = result.data ?: return@rememberLauncherForActivityResult
             scope.launch {
                 try {
+                    withContext(Dispatchers.IO) { app.beforeSignIn() }
                     app.auth.completeSignIn(data)
                     signedIn = true
+                    withContext(Dispatchers.IO) { app.syncAllowed() } // asks at once, also with no network for the sync
                     message = null
                     compatibility = app.auth.compatibility()
                     enqueueSync(context, byUser = true)
@@ -533,7 +535,8 @@ private fun latestSyncText(
     // re-parsing the whole store file on every 3 s poll (TDD-0006 §4: no per-second work proportional
     // to activity length).
     val recorder = app.recorder
-    if (recorder.currentState != ActivityState.IDLE && recorder.currentActivityId == latest.activityId) {
+    val live = recorder.currentState != ActivityState.IDLE && !recorder.currentState.isTerminal
+    if (live && recorder.currentActivityId == latest.activityId) {
         val state =
             when (recorder.currentState) {
                 ActivityState.RECORDING -> "RECORDING"

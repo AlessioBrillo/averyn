@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import dev.averyn.sync.ActivitySync
 import dev.averyn.sync.SyncRunResult
 import kotlinx.coroutines.CancellationException
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
 private const val SYNC_WORK_NAME = "activity-sync"
+private const val BY_USER = "by_user"
 
 /**
  * What to do with a new request, given the [states] of the runs that exist. A run reads the list of activities once,
@@ -52,6 +54,7 @@ fun enqueueSync(
     val request =
         OneTimeWorkRequestBuilder<SyncWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setInputData(workDataOf(BY_USER to byUser))
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
     val work = WorkManager.getInstance(context)
@@ -59,6 +62,11 @@ fun enqueueSync(
         val states = work.getWorkInfosForUniqueWorkFlow(SYNC_WORK_NAME).first().map { it.state }
         work.enqueueUniqueWork(SYNC_WORK_NAME, syncPolicy(states, byUser), request)
     }
+}
+
+/** The session ended: what waits or runs is not of the next one. */
+fun cancelSync(context: Context) {
+    WorkManager.getInstance(context).cancelUniqueWork(SYNC_WORK_NAME)
 }
 
 /** Try again later (with backoff) only if something can still succeed without the user: not when sign-in is needed. */
@@ -79,7 +87,10 @@ class SyncWorker(
             } catch (e: Exception) {
                 return Result.retry() // no network or the IdP is unreachable
             }
+        if (!app.syncAllowed()) return Result.success() // another account: the user's answer starts it again
         val sync = ActivitySync.create(app.store, serverUrl)
+        sync.consentScopes = app.consentScopes
+        sync.retryRefused = inputData.getBoolean(BY_USER, false)
         // The raw band signals are big: on mobile data only if the user said so (ADR-0030).
         sync.rawUploads = app.bandPrefs.rawOnMobile || !isNetworkMetered(applicationContext)
         try {

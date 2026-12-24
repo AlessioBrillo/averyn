@@ -79,13 +79,20 @@ stateDiagram-v2
   LOCAL_ONLY --> QUEUED: activity COMPLETED/FAILED
   QUEUED --> UPLOADING: worker runs
   UPLOADING --> READY: 200 / 201
-  UPLOADING --> FAILED_RETRYABLE: network, 5xx, 408, 429, 401
-  UPLOADING --> FAILED_PERMANENT: 409, 413, 422, other 4xx (400, 403, 404, 410)
+  UPLOADING --> FAILED_RETRYABLE: network, 5xx, 408, 429, 401, 404, 403 without a reason
+  UPLOADING --> FAILED_PERMANENT: 409, 410, 413, 422, 403 "account deleted", other 4xx
   FAILED_RETRYABLE --> UPLOADING: backoff / re-login
+  READY --> KEPT_LOCAL: another account, "keep on phone" (from any state)
+  READY --> QUEUED: another account, "upload" (from any state)
+  KEPT_LOCAL --> QUEUED: the user uploads that one
   READY --> [*]
 ```
 
 `UPLOADED` and `PROCESSING` ([report §9.1](../product/reference-report-v0.1.md)) are not needed because processing is synchronous. A `401` is `FAILED_RETRYABLE` with reason `AUTH` (the user must sign in again). `FAILED_PERMANENT` keeps the HTTP code. State lives in `<id>.sync.json` next to the `.jsonl`, written to a temp file and atomically renamed; the ADR-0015 store is not modified.
+
+**A refusal counts only when the server says why.** A 403 or a 404 can come from a proxy, a firewall or a wrong address: without the body Averyn writes, it is retried and deletes nothing. "Sync now" also retries what was refused with a bare HTTP code, except 413 and 422, which are about the content of the file.
+
+**The states are about one account of one server** (2026-12-24; Android). The app keeps a digest of the server address, the issuer and the subject they belong to. When another one signs in and the phone holds finished activities, nothing is uploaded until the user answers: *upload* makes every activity due again (the upload is idempotent), *keep on phone* marks them `KEPT_LOCAL`, and each can still be uploaded from Activities. Before this, an activity uploaded to one server was "on the server" for the next one too, and one still waiting went to whoever signed in. A sidecar with health data recorded under another account goes up only once the new account has given its consent, and a refusal does not delete it. On the first start of a build that keeps the digest the states go to the account signed in then; with no session, the next sign-in asks. iOS does not do this yet.
 
 ### 5.4 Shared code
 

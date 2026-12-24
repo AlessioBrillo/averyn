@@ -29,6 +29,9 @@ data class SyncRunResult(
 // The failures a later pass can still fix; the codes a SyncStatus carries (see syncPending).
 private val RETRYABLE_HTTP = setOf("HTTP_408", "HTTP_429") + (500..599).map { "HTTP_$it" }
 
+// The server read the file and refused its content: the same bytes get the same answer, whoever asks.
+private val REFUSED_CONTENT = setOf("HTTP_413", "HTTP_422")
+
 /**
  * Uploads finished activities to the server (TDD-0002): one idempotent `PUT /v1/activities/{id}` of the raw file
  * each, oldest first, and remembers the outcome in a [SyncStatusStore]. Retry timing and backoff belong to the
@@ -48,6 +51,12 @@ class ActivitySync internal constructor(
      * is small and always goes up. A property and not a parameter of [syncPending]: Swift sees no default arguments.
      */
     var rawUploads: Boolean = false
+
+    /** The consents this account has given, as last known: a sidecar [SyncStatus.inherited] waits for its own. */
+    var consentScopes: Set<String> = emptySet()
+
+    /** The user asked: what the server refused with a bare HTTP code (a wrong address, a proxy) is tried again. */
+    var retryRefused: Boolean = false
 
     companion object {
         /** For the apps (and Swift): the HTTP engine is the platform's (OkHttp / Darwin). */
@@ -96,7 +105,8 @@ class ActivitySync internal constructor(
                 if (errors.any { it == "NETWORK" || it in RETRYABLE_HTTP }) retryable++
                 continue
             }
-            if (previous?.state == SyncState.FAILED_PERMANENT) continue
+            if (previous?.state == SyncState.KEPT_LOCAL) continue
+            if (previous?.state == SyncState.FAILED_PERMANENT && !triedAgain(previous)) continue
             if (!statuses.isFinished(id)) continue
             if (accessToken == null) {
                 needsLogin = true
@@ -118,11 +128,12 @@ class ActivitySync internal constructor(
                     401 -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "AUTH")
                     null -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "NETWORK")
                     // Distinct, permanent reasons the apps can explain (TDD-0006 R11): not "HTTP_403" / "HTTP_410".
-                    403 -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, "ACCOUNT_DELETED")
+                    403 -> forbidden(response, attempts)
                     410 -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, "DELETED_ON_SERVER")
                     // The server holds another recording under this id: a reason of its own, not an "HTTP_409".
                     409 -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, "CONFLICT")
-                    408, 429, in 500..599 -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "HTTP_$code")
+                    // 404: no Averyn answers there (yet). The API has no such answer to an upload.
+                    404, 408, 429, in 500..599 -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "HTTP_$code")
                     else -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, "HTTP_$code")
                 }
             statuses.write(id, status)
@@ -194,7 +205,11 @@ class ActivitySync internal constructor(
         if (!sidecarPending(activityId)) return null
         val previous = statuses.readRr(activityId)
         val attempts = (previous?.attempts ?: 0) + 1
-        statuses.writeRr(activityId, SyncStatus(SyncState.UPLOADING, attempts, previous?.lastError))
+        val inherited = previous?.inherited == true
+        statuses.writeRr(
+            activityId,
+            SyncStatus(SyncState.UPLOADING, attempts, previous?.lastError, inherited = inherited),
+        )
         val response = uploadRrFile(activityId, accessToken)
         val code = response?.status?.value
         val status =
@@ -202,11 +217,11 @@ class ActivitySync internal constructor(
                 200, 201 -> SyncStatus(SyncState.READY, attempts)
                 401 -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "AUTH")
                 null -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "NETWORK")
-                403 -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, forbiddenReason(response))
+                403 -> forbidden(response, attempts, inherited)
                 410 -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, "DELETED_ON_SERVER")
-                408, 429, in 500..599 -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "HTTP_$code")
+                404, 408, 429, in 500..599 -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "HTTP_$code")
                 else -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, "HTTP_$code")
-            }
+            }.copy(inherited = inherited)
         statuses.writeRr(activityId, status)
         // The consent is gone or the server deleted the data: the local copy goes too.
         if (status.lastError == "CONSENT_REVOKED" || status.lastError == "DELETED_ON_SERVER") {
@@ -216,21 +231,35 @@ class ActivitySync internal constructor(
     }
 
     /**
-     * Why the server answered 403 to a sidecar: a deleted account (the local copy stays, the user has not withdrawn
-     * anything) or, as before, a consent not granted (the local copy goes with it).
+     * What a 403 means, from what the server says: the account is deleted (the local copy stays, the user has not
+     * withdrawn anything), or the consent of a sidecar is not granted (the local copy goes with it, unless it is
+     * [inherited]). Anything else is not an answer of Averyn (a proxy, a firewall): it is tried again, and nothing is
+     * deleted because of it.
      */
-    private suspend fun forbiddenReason(response: HttpResponse?): String {
+    private suspend fun forbidden(
+        response: HttpResponse?,
+        attempts: Int,
+        inherited: Boolean = false,
+    ): SyncStatus {
         val body =
             try {
-                response?.bodyAsText()
-            } catch (
-                e: CancellationException,
-            ) {
+                response?.bodyAsText().orEmpty()
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                null
+                ""
             }
-        return if (body != null && "account" in body && "deleted" in body) "ACCOUNT_DELETED" else "CONSENT_REVOKED"
+        return when {
+            "account" in body && "deleted" in body ->
+                SyncStatus(SyncState.FAILED_PERMANENT, attempts, "ACCOUNT_DELETED")
+            "consent not granted" in body ->
+                if (inherited) {
+                    SyncStatus(SyncState.QUEUED, attempts)
+                } else {
+                    SyncStatus(SyncState.FAILED_PERMANENT, attempts, "CONSENT_REVOKED")
+                }
+            else -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "HTTP_403")
+        }
     }
 
     private fun allowed(kind: SynapseSidecarKind) = kind == SynapseSidecarKind.FEATURES || rawUploads
@@ -244,8 +273,8 @@ class ActivitySync internal constructor(
         kind: SynapseSidecarKind,
     ): Boolean {
         if (!allowed(kind) || !store.hasSynapse(activityId, kind)) return false
-        val state = statuses.readSynapse(activityId, kind)?.state
-        return state != SyncState.READY && state != SyncState.FAILED_PERMANENT
+        val scope = if (kind == SynapseSidecarKind.FEATURES) "signal_quality" else "raw_signals"
+        return due(statuses.readSynapse(activityId, kind), scope)
     }
 
     /**
@@ -262,7 +291,12 @@ class ActivitySync internal constructor(
         if (!synapsePending(activityId, kind)) return null
         val previous = statuses.readSynapse(activityId, kind)
         val attempts = (previous?.attempts ?: 0) + 1
-        statuses.writeSynapse(activityId, kind, SyncStatus(SyncState.UPLOADING, attempts, previous?.lastError))
+        val inherited = previous?.inherited == true
+        statuses.writeSynapse(
+            activityId,
+            kind,
+            SyncStatus(SyncState.UPLOADING, attempts, previous?.lastError, inherited = inherited),
+        )
         val response = uploadSynapseFile(activityId, kind, accessToken)
         val code = response?.status?.value
         val status =
@@ -270,14 +304,14 @@ class ActivitySync internal constructor(
                 200, 201, 204 -> SyncStatus(SyncState.READY, attempts)
                 401 -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "AUTH")
                 null -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "NETWORK")
-                403 -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, forbiddenReason(response))
+                403 -> forbidden(response, attempts, inherited)
                 410 -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, "DELETED_ON_SERVER")
                 404 -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "HTTP_404")
                 // The quota does not free itself; the file stays on the device for the user to decide.
                 507 -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, "QUOTA_EXCEEDED")
                 408, 429, in 500..599 -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "HTTP_$code")
                 else -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, "HTTP_$code")
-            }
+            }.copy(inherited = inherited)
         statuses.writeSynapse(activityId, kind, status)
         if (status.lastError == "CONSENT_REVOKED" || status.lastError == "DELETED_ON_SERVER") {
             store.deleteSynapse(activityId, kind)
@@ -305,9 +339,22 @@ class ActivitySync internal constructor(
     /** Whether the activity has a sidecar that is neither on the server nor refused for good. */
     private fun sidecarPending(activityId: String): Boolean {
         if (store.rrMetadataOf(activityId) == null) return false
-        val state = statuses.readRr(activityId)?.state
-        return state != SyncState.READY && state != SyncState.FAILED_PERMANENT
+        return due(statuses.readRr(activityId), "rr_recording")
     }
+
+    private fun due(
+        status: SyncStatus?,
+        scope: String,
+    ): Boolean =
+        when {
+            status == null -> true
+            status.inherited && scope !in consentScopes -> false
+            status.state == SyncState.FAILED_PERMANENT -> triedAgain(status)
+            else -> status.state != SyncState.READY
+        }
+
+    private fun triedAgain(status: SyncStatus): Boolean =
+        retryRefused && status.lastError.orEmpty().startsWith("HTTP_") && status.lastError !in REFUSED_CONTENT
 
     /** The response, or null if the request could not be completed (no network, timeout, ...). */
     private suspend fun uploadRrFile(
