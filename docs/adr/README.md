@@ -41,5 +41,6 @@ Format: [MADR](https://adr.github.io/madr/)-style, see [template](template.md). 
 | [0035](0035-no-admin-interface-before-moderation.md) | No admin interface before moderation (MVP-4); the operator uses runbooks and the database | accepted |
 | [0036](0036-social-in-the-launch.md) | Social is part of the launch; the order of the community slices; reports kept 6 months | accepted (S3 out of the launch by [0037](0037-android-first-launch.md)) |
 | [0037](0037-android-first-launch.md) | The launch is Android and web first; iOS follows; likes and comments leave the launch | accepted |
+| [0038](0038-delete-the-sign-in.md) | A person deletes their own sign-in with the account, with their own token; the backend holds no administrator credential | accepted |
 
 Open decisions still without an ADR are tracked in [product/roadmap.md](../product/roadmap.md#open-decisions).

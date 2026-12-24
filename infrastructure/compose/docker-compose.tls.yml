@@ -16,6 +16,10 @@ services:
       IDP_ISSUER: https://${IDP_HOST:?set IDP_HOST in .env}
       WEB_ORIGIN: https://${AVERYN_DOMAIN:?set AVERYN_DOMAIN in .env}
 
+  idp-roles:
+    environment:
+      IDP_ISSUER: https://${IDP_HOST}
+
   backend:
     environment:
       # Discovery and keys from inside the network; the issuer checked is still https://IDP_HOST.

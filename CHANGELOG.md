@@ -12,6 +12,9 @@ a commit on `main`; the upgrade runbook uses commit ids.
 
 ### Added
 
+- Deleting the account deletes the sign-in at the identity provider too, on the web and Android
+  ([ADR-0038](docs/adr/0038-delete-the-sign-in.md)). Self-hosters: the stack has a new service, `idp-roles`. Signing out
+  also ends the session of the browser at the identity provider.
 - `tools/ci/compose-smoke.sh`: the clean start of the self-hosting stack, a signed-in round trip, backup and restore,
   and the TLS edge. `backup.sh` and `restore.sh` follow `COMPOSE_PROJECT_NAME`.
 - Android: a voice at every kilometre or mile, off by default.

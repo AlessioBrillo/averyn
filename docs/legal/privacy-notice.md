@@ -52,7 +52,7 @@ The app collects your location only while you are recording an activity, also wi
 
 Until you delete an activity or your account. Deletion is immediate in our storage. Backups are not rewritten: they expire within **[controller: period]**. Reports you made about other people are kept for six months without your name after your account is deleted.
 
-Deleting your Averyn account does not remove your sign-in at the identity provider, with its email. **[controller: close this gap, or say here how to ask for its removal]**
+Deleting your Averyn account also deletes your sign-in, with its email.
 
 ## Your rights
 

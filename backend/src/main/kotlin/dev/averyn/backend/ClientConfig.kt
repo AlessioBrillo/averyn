@@ -2,6 +2,7 @@ package dev.averyn.backend
 
 import dev.averyn.api.Api
 import dev.averyn.api.ClientConfig
+import dev.averyn.api.IdentityDeletion
 import dev.averyn.api.SemanticVersion
 import dev.averyn.backend.auth.OidcConfig
 import io.ktor.server.application.Application
@@ -22,6 +23,7 @@ fun Application.clientConfig(
     minClientVersion: String? = null,
     privacyPolicyUrl: String? = null,
     termsUrl: String? = null,
+    identityDeletion: IdentityDeletion? = null,
 ) {
     // A minimum that is not a version is a configuration mistake: it is ignored (and logged), never fatal —
     // the server has to keep serving its clients.
@@ -44,10 +46,27 @@ fun Application.clientConfig(
             minClientVersion = minimum,
             privacyPolicyUrl = legalUrl("privacy policy", privacyPolicyUrl),
             termsUrl = legalUrl("terms", termsUrl),
+            identityDeletion = identityDeletion?.takeIf { onIssuerOrigin(oidc.issuer, it.url) },
         )
     routing {
         get("/v1/client-config") { call.respond(config) }
     }
+}
+
+/** The clients send a token of the person to this address, so it must be the identity provider's own (ADR-0038). */
+private fun onIssuerOrigin(
+    issuer: String,
+    url: String,
+): Boolean {
+    fun origin(text: String) =
+        runCatching { java.net.URI(text) }
+            .getOrNull()
+            ?.takeIf { it.host != null }
+            ?.let { Triple(it.scheme.lowercase(), it.host.lowercase(), it.port) }
+
+    val same = origin(url) != null && origin(url) == origin(issuer)
+    if (!same) log.warn("ignoring the configured address to delete a sign-in, it is not on the origin of the issuer")
+    return same
 }
 
 /**

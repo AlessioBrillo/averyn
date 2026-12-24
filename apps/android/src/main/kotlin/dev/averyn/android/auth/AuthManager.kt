@@ -9,6 +9,7 @@ import androidx.core.net.toUri
 import dev.averyn.android.BuildConfig
 import dev.averyn.api.Api
 import dev.averyn.api.ClientCompatibility
+import dev.averyn.api.IdentityDeletion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,13 +21,16 @@ import net.openid.appauth.AuthorizationRequest
 import net.openid.appauth.AuthorizationResponse
 import net.openid.appauth.AuthorizationService
 import net.openid.appauth.AuthorizationServiceConfiguration
+import net.openid.appauth.EndSessionRequest
 import net.openid.appauth.ResponseTypeValues
 import net.openid.appauth.TokenResponse
 import net.openid.appauth.connectivity.ConnectionBuilder
 import net.openid.appauth.connectivity.DefaultConnectionBuilder
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
@@ -43,6 +47,16 @@ private fun <T> Continuation<T>.finish(
     fallbackMessage: String,
 ) {
     if (value != null) resume(value) else resumeWithException(error ?: IllegalStateException(fallbackMessage))
+}
+
+/** Whether [url] is on the scheme, host and port of [issuer]. */
+internal fun sameOrigin(
+    issuer: String,
+    url: String,
+): Boolean {
+    fun origin(text: String) =
+        runCatching { URI(text) }.getOrNull()?.takeIf { it.host != null }?.let { Triple(it.scheme, it.host, it.port) }
+    return origin(url) != null && origin(url) == origin(issuer)
 }
 
 /** Debug builds only: like AppAuth's default builder, but it also opens plain-HTTP URLs (the dev stack). */
@@ -97,7 +111,14 @@ class AuthManager(
     val isSignedIn: Boolean get() = state?.isAuthorized == true
 
     /** The intent that opens the system browser at the IdP's login page. Throws if the server cannot be reached. */
-    suspend fun signInIntent(): Intent {
+    suspend fun signInIntent(): Intent =
+        // offline_access: a refresh token, so background sync keeps working.
+        authorizationIntent("openid offline_access")
+
+    private suspend fun authorizationIntent(
+        scope: String,
+        prompt: String? = null,
+    ): Intent {
         val server = checkNotNull(serverUrl) { "no server URL" }
         val config = withContext(Dispatchers.IO) { fetchClientConfig(server) }
         rememberServerConfig(config)
@@ -114,13 +135,16 @@ class AuthManager(
         val request =
             AuthorizationRequest
                 .Builder(configuration, config.clientId, ResponseTypeValues.CODE, REDIRECT_URI.toUri())
-                .setScope("openid offline_access") // offline_access: a refresh token, so background sync keeps working
+                .setScope(scope)
+                .setPrompt(prompt)
                 .build()
         return service.getAuthorizationRequestIntent(request)
     }
 
     /** Finishes sign-in from the browser's result intent: exchanges the code for tokens and stores the session. */
-    suspend fun completeSignIn(data: Intent) {
+    suspend fun completeSignIn(data: Intent) = persist(exchange(data))
+
+    private suspend fun exchange(data: Intent): AuthState {
         val response =
             AuthorizationResponse.fromIntent(data)
                 ?: throw AuthorizationException.fromIntent(data) ?: IllegalStateException("sign-in cancelled")
@@ -130,12 +154,60 @@ class AuthManager(
                     cont.finish(token, error, "token request failed")
                 }
             }
-        persist(
-            AuthState().apply {
-                update(response, null)
-                update(tokens, null)
-            },
-        )
+        return AuthState().apply {
+            update(response, null)
+            update(tokens, null)
+        }
+    }
+
+    /** Whether the identity provider lets a person delete their own sign-in (ADR-0038). */
+    val canDeleteSignIn: Boolean get() = deletionUrl != null && prefs.getString(KEY_DELETE_SCOPE, null) != null
+
+    private val deletionUrl: String? get() = prefs.getString(KEY_DELETE_URL, null)
+
+    /**
+     * A new sign-in before a deletion: it proves who holds the phone, and gets the one token that can delete the
+     * sign-in.
+     */
+    suspend fun deletionIntent(): Intent =
+        authorizationIntent("openid ${prefs.getString(KEY_DELETE_SCOPE, null)}", prompt = "login")
+
+    /** The token of [deletionIntent], never stored; null when another person signed in: nothing may be deleted then. */
+    suspend fun completeDeletionSignIn(data: Intent): String? {
+        val fresh = exchange(data)
+        val person = state?.parsedIdToken?.subject
+        return fresh.accessToken.takeIf { person != null && person == fresh.parsedIdToken?.subject }
+    }
+
+    /** Deletes the sign-in at the identity provider, after the data of the account. False when it is still there. */
+    suspend fun deleteSignIn(token: String): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val connection = connectionBuilder.openConnection(checkNotNull(deletionUrl).toUri())
+                try {
+                    connection.requestMethod = "DELETE"
+                    connection.setRequestProperty("Authorization", "Bearer $token")
+                    connection.responseCode in 200..299
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (_: IOException) {
+                false
+            }
+        }
+
+    /** Opens the browser to end the session of the identity provider too; null when there is none to end. */
+    fun endSessionIntent(): Intent? {
+        val current = state ?: return null
+        val configuration = current.authorizationServiceConfiguration ?: return null
+        if (configuration.endSessionEndpoint == null) return null
+        val request =
+            EndSessionRequest
+                .Builder(configuration)
+                .setIdTokenHint(current.idToken)
+                .setPostLogoutRedirectUri(REDIRECT_URI.toUri())
+                .build()
+        return service.getEndSessionRequestIntent(request)
     }
 
     /**
@@ -166,7 +238,7 @@ class AuthManager(
 
     private val tokenLock = Mutex()
 
-    /** Forgets the session on this device. (The IdP session in the browser is not ended: ponytail, add end_session.) */
+    /** Forgets the session on this device; [endSessionIntent] ends the one of the browser, and needs a screen. */
     fun signOut() {
         state = null
         storage.clear()
@@ -221,6 +293,8 @@ class AuthManager(
             putInt(KEY_API_VERSION, config.apiVersion)
             putString(KEY_MIN_CLIENT_VERSION, config.minClientVersion)
             putString(KEY_MAP_STYLE_URL, config.mapStyleUrl)
+            putString(KEY_DELETE_URL, config.deletion?.url)
+            putString(KEY_DELETE_SCOPE, config.deletion?.scope)
         }
     }
 
@@ -245,6 +319,7 @@ class AuthManager(
                 mapStyleUrl = if (json.isNull("mapStyleUrl")) null else json.optString("mapStyleUrl").ifBlank { null },
                 privacyPolicyUrl = optionalUrl(json, "privacyPolicyUrl"),
                 termsUrl = optionalUrl(json, "termsUrl"),
+                deletion = identityDeletion(json),
             )
         } finally {
             connection.disconnect()
@@ -260,7 +335,15 @@ class AuthManager(
         val mapStyleUrl: String?,
         val privacyPolicyUrl: String?,
         val termsUrl: String?,
+        val deletion: IdentityDeletion?,
     )
+
+    /** The address gets a token of the person, so it counts only on the origin of the issuer (ADR-0038). */
+    private fun identityDeletion(json: JSONObject): IdentityDeletion? {
+        val value = json.optJSONObject("identityDeletion") ?: return null
+        val url = value.optString("url")
+        return IdentityDeletion(url, value.optString("scope")).takeIf { sameOrigin(json.getString("issuer"), url) }
+    }
 
     /** A link the server advertises, kept only if it is an http(s) URL: the app opens it. */
     private fun optionalUrl(
@@ -280,5 +363,7 @@ class AuthManager(
         const val KEY_MAP_STYLE_URL = "map_style_url"
         const val KEY_PRIVACY_URL = "privacy_policy_url"
         const val KEY_TERMS_URL = "terms_url"
+        const val KEY_DELETE_URL = "identity_delete_url"
+        const val KEY_DELETE_SCOPE = "identity_delete_scope"
     }
 }

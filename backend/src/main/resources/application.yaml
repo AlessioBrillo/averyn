@@ -18,6 +18,9 @@ averyn:
     audience: "$AVERYN_OIDC_AUDIENCE"
     clientId: "$AVERYN_OIDC_CLIENT_ID"
     webClientId: "$AVERYN_OIDC_WEB_CLIENT_ID"
+    # How a person deletes their own sign-in (ADR-0038): optional, both or none. The bundled stack sets them.
+    deleteUrl: "$?AVERYN_IDP_DELETE_URL"
+    deleteScope: "$?AVERYN_IDP_DELETE_SCOPE"
     # Optional (ADR-0018): where the backend reaches the IdP when TLS ends at a proxy, e.g. http://idp:8081.
     internalUrl: "$?AVERYN_OIDC_INTERNAL_URL"
   # Web basemap (TDD-0003): a MapLibre style URL; optional, a demo style is used when unset.

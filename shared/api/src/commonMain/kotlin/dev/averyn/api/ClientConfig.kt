@@ -31,4 +31,16 @@ data class ClientConfig(
     val privacyPolicyUrl: String? = null,
     /** Where the operator publishes the terms of the service, or null. */
     val termsUrl: String? = null,
+    /** How a person deletes their own sign-in at the identity provider (ADR-0038), or null when it does not offer it. */
+    val identityDeletion: IdentityDeletion? = null,
+)
+
+/**
+ * A `DELETE` on [url], with a token of the person that was asked for with [scope] on top of the usual ones, deletes
+ * their sign-in. The token goes to the identity provider only: a client checks that [url] is on the origin of the issuer.
+ */
+@Serializable
+data class IdentityDeletion(
+    val url: String,
+    val scope: String,
 )

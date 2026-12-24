@@ -112,6 +112,49 @@ private fun SettingsHome(
                 }
             }
         }
+
+    /** The data of Averyn first, then the sign-in: the token dies with it. Both can be repeated after a failure. */
+    suspend fun deleteAccount(
+        token: String,
+        withSignIn: Boolean,
+    ) {
+        if (app.history().deleteAccount(token).failure != null) {
+            message = resources.getString(R.string.account_delete_failed)
+            return
+        }
+        message =
+            resources.getString(
+                when {
+                    !withSignIn -> R.string.account_deleted
+                    app.auth.deleteSignIn(token) -> R.string.account_and_sign_in_deleted
+                    else -> R.string.sign_in_delete_failed
+                },
+            )
+        app.auth.signOut()
+        signedIn = false
+    }
+
+    val deletionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val data = result.data ?: return@rememberLauncherForActivityResult
+            scope.launch {
+                try {
+                    val token = app.auth.completeDeletionSignIn(data)
+                    if (token == null) {
+                        message = resources.getString(R.string.delete_other_account)
+                    } else {
+                        deleteAccount(token, withSignIn = true)
+                    }
+                } catch (e: Exception) {
+                    // Cancelled, or no network: nothing is deleted.
+                    message = resources.getString(R.string.sign_in_failed)
+                }
+            }
+        }
+
+    // The browser holds a session of its own: without this the next sign-in would not ask for a password.
+    val signOutLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+
     // Cheap to poll (a finished, uploaded activity answers from its small status file), and only while the screen
     // is in front: nothing here is worth CPU or battery while a recording runs with the screen off.
     LaunchedEffect(Unit) {
@@ -126,8 +169,10 @@ private fun SettingsHome(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (signedIn) {
             Button(onClick = {
+                val endSession = app.auth.endSessionIntent()
                 app.auth.signOut()
                 signedIn = false
+                endSession?.let { signOutLauncher.launch(it) }
             }) { Text(stringResource(R.string.sign_out)) }
         } else {
             Button(enabled = hasServer, onClick = {
@@ -173,21 +218,25 @@ private fun SettingsHome(
 
     if (confirmDelete) {
         DeleteAccountDialog(
+            withSignIn = app.auth.canDeleteSignIn,
             onDismiss = { confirmDelete = false },
             onConfirm = {
                 confirmDelete = false
                 scope.launch {
+                    if (app.auth.canDeleteSignIn) {
+                        try {
+                            deletionLauncher.launch(app.auth.deletionIntent())
+                            message = null
+                        } catch (e: Exception) {
+                            message = resources.getString(R.string.server_unreachable)
+                        }
+                        return@launch
+                    }
                     val token = runCatching { app.auth.freshAccessToken() }.getOrNull()
                     if (token == null) {
                         message = resources.getString(R.string.sign_in_again_delete)
-                        return@launch
-                    }
-                    if (app.history().deleteAccount(token).failure == null) {
-                        app.auth.signOut()
-                        signedIn = false
-                        message = resources.getString(R.string.account_deleted)
                     } else {
-                        message = resources.getString(R.string.account_delete_failed)
+                        deleteAccount(token, withSignIn = false)
                     }
                 }
             },
@@ -286,6 +335,7 @@ private fun openLink(
  */
 @Composable
 private fun DeleteAccountDialog(
+    withSignIn: Boolean,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
@@ -295,7 +345,8 @@ private fun DeleteAccountDialog(
         title = { Text(stringResource(R.string.delete_account_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.delete_account_text))
+                val text = if (withSignIn) R.string.delete_account_sign_in_text else R.string.delete_account_text
+                Text(stringResource(text))
                 OutlinedTextField(
                     value = typed,
                     onValueChange = { typed = it },

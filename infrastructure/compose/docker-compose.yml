@@ -112,7 +112,7 @@ services:
       - oidc-config:/oidc
 
   # One-shot, idempotent: creates the Averyn project and its public (PKCE) OIDC app in Zitadel, then writes
-  # the generated ids to oidc.env for the backend. The PAT volume is not mounted anywhere else.
+  # the generated ids to oidc.env for the backend. The PAT volume is mounted here and in idp-roles only.
   idp-init:
     image: curlimages/curl:8.23.0
     depends_on:
@@ -131,6 +131,22 @@ services:
       - idp-bootstrap:/bootstrap:ro
       - oidc-config:/oidc
       - ./idp-init.sh:/idp-init.sh:ro
+
+  # Gives each person the role to delete their own sign-in (ADR-0038). Next to the identity provider and not in the
+  # backend, which must never hold this token.
+  idp-roles:
+    image: curlimages/curl:8.23.0
+    restart: unless-stopped
+    depends_on:
+      idp-init:
+        condition: service_completed_successfully
+    environment:
+      IDP_PORT: ${IDP_PORT:-8081}
+      IDP_ISSUER: http://${IDP_HOST:-idp.localhost}:${IDP_PORT:-8081}
+    entrypoint: ["/bin/sh", "/idp-roles.sh"]
+    volumes:
+      - idp-bootstrap:/bootstrap:ro
+      - ./idp-roles.sh:/idp-roles.sh:ro
 
   backend:
     build:

@@ -11,7 +11,8 @@ import {
   revokeConsent,
 } from './api'
 import { Zones } from './PrivateZones'
-import { signOut } from './auth'
+import { signInToDelete, signOut } from './auth'
+import type { IdentityDeletion } from './deletion'
 import { formatDateTime } from './format'
 import { t } from './i18n'
 import { MAX_MAX_HR_BPM, MIN_MAX_HR_BPM, parseMaxHr } from './profile'
@@ -85,9 +86,12 @@ function Stored({ onUnauthorized }: { onUnauthorized: () => void }) {
 export function Account({
   onUnauthorized,
   onProfileSaved,
+  identityDeletion,
 }: {
   onUnauthorized: () => void
   onProfileSaved: (profile: UserProfile) => void
+  /** Null when the sign-in cannot be deleted from here: the text says where. */
+  identityDeletion: IdentityDeletion | null
 }) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
@@ -179,6 +183,7 @@ export function Account({
 
   const remove = () =>
     run(async () => {
+      if (identityDeletion) return signInToDelete(identityDeletion)
       await deleteAccount()
       await signOut()
     }, t('Could not delete your account. Try again.'))
@@ -246,9 +251,13 @@ export function Account({
       <section>
         <h3>{t('Delete account')}</h3>
         <p>
-          {t(
-            'Removes all your activities and their recorded data from Averyn for good. Your sign-in at the identity provider is not removed: close it there if you want it gone. Download your data first.',
-          )}
+          {identityDeletion
+            ? t(
+                'Removes all your activities and their recorded data for good, and your sign-in with its email. You sign in once more to confirm. Download your data first.',
+              )
+            : t(
+                'Removes all your activities and their recorded data from Averyn for good. Your sign-in at the identity provider is not removed: close it there if you want it gone. Download your data first.',
+              )}
         </p>
         <label>
           {t('Type {word} to confirm', { word: DELETE_WORD })}{' '}
