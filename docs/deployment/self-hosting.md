@@ -47,6 +47,7 @@ The apps read `GET /v1/client-config` (public, no token) before signing in: it s
 - The server also publishes `apiVersion`, the version of the contract it speaks. An app that does not understand it warns too, in the other direction.
 - The copy of the server that the apps keep on the device (the activities that were opened) is bounded, is not part of the backup of the phone and disappears when the session ends ([ADR-0025](../adr/0025-device-side-cache-of-server-activities.md)).
 
+- **What the instance offers** (`.env`): `AVERYN_SOCIAL=false` takes away profiles, people, feed and shared links, for everyone and on every client; what was shared before is kept, and is visible again if you turn it back on. `AVERYN_CONSENT_SCOPES` names the sensor consents people can give (`none` for none): this is health data, and a consent you no longer offer counts as not given, but can still be withdrawn. An instance open to people you do not know needs its own terms and its own assessment first ([ADR-0036](../adr/0036-social-in-the-launch.md)).
 - **Inviting someone:** send them `https://AVERYN_DOMAIN/join`. Opened on the phone, it proposes the address of this instance to the app, which asks before it changes anything. It needs the TLS stack: the app refuses a plain-HTTP invitation. It does not create an account.
 
 ## TLS (public instance)

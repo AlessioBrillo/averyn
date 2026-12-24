@@ -36,6 +36,10 @@ tools/release/build.sh 0.1.0-alpha.1
 
 It refuses a tree with changes and a commit that is not on `main`, checks the signature, and writes the APK, its checksum and the notes in `build/release/<version>/`. It publishes nothing: it prints the `gh release create` command for you to run after reading the notes. What the tester does with it is the [tester kit](../testing/tester-kit.md).
 
+### Before the first tester: the registration
+
+Once, by the owner ([ADR-0040](../adr/0040-register-the-app-with-android.md)): open a **limited distribution** account in the [Android Developer Console](https://developer.android.com/developer-verification/guides/limited-distribution) (free, no identity document, up to 50 devices), and register `dev.averyn.app` with an APK signed with the upload key. Then authorise the phone of each tester with the link or the code the console gives. An install over USB needs none of this.
+
 ### Notes on the build
 
 The two builds are separate commands on purpose: on 2026-12-22, with a 1 GB Gradle heap, both in one run failed in `packageRelease` with no cause in the log, and the APK alone then built with the same settings.
