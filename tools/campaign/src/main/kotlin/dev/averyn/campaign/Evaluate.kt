@@ -77,12 +77,25 @@ fun parseExport(json: String): Pair<DiagnosticsReport, DeviceInfo> {
     return report to device
 }
 
-/** Why the app's process ended during the activity (`diagnostics-v6`), as `REASON@ms`; empty before v6 or below Android 11. */
-fun parseProcessExits(json: String): List<String> {
+/** Why the app's process ended during the activity (`diagnostics-v6`); empty before v6 or below Android 11. */
+fun parseProcessExits(json: String): List<ProcessExit> {
     val lenient = Json { ignoreUnknownKeys = true }
     val exits = lenient.parseToJsonElement(json).jsonObject["processExits"] ?: return emptyList()
-    val list = lenient.decodeFromJsonElement(ListSerializer(ProcessExit.serializer()), exits)
-    return list.map { "${it.reason}@${it.atMs}" }
+    return lenient.decodeFromJsonElement(ListSerializer(ProcessExit.serializer()), exits)
+}
+
+/**
+ * The instant of the kill as the phone itself recorded it, for a tester with no cable (S5). Only when there is one
+ * recovery and exactly one end of the process between the last stored sample and the recovery: with anything else a
+ * person decides. The samples carry the time of the GPS and the exits the one of the phone, hence the tolerance.
+ */
+fun killFromExits(
+    report: DiagnosticsReport,
+    exits: List<ProcessExit>,
+): Long? {
+    val gap = report.recoveryGaps.singleOrNull() ?: return null
+    val before = gap.lastSampleBeforeMs ?: return null
+    return exits.singleOrNull { it.atMs in before - S5_MAX_LOSS_MS..gap.recoveredAtMs }?.atMs
 }
 
 /** The strap's average and maximum over [fromMs, toMs]; null when it has no reading in the window. */
@@ -170,7 +183,10 @@ private fun s5(input: Inputs): List<Check> {
         Check(
             "last stored sample within 1 s of the kill",
             lossMs?.let { it <= S5_MAX_LOSS_MS },
-            if (kill == null) "give --kill-at" else "kill minus last stored sample = ${lossMs ?: "-"} ms",
+            when (kill) {
+                null -> "give --kill-at: the report does not name one kill"
+                else -> "kill minus last stored sample = ${lossMs ?: "-"} ms"
+            },
         ),
     )
 }
