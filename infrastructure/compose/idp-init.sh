@@ -36,6 +36,10 @@ echo "waiting for the identity provider at ${issuer}"
 until curl -fsS "${base}/debug/ready" >/dev/null 2>&1 && [ -s /bootstrap/admin.pat ]; do sleep 2; done
 pat=$(cat /bootstrap/admin.pat)
 
+# Nobody makes an organization of their own from the sign-in pages. That form ignores AVERYN_OPEN_SIGNUP, and an instance
+# first started before 4.23.1 keeps it open until told otherwise.
+api -X PUT "${base}/admin/v1/restrictions" -d '{"disallowPublicOrgRegistration":true}' > /dev/null
+
 # Each call is assigned to a variable first: with `set -e` a failed call stops the script (a pipeline would not).
 found=$(api -X POST "${base}/management/v1/projects/_search" \
   -d '{"queries":[{"nameQuery":{"name":"averyn","method":"TEXT_QUERY_METHOD_EQUALS"}}]}')

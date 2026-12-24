@@ -66,6 +66,8 @@ http() {
   step="http: identity provider and its apps"
   eventually 60 idp_ready
   has "\"issuer\":\"$issuer\"" "$(curl -fsS "$issuer/.well-known/openid-configuration")"
+  step="http: no stranger registers an organization"
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "$issuer/ui/login/register/org")" = 404 ]
   step="http: client configuration, and activities need a session"
   config=$(curl -fsS "$api/v1/client-config")
   has "\"issuer\":\"$issuer\",\"clientId\":\"[0-9]" "$config"

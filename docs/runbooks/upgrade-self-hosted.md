@@ -22,6 +22,8 @@ Migrations only go forward: the backend applies its Flyway migrations at start a
 
    Create `seaweedfs-s3.local.json` with the same pair (the shape is in `.env.example`). If you had customized `seaweedfs-s3.json`, move that identity to the local file first. The stored objects are unchanged; restarting `storage` and `backend` together applies the new credentials.
 
+   **Identity provider (upgrade from a checkout with Zitadel older than 4.23.2).** Older versions let anyone make an organization at `/ui/login/register/org`, even with `AVERYN_OPEN_SIGNUP=false`. The upgrade closes that form, but does not remove what was made before: in the console (`/ui/console`, signed in as the admin) open the list of organizations and delete the ones you do not know.
+
 4. Rebuild and restart: `dc up -d --build`. Services restart in dependency order, each waiting for the previous to be healthy.
 5. Watch the start: `dc logs -f backend` until it serves (`/ready`). A failed migration stops the backend; it does not serve half-migrated.
 
