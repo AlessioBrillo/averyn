@@ -83,6 +83,9 @@ private val noIndex =
  * activity and the pages of other people. Everything that returns an activity of someone else goes through
  * [ActivityAccess]; `/v1/shared/{token}` is the only unauthenticated route and is rate limited per address.
  *
+ * With [enabled] off (`AVERYN_SOCIAL=false`) only the owner's own activity is served here: its title and description,
+ * and the way back to `private`. What was shared before is kept, and is shown again if the switch goes back on.
+ *
  * ponytail: lists are not paged (200 people at most); the in-app badge is the count of waiting requests.
  */
 fun Application.social(
@@ -93,9 +96,62 @@ fun Application.social(
     store: SocialStore = SocialStore(db),
     ingest: ActivityIngest = ActivityIngest(db, raw, quotaBytes),
     access: ActivityAccess = ActivityAccess(db, ingest, zoneStore),
+    enabled: Boolean = true,
 ) {
     perUserRateLimit()
     if (pluginOrNull(noIndex) == null) install(noIndex)
+
+    routing {
+        authenticate(OIDC_AUTH) {
+            rateLimit(PER_USER) {
+                // ---- the visibility of the owner's own activity ----
+                put("/v1/activities/{id}/visibility") {
+                    val me = call.owner(db) ?: return@put
+                    val id = call.idParam() ?: return@put
+                    val request = call.jsonBody(VisibilityRequest.serializer()) ?: return@put
+                    if (request.visibility !in Visibilities.ALL) {
+                        return@put call.respond(
+                            HttpStatusCode.UnprocessableEntity,
+                            errorBody("visibility must be one of ${Visibilities.ALL.joinToString()}"),
+                        )
+                    }
+                    if (request.visibility != Visibilities.PRIVATE && !enabled) {
+                        return@put call.respond(
+                            HttpStatusCode.UnprocessableEntity,
+                            errorBody("sharing is off on this server"),
+                        )
+                    }
+                    if (request.visibility != Visibilities.PRIVATE && !io { store.ageConfirmed(me) }) {
+                        return@put call.respondAgeNotConfirmed()
+                    }
+                    val (found, token) = io { store.setVisibility(me, id, request.visibility, newToken()) }
+                    if (!found) return@put call.respondNotFound()
+                    call.respond(VisibilityResult(request.visibility, token))
+                }
+
+                put("/v1/activities/{id}/details") {
+                    val me = call.owner(db) ?: return@put
+                    val id = call.idParam() ?: return@put
+                    val body =
+                        call.jsonBody(ActivityDetails.serializer(), MAX_DETAILS_BYTES)?.normalized() ?: return@put
+                    body.problem()?.let {
+                        return@put call.respond(HttpStatusCode.UnprocessableEntity, errorBody(it))
+                    }
+                    val current = io { ingest.find(me, id) } ?: return@put call.respondNotFound()
+                    // Text on a private activity is shown to nobody; on any other it is social (ADR-0036).
+                    if (current.visibility != Visibilities.PRIVATE &&
+                        (body.title != null || body.description != null) &&
+                        !io { store.ageConfirmed(me) }
+                    ) {
+                        return@put call.respondAgeNotConfirmed()
+                    }
+                    if (!io { store.setDetails(me, id, body) }) return@put call.respondNotFound()
+                    call.respond(body)
+                }
+            }
+        }
+    }
+    if (!enabled) return // every route below shows a person to someone else: none of them exists
 
     routing {
         rateLimit(PER_IP) {
@@ -187,45 +243,6 @@ fun Application.social(
                     val me = call.owner(db) ?: return@delete
                     io { store.setAvatarKey(me, null)?.let { raw.delete(it) } }
                     call.respond(HttpStatusCode.NoContent)
-                }
-
-                // ---- the visibility of the owner's own activity ----
-                put("/v1/activities/{id}/visibility") {
-                    val me = call.owner(db) ?: return@put
-                    val id = call.idParam() ?: return@put
-                    val request = call.jsonBody(VisibilityRequest.serializer()) ?: return@put
-                    if (request.visibility !in Visibilities.ALL) {
-                        return@put call.respond(
-                            HttpStatusCode.UnprocessableEntity,
-                            errorBody("visibility must be one of ${Visibilities.ALL.joinToString()}"),
-                        )
-                    }
-                    if (request.visibility != Visibilities.PRIVATE && !io { store.ageConfirmed(me) }) {
-                        return@put call.respondAgeNotConfirmed()
-                    }
-                    val (found, token) = io { store.setVisibility(me, id, request.visibility, newToken()) }
-                    if (!found) return@put call.respondNotFound()
-                    call.respond(VisibilityResult(request.visibility, token))
-                }
-
-                put("/v1/activities/{id}/details") {
-                    val me = call.owner(db) ?: return@put
-                    val id = call.idParam() ?: return@put
-                    val body =
-                        call.jsonBody(ActivityDetails.serializer(), MAX_DETAILS_BYTES)?.normalized() ?: return@put
-                    body.problem()?.let {
-                        return@put call.respond(HttpStatusCode.UnprocessableEntity, errorBody(it))
-                    }
-                    val current = io { ingest.find(me, id) } ?: return@put call.respondNotFound()
-                    // Text on a private activity is shown to nobody; on any other it is social (ADR-0036).
-                    if (current.visibility != Visibilities.PRIVATE &&
-                        (body.title != null || body.description != null) &&
-                        !io { store.ageConfirmed(me) }
-                    ) {
-                        return@put call.respondAgeNotConfirmed()
-                    }
-                    if (!io { store.setDetails(me, id, body) }) return@put call.respondNotFound()
-                    call.respond(body)
                 }
 
                 // ---- the feed ----

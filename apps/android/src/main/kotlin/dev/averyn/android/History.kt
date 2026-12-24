@@ -292,6 +292,12 @@ internal fun HistorySection(
                             ExportKind.RAW -> raw.launch("${item.activityId}.jsonl")
                         }
                     },
+                    onShareReport = {
+                        scope.launch {
+                            val sent = shareDiagnostics(context, app.store, item.activityId)
+                            if (!sent) message = resources.getString(R.string.export_failed)
+                        }
+                    },
                     onDelete = { toDelete = item },
                     onUpload = {
                         scope.launch {
@@ -407,7 +413,7 @@ private fun ActivityDetailView(
         // Who can see it (TDD-0018): only for an activity the server holds.
         summary?.let {
             DetailsEditor(app, it)
-            VisibilityControl(app, it)
+            if (app.auth.social) VisibilityControl(app, it)
         }
         // The track on a map (TDD-0012): from the copy of the server, so it is there offline too.
         detail.track?.let { track ->
@@ -555,6 +561,7 @@ private fun DeviceRowView(
     format: UnitFormat,
     signedIn: Boolean,
     onExport: (ExportKind) -> Unit,
+    onShareReport: () -> Unit,
     onDelete: () -> Unit,
     onHealth: () -> Unit,
     onCard: () -> Unit,
@@ -575,6 +582,7 @@ private fun DeviceRowView(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { onExport(ExportKind.GPX) }) { Text("GPX") }
             Button(onClick = { onExport(ExportKind.DIAGNOSTICS) }) { Text(stringResource(R.string.export_diagnostics)) }
+            Button(onClick = onShareReport) { Text(stringResource(R.string.share_diagnostics)) }
             Button(onClick = { onExport(ExportKind.RAW) }) { Text(stringResource(R.string.export_raw)) }
             Button(onClick = onDelete) { Text(stringResource(R.string.delete)) }
         }
@@ -604,6 +612,7 @@ private fun syncLabel(
             HistorySyncState.UPLOADING -> if (signedIn) R.string.sync_uploading else R.string.sync_only_here
             HistorySyncState.SYNCED -> R.string.sync_synced
             HistorySyncState.FAILED_RETRYABLE -> R.string.sync_failed_retryable
+            HistorySyncState.SERVER_FULL -> R.string.sync_server_full
             HistorySyncState.FAILED_PERMANENT -> R.string.sync_failed_permanent
             HistorySyncState.DELETED_ON_SERVER -> R.string.sync_deleted_on_server
             HistorySyncState.KEPT_LOCAL -> R.string.sync_only_here

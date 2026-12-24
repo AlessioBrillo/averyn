@@ -8,7 +8,7 @@ What a backup contains: both databases (Averyn and the identity provider, with t
 
 ## On a schedule
 
-`infrastructure/systemd/averyn-backup.service` and `.timer` run the script every night. Copy both to `/etc/systemd/system/`, change the paths and the Compose command to yours, then:
+`infrastructure/systemd/averyn-backup.service` and `.timer` run the script every night, and `averyn-alert@.service` tells you when it fails. Copy the three to `/etc/systemd/system/`, change the paths and the Compose command to yours, then:
 
 ```sh
 systemctl daemon-reload && systemctl enable --now averyn-backup.timer
@@ -17,7 +17,8 @@ systemctl start averyn-backup.service && journalctl -u averyn-backup -n 20   # t
 
 - `BACKUP_KEEP=14` keeps the last 14 on the host and deletes the older ones, only after the new one is complete and sent. It touches only directories that the script itself named (`<UTC time>`) next to the new one. The copies off site need a retention of their own.
 - Off site: put `BACKUP_UPLOAD_CMD=...` in `/etc/averyn-backup.env`, readable by root only.
-- **A backup that fails must reach you.** Set `OnFailure=` to a unit that does (mail, a push service): until then the failure is only in the journal.
+- **A backup that fails must reach you.** Put `ALERT_URL=...` in the same file: an address that takes a POST and reaches your phone. It gets the name of the unit, nothing else. Prove it once: `systemctl start averyn-alert@test.service`.
+- **So must a backup that never ran** (the host was off, the timer is not enabled): `BACKUP_PING_URL=...`, an address of a service that expects a call every day and tells you when none came.
 
 ## Steps
 

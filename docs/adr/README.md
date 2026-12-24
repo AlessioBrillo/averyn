@@ -42,5 +42,7 @@ Format: [MADR](https://adr.github.io/madr/)-style, see [template](template.md). 
 | [0036](0036-social-in-the-launch.md) | Social is part of the launch; the order of the community slices; reports kept 6 months | accepted (S3 out of the launch by [0037](0037-android-first-launch.md)) |
 | [0037](0037-android-first-launch.md) | The launch is Android and web first; iOS follows; likes and comments leave the launch | accepted |
 | [0038](0038-delete-the-sign-in.md) | A person deletes their own sign-in with the account, with their own token; the backend holds no administrator credential | accepted |
+| [0039](0039-tester-builds-on-github.md) | The first tester builds are signed APKs on GitHub Releases; a tester sends the diagnostics only | accepted (in part by [0040](0040-register-the-app-with-android.md)) |
+| [0040](0040-register-the-app-with-android.md) | The app is registered with Android through a free account limited to 50 devices | accepted |
 
 Open decisions still without an ADR are tracked in [product/roadmap.md](../product/roadmap.md#open-decisions).

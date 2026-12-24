@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# The self-hosting stack from a clean machine, in three parts (tools/ci/README.md):
+# The self-hosting stack from a clean machine, in five parts (tools/ci/README.md):
 #   http  the generated secrets, the services, a signed-in round trip with a token of the real identity provider,
 #         a backup, every volume wiped, a restore, the export and the deletion of the account
 #   mail  the identity provider alone with a fake mailbox: sign-up, verification code, password reset
+#   map   a small map made by map.sh and served by the instance itself (reads from the internet)
 #   tls   the TLS overlay: one published edge, the https issuer, HSTS and the CSP
+#   web   a person in a real browser, on an instance with the social part and the consents off: sign-in, import, detail,
+#         account, sign-out
 #
-#   tools/ci/compose-smoke.sh [http|mail|tls]     default: all, one after the other
+#   tools/ci/compose-smoke.sh [http|mail|map|tls|web]     default: all, one after the other
 #
 # It runs on a copy of the tree, as its own Compose project (averyn-smoke) and on its own ports, so an instance on this
 # machine is not touched. It deletes the volumes of that project only. Linux (or WSL) with Docker, git, curl, unzip.
@@ -65,6 +68,8 @@ http() {
   step="http: identity provider and its apps"
   eventually 60 idp_ready
   has "\"issuer\":\"$issuer\"" "$(curl -fsS "$issuer/.well-known/openid-configuration")"
+  step="http: no stranger registers an organization"
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "$issuer/ui/login/register/org")" = 404 ]
   step="http: client configuration, and activities need a session"
   config=$(curl -fsS "$api/v1/client-config")
   has "\"issuer\":\"$issuer\",\"clientId\":\"[0-9]" "$config"
@@ -137,6 +142,29 @@ mail() {
   echo "SMOKE mail ok"
 }
 
+map() {
+  files=(-f docker-compose.yml -f docker-compose.map.yml)
+  local web="http://localhost:$web_port" style url
+  step="map: made for a few streets"; copy_tree
+  (cd "$work/repo/infrastructure/compose" && MAP_BBOX=9.18,45.46,9.20,45.47 sh map.sh) > "$work/up.log" 2>&1 || { tail -n 20 "$work/up.log" >&2; fail map.sh; }
+  step="map: start"
+  dc up -d --build --wait --quiet-pull > "$work/up.log" 2>&1 || { tail -n 20 "$work/up.log" >&2; fail up; }
+  step="map: the style is the one of this instance, and names nobody else"
+  has "\"mapStyleUrl\":\"$web/tiles/style.json\"" "$(curl -fsS "$web/v1/client-config")"
+  style=$(curl -fsS "$web/tiles/style.json")
+  has 'OpenStreetMap' "$style"
+  ! grep -oE 'https?://[^/"]+' <<< "$style" | grep -vE "^($web|https://www.openstreetmap.org)$" || fail "the style asks another host"
+  has "connect-src 'self' http://idp.localhost:$idp_port ;" "$(curl -sSI "$web/")"
+  step="map: a tile, a font and the icons"
+  [ "$(curl -sS -o "$work/tile" -w '%{http_code}' "$web/tiles/map/14/8610/5863.mvt")" = 200 ] && [ -s "$work/tile" ]
+  [ "$(curl -sS -o /dev/null -w '%{http_code}' "$web/tiles/fonts/Noto%20Sans%20Regular/0-255.pbf")" = 200 ]
+  [ "$(curl -sS -o /dev/null -w '%{http_code}' "$web/tiles/sprites/v4/light@2x.png")" = 200 ]
+  # The containers of map.sh wrote as root: so must who removes it.
+  docker run --rm -v "$work/repo/infrastructure/compose/map:/map" alpine sh -c 'rm -rf /map/*'
+  dc down -v > /dev/null 2>&1
+  echo "SMOKE map ok"
+}
+
 tls() {
   files=(-f docker-compose.yml -f docker-compose.tls.yml -f smoke.yml)
   local site=averyn.localhost idp=auth.averyn.localhost published
@@ -168,10 +196,31 @@ tls() {
   echo "SMOKE tls ok"
 }
 
+web() {
+  files=(-f docker-compose.yml)
+  local browser=1.66.1
+  step="web: start"; copy_tree
+  printf 'AVERYN_SOCIAL=false\nAVERYN_CONSENT_SCOPES=none\n' >> "$work/repo/infrastructure/compose/.env"
+  dc up -d --build --wait --quiet-pull > "$work/up.log" 2>&1 || { tail -n 20 "$work/up.log" >&2; fail up; }
+  eventually 60 idp_ready
+  step="web: a person"
+  idp_admin 'users/human/_import' '{"userName":"walker","profile":{"firstName":"W","lastName":"K"},"email":{"email":"walker@example.org","isEmailVerified":true},"password":"Smoke-1-Smoke-1"}' > "$work/out"
+  step="web: the walk"
+  # On the network of the host: *.localhost is this machine for the browser, as it is for a person.
+  docker run --rm --network host --ipc host -v "$root/tools/ci/web-walk.mjs:/w/web-walk.mjs:ro" \
+    -v "$root/tests/gps-fixtures/straight-line-1km/track.gpx:/w/track.gpx:ro" -w /w \
+    "mcr.microsoft.com/playwright:v$browser-noble" sh -c \
+    "npm install --silent --no-save playwright@$browser && node web-walk.mjs http://localhost:$web_port walker Smoke-1-Smoke-1 /w/track.gpx" || fail
+  dc down -v > /dev/null 2>&1
+  echo "SMOKE web ok"
+}
+
 case "${1:-all}" in
 http) http ;;
 mail) mail ;;
+map) map ;;
 tls) tls ;;
-all) http; mail; tls ;;
-*) echo "usage: compose-smoke.sh [http|mail|tls]" >&2; exit 64 ;;
+web) web ;;
+all) http; mail; map; tls; web ;;
+*) echo "usage: compose-smoke.sh [http|mail|map|tls|web]" >&2; exit 64 ;;
 esac

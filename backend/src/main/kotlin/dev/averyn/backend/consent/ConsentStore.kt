@@ -19,6 +19,8 @@ data class ConsentGrant(
  */
 class ConsentStore(
     private val db: DataSource,
+    /** The scopes this instance asks for (`AVERYN_CONSENT_SCOPES`). A grant of any other counts as not given. */
+    val offered: Set<String> = ConsentScope.ALL,
 ) {
     /** Every grant for [ownerId], revoked or not. */
     fun list(ownerId: UUID): List<ConsentGrant> =
@@ -87,21 +89,22 @@ class ConsentStore(
             }
     }
 
-    /** True when [scope] is currently granted for [ownerId] (a row exists and is not revoked). */
+    /** True when [scope] is offered and currently granted for [ownerId] (a row exists and is not revoked). */
     fun isGranted(
         ownerId: UUID,
         scope: String,
     ): Boolean =
-        db.connection.use { conn ->
-            conn
-                .prepareStatement(
-                    "SELECT 1 FROM consents WHERE owner_id = ? AND scope = ? AND revoked_at IS NULL",
-                ).use { stmt ->
-                    stmt.setObject(1, ownerId)
-                    stmt.setString(2, scope)
-                    stmt.executeQuery().use { it.next() }
-                }
-        }
+        scope in offered &&
+            db.connection.use { conn ->
+                conn
+                    .prepareStatement(
+                        "SELECT 1 FROM consents WHERE owner_id = ? AND scope = ? AND revoked_at IS NULL",
+                    ).use { stmt ->
+                        stmt.setObject(1, ownerId)
+                        stmt.setString(2, scope)
+                        stmt.executeQuery().use { it.next() }
+                    }
+            }
 
     /** Runs [block] inside a transaction. */
     internal fun inTransaction(block: (Connection) -> Unit) {

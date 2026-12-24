@@ -121,6 +121,10 @@ The live recorder and `replay()` feed the same `SignalGapTracker`, so the report
 
 Additive over v5 (`diagnostics-v6`), Android 11+ only. A sideloaded campaign build has no store behind it to collect crashes ([ADR-0019](../adr/0019-crash-reporting-and-tester-builds.md)), so a crash, an ANR or a kill by a manufacturer's battery manager in the middle of a recording left no trace. The export now carries, next to `report` and `device`, a `processExits` list from the platform's own record of why the app's process ended (`ActivityManager.getHistoricalProcessExitReasons`): `atMs`, `reason` (a fixed name: `CRASH`, `CRASH_NATIVE`, `ANR`, `SIGNALED`, `LOW_MEMORY`, `USER_REQUESTED`, `EXCESSIVE_RESOURCE_USAGE`..., `OTHER` for a value not known) and `importance`. Only the exits since the activity started are kept, the last 20 at most. The platform's free-text description and the traces are never read (they can hold paths and user content), and nothing is sent anywhere: no SDK, no network. Below Android 11 and on iOS the field is absent. `tools/campaign` prints the list under the row, as a hint for the Notes column.
 
+### 5.5.3 Diagnostics v7: the GPX, checked where it is (S1)
+
+Additive over v6 (`diagnostics-v7`), Android only for now. S1 asks for a valid GPX, and nobody asks a tester for a file that holds their route. So the app writes the GPX in memory, reads it back with an XML parser and adds `gpxCheck` next to `report`: `wellFormed`, `segments`, `points`, `badPoints` (no usable position or time). The file is good when it is well formed, has no bad point and has as many points as `recordingSamples`. It holds counts and no coordinate. It is **not** the validation against the GPX 1.1 schema: that is a test of the build (`GpxExportTest`) and of `tools/campaign --gpx`, for whoever has the file.
+
 A FAILED activity has no diagnostics report: `ActivityRecorder.fail` has no `CompletedActivity` to attach one to, and the counters of a failed run are only in the file (a `ponytail:` in `ActivityRecorder.fail` says so). A report for a failed run is needed only when the history view shows one.
 
 ### 5.6 History and export (R8)

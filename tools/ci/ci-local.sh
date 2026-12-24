@@ -35,6 +35,8 @@ if [ -n "$publish" ]; then
   # The exit code of the script stays the one of the gate; a status that cannot be written is said and is a failure.
   report() {
     code=$?
+    # A signal ends the script here with the code of the last command that worked, which can be 0: that is no green.
+    [ "$code" != 0 ] || [ -n "${finished:-}" ] || code=130
     [ "$code" = 0 ] && state=success || state=failure
     "$gh" api "repos/$repo/statuses/$sha" --silent -f state="$state" -f context=ci/local \
       -f description="tools/ci/ci-local.sh, exit $code" || { echo "ci-local: the status was not written" >&2; exit 1; }
@@ -78,3 +80,4 @@ woodpecker-cli exec --backend-engine docker --repo-trusted-volumes \
   --timeout "${CI_LOCAL_TIMEOUT:-3h}" \
   --repo-path "$(pwd -W 2>/dev/null || pwd)" \
   ${repo:+--repo "$repo"} --pipeline-event push "$cfg"
+finished=1

@@ -90,6 +90,7 @@ class SynapseRoutesTest {
 
     private fun app(
         quotaBytes: Long = 1L shl 30,
+        offered: Set<String> = ConsentScope.ALL,
         block: suspend HttpClient.() -> Unit,
     ) = testApplication {
         application {
@@ -98,7 +99,7 @@ class SynapseRoutesTest {
             val userData = UserData(db, raw)
             val store = SynapseStore(db, raw)
             val revoke = revocationHook(userData, store)
-            val consentStore = consent(db) { owner, scope -> revoke(owner, scope) }
+            val consentStore = consent(db, offered) { owner, scope -> revoke(owner, scope) }
             activities(db, raw, quotaBytes = quotaBytes, consentStore = consentStore, userData = userData)
             synapse(db, raw, consentStore, quotaBytes = quotaBytes, store = store)
         }
@@ -177,6 +178,30 @@ class SynapseRoutesTest {
                 "signal_quality never implies raw_signals",
             )
         }
+
+    @Test
+    fun aConsentTheInstanceNoLongerOffersCountsAsNotGivenButCanBeWithdrawn() {
+        var id = UUID.randomUUID()
+        app {
+            id = activity()
+            grant(ConsentScope.SIGNAL_QUALITY)
+            assertEquals(HttpStatusCode.NoContent, putSidecar(id, "features", featureSidecar).status)
+        }
+        app(offered = emptySet()) {
+            val again = activity()
+            assertEquals(HttpStatusCode.Forbidden, putSidecar(again, "features", featureSidecar).status)
+            val refused = post("/v1/consents/${ConsentScope.RAW_SIGNALS}") { bearerAuth(alice) }
+            assertEquals(HttpStatusCode.UnprocessableEntity, refused.status)
+            val listed = get("/v1/consents") { bearerAuth(alice) }.bodyAsText()
+            assertTrue("\"scope\":\"signal_quality\"" in listed && "\"offered\":false" in listed, listed)
+            revoke(ConsentScope.SIGNAL_QUALITY)
+        }
+        // Withdrawn means deleted: giving the consent again does not bring the old data back.
+        app {
+            grant(ConsentScope.SIGNAL_QUALITY)
+            assertNull(summary(id).features)
+        }
+    }
 
     @Test
     fun theSummaryShowsWhatWasRecordedAndOnlyWhatTheConsentsAllow() =

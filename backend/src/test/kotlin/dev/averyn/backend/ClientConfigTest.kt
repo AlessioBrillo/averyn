@@ -4,6 +4,7 @@ import dev.averyn.api.Api
 import dev.averyn.api.ClientConfig
 import dev.averyn.api.IdentityDeletion
 import dev.averyn.backend.auth.OidcConfig
+import dev.averyn.backend.consent.ConsentScope
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
@@ -11,6 +12,7 @@ import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 /** The public configuration of the server (TDD-0011): what an app learns before it signs in. */
@@ -54,6 +56,28 @@ class ClientConfigTest {
             assertNull(config.minClientVersion)
             assertEquals(Api.API_VERSION, config.apiVersion)
         }
+
+    @Test
+    fun itSaysWhatTheInstanceOffers() =
+        testApplication {
+            application {
+                content()
+                clientConfig(oidc, "https://style.example", social = false, consentScopes = emptySet())
+            }
+            val config = json.decodeFromString(ClientConfig.serializer(), client.get("/v1/client-config").bodyAsText())
+            assertEquals(false, config.social)
+            assertEquals(emptyList(), config.consentScopes)
+        }
+
+    @Test
+    fun theOfferedConsentsAreReadStrictly() {
+        assertEquals(ConsentScope.ALL, ConsentScope.offeredBy(null))
+        assertEquals(ConsentScope.ALL, ConsentScope.offeredBy(" "))
+        assertEquals(emptySet(), ConsentScope.offeredBy("none"))
+        assertEquals(setOf("rr_recording", "raw_signals"), ConsentScope.offeredBy("rr_recording, raw_signals"))
+        assertFailsWith<IllegalArgumentException> { ConsentScope.offeredBy("rr-recording") }
+        assertFailsWith<IllegalArgumentException> { ConsentScope.offeredBy("none,raw_signals") }
+    }
 
     @Test
     fun theDeletionOfTheSignInIsOfferedOnlyOnTheOriginOfTheIssuer() =

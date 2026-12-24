@@ -9,6 +9,7 @@ import dev.averyn.backend.activities.activities
 import dev.averyn.backend.activities.perUserRateLimit
 import dev.averyn.backend.auth.OidcConfig
 import dev.averyn.backend.auth.auth
+import dev.averyn.backend.consent.ConsentScope
 import dev.averyn.backend.consent.consent
 import dev.averyn.backend.imports.imports
 import dev.averyn.backend.privacy.privacyZones
@@ -60,7 +61,24 @@ fun Application.module() {
     val deleteScope = cfg.propertyOrNull("averyn.oidc.deleteScope")?.getString()?.ifBlank { null }
     val identityDeletion =
         if (deleteUrl != null && deleteScope != null) IdentityDeletion(deleteUrl, deleteScope) else null
-    clientConfig(oidc, mapStyleUrl, minClientVersion, privacyPolicyUrl, termsUrl, identityDeletion)
+    // Strict on purpose: "off" or "no" must stop the server, not leave the public pages on (ADR-0036).
+    val social =
+        cfg
+            .propertyOrNull("averyn.features.social")
+            ?.getString()
+            ?.ifBlank { null }
+            ?.toBooleanStrict() ?: true
+    val consentScopes = ConsentScope.offeredBy(cfg.propertyOrNull("averyn.features.consentScopes")?.getString())
+    clientConfig(
+        oidc,
+        mapStyleUrl,
+        minClientVersion,
+        privacyPolicyUrl,
+        termsUrl,
+        identityDeletion,
+        social,
+        consentScopes,
+    )
     val quotaBytes =
         cfg.propertyOrNull("averyn.limits.quotaBytes")?.getString()?.toLong() ?: DEFAULT_USER_QUOTA_BYTES
     // One analysis service for the whole process: it holds the slots that limit how many activities are
@@ -73,7 +91,7 @@ fun Application.module() {
     )
     val synapseStore = SynapseStore(db, raw)
     val revoke = revocationHook(userData, synapseStore)
-    val consentStore = consent(db) { ownerId, scope -> revoke(ownerId, scope) }
+    val consentStore = consent(db, consentScopes) { ownerId, scope -> revoke(ownerId, scope) }
     activities(
         db,
         raw,
@@ -89,7 +107,7 @@ fun Application.module() {
     imports(db, raw, quotaBytes = quotaBytes)
     profile(db)
     privacyZones(db)
-    social(db, raw, quotaBytes = quotaBytes)
+    social(db, raw, quotaBytes = quotaBytes, enabled = social)
 }
 
 /**

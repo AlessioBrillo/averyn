@@ -20,6 +20,9 @@ local.properties
 google-services.json
 GoogleService-Info.plist
 
+# The map of an instance (map.sh): gigabytes
+infrastructure/compose/map/
+
 # Gradle / Kotlin / JVM
 .gradle/
 .kotlin/
