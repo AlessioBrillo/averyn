@@ -6,9 +6,22 @@
 
 What a backup contains: both databases (Averyn and the identity provider, with their roles), the raw activity files, the identity provider's bootstrap and OIDC client volumes, the certificates (TLS mode), `.env` and `seaweedfs-s3.local.json`. Users' data is **Restricted** ([data classification](../privacy/data-classification.md)): store backups encrypted and expire them within the retention period you state to your users (ADR-0017 suggests at most 35 days).
 
+## On a schedule
+
+`infrastructure/systemd/averyn-backup.service` and `.timer` run the script every night. Copy both to `/etc/systemd/system/`, change the paths and the Compose command to yours, then:
+
+```sh
+systemctl daemon-reload && systemctl enable --now averyn-backup.timer
+systemctl start averyn-backup.service && journalctl -u averyn-backup -n 20   # the first one, now
+```
+
+- `BACKUP_KEEP=14` keeps the last 14 on the host and deletes the older ones, only after the new one is complete and sent. It touches only directories that the script itself named (`<UTC time>`) next to the new one. The copies off site need a retention of their own.
+- Off site: put `BACKUP_UPLOAD_CMD=...` in `/etc/averyn-backup.env`, readable by root only.
+- **A backup that fails must reach you.** Set `OnFailure=` to a unit that does (mail, a push service): until then the failure is only in the journal.
+
 ## Steps
 
-The script `infrastructure/compose/backup.sh [directory]` runs all of the steps below (run it from `infrastructure/compose`; with no directory it writes to `~/averyn-backups/<UTC time>`, outside the repository; `COMPOSE`, `COMPOSE_PROJECT_NAME` and `ENV_FILE` name your Compose command, project and env file). Set `BACKUP_UPLOAD_CMD` to a command that sends `$B` off site, for example `restic backup "$B"` or `rclone copy "$B" remote:averyn-backups/$(basename "$B")`: encrypt there, the backup holds secrets and the data of every user. The restore drill is a manual pre-release check until the Compose jobs are ported to Woodpecker.
+The script `infrastructure/compose/backup.sh [directory]` runs all of the steps below (run it from `infrastructure/compose`; with no directory it writes to `~/averyn-backups/<UTC time>`, outside the repository; `COMPOSE`, `COMPOSE_PROJECT_NAME` and `ENV_FILE` name your Compose command, project and env file). Set `BACKUP_UPLOAD_CMD` to a command that sends `$B` off site, for example `restic backup "$B"` or `rclone copy "$B" remote:averyn-backups/$(basename "$B")`: encrypt there, the backup holds secrets and the data of every user. The restore drill is part of `tools/ci/compose-smoke.sh`, run before a release.
 
 1. Pick a directory outside the repository, readable only by you:
 

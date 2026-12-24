@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# The self-hosting stack from a clean machine, in two parts (tools/ci/README.md):
+# The self-hosting stack from a clean machine, in three parts (tools/ci/README.md):
 #   http  the generated secrets, the services, a signed-in round trip with a token of the real identity provider,
 #         a backup, every volume wiped, a restore, the export and the deletion of the account
+#   mail  the identity provider alone with a fake mailbox: sign-up, verification code, password reset
 #   tls   the TLS overlay: one published edge, the https issuer, HSTS and the CSP
 #
-#   tools/ci/compose-smoke.sh [http|tls]     default: both, one after the other
+#   tools/ci/compose-smoke.sh [http|mail|tls]     default: all, one after the other
 #
 # It runs on a copy of the tree, as its own Compose project (averyn-smoke) and on its own ports, so an instance on this
 # machine is not touched. It deletes the volumes of that project only. Linux (or WSL) with Docker, git, curl, unzip.
@@ -12,7 +13,7 @@ set -Eeuo pipefail
 
 root=$(git rev-parse --show-toplevel)
 export COMPOSE_PROJECT_NAME=averyn-smoke
-idp_port=18081 api_port=18080 web_port=18082 edge_http=18083 edge_https=18443
+idp_port=18081 mail_port=18025 api_port=18080 web_port=18082 edge_http=18083 edge_https=18443
 work=$(mktemp -d "${TMPDIR:-/var/tmp}/averyn-smoke.XXXXXX")
 chmod 755 "$work" # the object store reads its identity file as another user
 
@@ -111,6 +112,31 @@ http() {
   echo "SMOKE http ok"
 }
 
+mail() {
+  files=(-f docker-compose.yml -f smoke.yml)
+  local dir="$work/repo/infrastructure/compose"
+  step="mail: start"; copy_tree
+  printf '%s\n' AVERYN_OPEN_SIGNUP=true SMTP_HOST=mail:1025 SMTP_USER=smoke 'SMTP_PASSWORD=smoke"secret' SMTP_TLS=false \
+    SMTP_FROM=no-reply@example.org >> "$dir/.env"
+  # The mailbox takes nothing without the right user and password, like a real one.
+  printf 'services:\n  mail:\n    image: axllent/mailpit:v1.27\n    environment:\n      MP_SMTP_AUTH: %s\n      MP_SMTP_AUTH_ALLOW_INSECURE: "true"\n    ports: ["127.0.0.1:%s:8025"]\n' \
+    "'smoke:smoke\"secret'" "$mail_port" > "$dir/smoke.yml"
+  dc up -d --wait --quiet-pull db idp mail > "$work/up.log" 2>&1 || { tail -n 20 "$work/up.log" >&2; fail up; }
+  step="mail: the mail server is set once"
+  dc up idp-init 2>&1 | grep 'mail server set' > /dev/null
+  dc up idp-init > "$work/out" 2>&1
+  ! grep -q 'mail server set' "$work/out" || fail "set again with nothing changed"
+  step="mail: sign-up, verification, password reset"
+  python3 "$root/tools/ci/mail-check.py" "http://idp.localhost:$idp_port" \
+    "$(dc run --rm --no-deps --entrypoint cat idp-init /oidc/oidc.env 2> /dev/null | sed -n "s/^AVERYN_OIDC_CLIENT_ID='\(.*\)'/\1/p")" \
+    "http://127.0.0.1:$mail_port" || fail
+  step="mail: no address and no code in the log"
+  dc logs --no-color idp > "$work/idp.log" 2>&1
+  ! grep -qE 'new\.person|Code:' "$work/idp.log" || fail "the identity provider logs who gets a message"
+  dc down -v > /dev/null 2>&1
+  echo "SMOKE mail ok"
+}
+
 tls() {
   files=(-f docker-compose.yml -f docker-compose.tls.yml -f smoke.yml)
   local site=averyn.localhost idp=auth.averyn.localhost published
@@ -144,7 +170,8 @@ tls() {
 
 case "${1:-all}" in
 http) http ;;
+mail) mail ;;
 tls) tls ;;
-all) http; tls ;;
-*) echo "usage: compose-smoke.sh [http|tls]" >&2; exit 64 ;;
+all) http; mail; tls ;;
+*) echo "usage: compose-smoke.sh [http|mail|tls]" >&2; exit 64 ;;
 esac

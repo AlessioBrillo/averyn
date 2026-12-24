@@ -9,6 +9,8 @@
 #   BACKUP_UPLOAD_CMD  optional shell command that sends "$B" off site, for example
 #                      'restic backup "$B"' or 'rclone copy "$B" remote:averyn-backups/$(basename "$B")'.
 #                      Encrypt there: the backup holds secrets and the data of every user.
+#   BACKUP_KEEP  optional: how many backups to keep next to this one; older ones with a name this script gives are
+#                deleted, only after this one is complete and sent.
 set -eu
 
 dc() { ${COMPOSE:-docker compose --env-file .env} "$@"; }
@@ -46,5 +48,12 @@ done
 if [ -n "${BACKUP_UPLOAD_CMD:-}" ]; then
   export B
   sh -c "$BACKUP_UPLOAD_CMD"
+fi
+if [ -n "${BACKUP_KEEP:-}" ]; then
+  # Newest first (the name is the UTC time). Only directories that this script named and filled.
+  ls -1r "$(dirname "$B")" | grep -E '^[0-9]{8}T[0-9]{6}Z$' | tail -n +"$((BACKUP_KEEP + 1))" | while read -r old; do
+    old="$(dirname "$B")/$old"
+    [ ! -f "$old/db.sql.gz" ] || rm -rf "$old"
+  done
 fi
 echo "backup written to $B"

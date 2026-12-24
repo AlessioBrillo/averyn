@@ -1,0 +1,17 @@
+# The daily backup (docs/runbooks/backup-database.md). Change the paths and the Compose command to yours.
+[Unit]
+Description=Averyn backup
+Requires=docker.service
+After=docker.service
+# Without this a backup that fails is only in the journal: name a unit of yours that reaches you.
+#OnFailure=notify-me@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/averyn/infrastructure/compose
+Environment=HOME=/root
+Environment="COMPOSE=docker compose -f docker-compose.yml -f docker-compose.tls.yml --env-file .env"
+Environment=BACKUP_KEEP=14
+# Off site and encrypted, for example: BACKUP_UPLOAD_CMD=restic backup "$B" (root-only file, it can hold credentials)
+EnvironmentFile=-/etc/averyn-backup.env
+ExecStart=/bin/sh backup.sh

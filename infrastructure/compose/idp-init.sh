@@ -84,6 +84,26 @@ if [ -z "${web_client_id}" ]; then
   web_client_id=$(printf '%s' "${created}" | first clientId)
 fi
 
+# The mail server (SMTP_* in .env): through the API and not the ZITADEL_DEFAULTINSTANCE_SMTPCONFIGURATION_* variables,
+# whose user and password this version drops, and so that it can be set or changed on an instance that exists.
+if [ -n "${SMTP_HOST:-}" ]; then
+  json() { printf '%s' "$1" | sed 's/[\\"]/\\&/g'; }
+  if [ -n "${SMTP_USER:-}" ]; then auth='"plain":{"password":"'$(json "${SMTP_PASSWORD:-}")'"}'; else auth='"none":{}'; fi
+  mail='{"description":"averyn","host":"'$(json "${SMTP_HOST}")'","user":"'$(json "${SMTP_USER:-}")'","tls":'"${SMTP_TLS:-true}"',
+    "senderAddress":"'$(json "${SMTP_FROM:?set SMTP_FROM in .env}")'","senderName":"'$(json "${SMTP_FROM_NAME:-Averyn}")'",'"${auth}"'}'
+  # What was set last time, as a digest nobody can guess from: nothing to do when it is the same.
+  digest=$(printf '%s%s' "${pat}" "${mail}" | sha256sum | cut -d' ' -f1)
+  old=$(cat /oidc/mail.set 2>/dev/null || true)
+  if [ "${old%% *}" != "${digest}" ]; then
+    added=$(api -X POST "${base}/admin/v1/email/smtp" -d "${mail}")
+    mail_id=$(printf '%s' "${added}" | first id)
+    api -X POST "${base}/admin/v1/email/${mail_id}/_activate" -d '{}' > /dev/null
+    printf '%s %s' "${digest}" "${mail_id}" > /oidc/mail.set
+    [ -z "${old}" ] || curl -sS -o /dev/null -X DELETE -H "Authorization: Bearer ${pat}" "${base}/admin/v1/email/${old#* }" || true
+    echo "mail server set"
+  fi
+fi
+
 if [ -z "${project_id}" ] || [ -z "${client_id}" ] || [ -z "${web_client_id}" ]; then
   echo "could not determine project/client id" >&2
   exit 1
