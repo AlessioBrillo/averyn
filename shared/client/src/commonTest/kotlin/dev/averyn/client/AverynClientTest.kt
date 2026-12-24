@@ -49,13 +49,14 @@ class AverynClientTest {
     }
 
     @Test
-    fun `a revoked consent is not a grant`() =
+    fun `a consent revoked or no longer offered is not a grant`() =
         runTest {
             val (client, _) =
                 client {
                     respond(
                         """[{"scope":"rr_recording","grantedAt":"2026-01-01T00:00:00Z","revokedAt":"2026-01-02T00:00:00Z"},
-                        {"scope":"synapse_sidecar","grantedAt":"2026-01-01T00:00:00Z","revokedAt":null}]""",
+                        {"scope":"synapse_sidecar","grantedAt":"2026-01-01T00:00:00Z","revokedAt":null},
+                        {"scope":"raw_signals","grantedAt":"2026-01-01T00:00:00Z","revokedAt":null,"offered":false}]""",
                         HttpStatusCode.OK,
                         headersOf(HttpHeaders.ContentType, "application/json"),
                     )

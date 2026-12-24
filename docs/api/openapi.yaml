@@ -491,6 +491,7 @@ paths:
           schema: { type: string, enum: [rr_recording, hrv_analysis, signal_quality, stress_monitoring, raw_signals] }
       responses:
         "201": { description: Granted }
+        "422": { description: This instance does not offer this consent }
         "400": { description: Missing or unknown scope }
         "401": { description: Missing or invalid token }
     delete:
@@ -653,7 +654,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/VisibilityResult" }
         "404": { description: Not the caller's activity }
-        "422": { description: Not a visibility }
+        "422": { description: "Not a visibility, or anything but private on an instance with the social part off" }
         "401": { description: Missing or invalid token }
         "403": { description: The account was deleted }
         "429": { description: "Per-user request limit reached, retry after the Retry-After seconds (TDD-0005)" }
@@ -1126,6 +1127,8 @@ components:
                 url: { type: string, format: uri, description: "DELETE here, with a token of the person" }
                 scope: { type: string, description: "Asked for on top of openid, for this token only" }
             - type: "null"
+        social: { type: boolean, default: true, description: "Whether this instance has the social part (AVERYN_SOCIAL). When false its routes answer 404 and an activity can only be private." }
+        consentScopes: { type: [array, "null"], items: { type: string }, description: "The sensor consents a person can give here (AVERYN_CONSENT_SCOPES); a server that does not say has them all" }
         minClientVersion:
           type: [string, "null"]
           description: The oldest app version this instance supports (semantic version), null when there is no minimum. A client below it is warned.
@@ -1531,6 +1534,7 @@ components:
         scope: { type: string }
         grantedAt: { type: string, format: date-time }
         revokedAt: { type: [string, "null"], format: date-time }
+        offered: { type: boolean, default: true, description: "False when this instance no longer asks for this scope: the grant counts as not given, and can be revoked" }
     ActivityPage:
       type: object
       required: [items, nextCursor]
