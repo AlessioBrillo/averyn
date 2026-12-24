@@ -14,6 +14,10 @@ export interface ClientConfig {
   termsUrl?: string | null
   /** How a person deletes their own sign-in at the identity provider (ADR-0038); null when it does not offer it. */
   identityDeletion?: { url: string; scope: string } | null
+  /** Whether the instance has the social part (ADR-0036); a server that does not say has it. */
+  social?: boolean
+  /** The sensor consents a person can give here; a server that does not say has them all. */
+  consentScopes?: string[] | null
 }
 
 export interface ActivitySummary {

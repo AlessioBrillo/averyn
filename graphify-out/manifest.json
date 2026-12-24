@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/History.kt": {
-    "mtime": 1798148503.7590191,
-    "seen": 1798148542.707763,
-    "ast_hash": "d278d209014a9257e96b74c3d91e98e1",
+    "mtime": 1798148546.5964432,
+    "seen": 1798148559.048298,
+    "ast_hash": "8191e10e79b356153544ac1256eb95d2",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/InterruptedNotification.kt": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/MainActivity.kt": {
-    "mtime": 1798148503.7625997,
-    "seen": 1798148542.7093055,
-    "ast_hash": "834ef25cf4cd5c664042c0a451ff8c69",
+    "mtime": 1798148546.5990338,
+    "seen": 1798148559.0488431,
+    "ast_hash": "761b9d41edeedd48eb58ded9fdae0583",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/OptionalPermissions.kt": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/auth/AuthManager.kt": {
-    "mtime": 1798148503.7687483,
-    "seen": 1798148542.7181304,
-    "ast_hash": "3bb4e4da4947352c4672bf0770997c87",
+    "mtime": 1798148546.6016023,
+    "seen": 1798148559.0579336,
+    "ast_hash": "7979537cabcdbe5b12a6881411b6fe93",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/auth/TokenStorage.kt": {
@@ -336,15 +336,15 @@
     "semantic_hash": ""
   },
   "apps/web/src/Account.tsx": {
-    "mtime": 1798148503.7940147,
-    "seen": 1798148542.7497044,
-    "ast_hash": "81c52770e9a3c364950f5cf0230663ed",
+    "mtime": 1798148546.6092122,
+    "seen": 1798148559.0862553,
+    "ast_hash": "f6bc7e1c6a396ab80bdc4196fa29c3d5",
     "semantic_hash": ""
   },
   "apps/web/src/ActivityDetail.tsx": {
-    "mtime": 1798148503.7968361,
-    "seen": 1798148542.7497044,
-    "ast_hash": "652d6307006a04c91a4f035f9204b30b",
+    "mtime": 1798148546.6112094,
+    "seen": 1798148559.0862553,
+    "ast_hash": "536e44a1df0494970c4c096e40bc26b0",
     "semantic_hash": ""
   },
   "apps/web/src/ActivityList.tsx": {
@@ -372,9 +372,9 @@
     "semantic_hash": "bb0ea7ff45f84ec6cd0c9ff1688e8a26"
   },
   "apps/web/src/App.tsx": {
-    "mtime": 1798148503.800247,
-    "seen": 1798148542.7522926,
-    "ast_hash": "844509bf66c18cae1ec538bae6b556d5",
+    "mtime": 1798148546.6127396,
+    "seen": 1798148559.0903924,
+    "ast_hash": "96b63558fe07fc908a45527ef40f2123",
     "semantic_hash": ""
   },
   "apps/web/src/Avatar.tsx": {
@@ -498,9 +498,9 @@
     "semantic_hash": "728b1c397c22518d551e69dbc2196a37"
   },
   "apps/web/src/api.ts": {
-    "mtime": 1798148503.805128,
-    "seen": 1798148542.7688677,
-    "ast_hash": "9c9fdc59c02c8c46de8352db891bf789",
+    "mtime": 1798148546.6152573,
+    "seen": 1798148559.103651,
+    "ast_hash": "5300685f8666861ad031967c88ad0402",
     "semantic_hash": ""
   },
   "apps/web/src/auth.ts": {
@@ -642,8 +642,8 @@
     "semantic_hash": "cd50420a07b30a9588978bb4f6bc918d"
   },
   "backend/src/main/kotlin/dev/averyn/backend/Application.kt": {
-    "mtime": 1798148523.3258524,
-    "seen": 1798148542.790258,
+    "mtime": 1798148545.9467173,
+    "seen": 1798148559.1240797,
     "ast_hash": "02ea7892a0a62c692d13c7380bc205ed",
     "semantic_hash": ""
   },
@@ -1171,7 +1171,7 @@
   },
   "infrastructure/compose/docker-compose.yml": {
     "mtime": 1798148522.7343366,
-    "seen": 1798148542.8319666,
+    "seen": 1798148559.171625,
     "ast_hash": "f21b0188b363cb0c49cc4f8fe5292fae",
     "semantic_hash": ""
   },
@@ -1183,7 +1183,7 @@
   },
   "infrastructure/compose/idp-init.sh": {
     "mtime": 1798133581.727821,
-    "seen": 1798148542.8319666,
+    "seen": 1798148559.1726573,
     "ast_hash": "f7b151c16cc7602576ea6e7ddcc7a781",
     "semantic_hash": ""
   },
@@ -2076,8 +2076,8 @@
     "semantic_hash": ""
   },
   "tools/ci/ci-local.sh": {
-    "mtime": 1798148522.3677804,
-    "seen": 1798148542.9454029,
+    "mtime": 1798148546.0163362,
+    "seen": 1798148559.2755666,
     "ast_hash": "84f06d62c9ed84f617ed975eac6000c9",
     "semantic_hash": ""
   },
@@ -2707,7 +2707,7 @@
   },
   "docs/runbooks/upgrade-self-hosted.md": {
     "mtime": 1798133581.6423001,
-    "seen": 1798148543.0174747,
+    "seen": 1798148559.346465,
     "ast_hash": "9d9b61858d0d96121e6755ce2167c326",
     "semantic_hash": ""
   },
@@ -2892,9 +2892,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/test/kotlin/dev/averyn/android/ShellTest.kt": {
-    "mtime": 1798148503.7888887,
-    "seen": 1798148542.7337677,
-    "ast_hash": "780cb074f5ebff81f0c28c8a72b21386",
+    "mtime": 1798148546.6041486,
+    "seen": 1798148559.0729098,
+    "ast_hash": "6d04111a4e0a57f8eb8d60bf3b3b697a",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/Summary.kt": {
@@ -2989,7 +2989,7 @@
   },
   "tools/ci/compose-smoke.sh": {
     "mtime": 1798148504.0362432,
-    "seen": 1798148542.9454029,
+    "seen": 1798148559.2755666,
     "ast_hash": "97be34b2a2461a63c1a4dfcfce729e43",
     "semantic_hash": ""
   },
@@ -3153,6 +3153,12 @@
     "mtime": 1798108543.4423876,
     "seen": 1798133271.0656872,
     "ast_hash": "042174472b62f4e62c5fa188a53afe50",
+    "semantic_hash": ""
+  },
+  "apps/web/src/Account.test.ts": {
+    "mtime": 1798148546.6066778,
+    "seen": 1798148559.0862553,
+    "ast_hash": "156da8c79da6a557c1f53598ffb37a5b",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

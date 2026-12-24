@@ -79,6 +79,9 @@ internal enum class AppTab(
     PEOPLE(R.string.tab_people, R.drawable.ic_tab_people),
 }
 
+/** The tabs of a server: one with no social part has no People (ADR-0036). */
+internal fun tabsOf(social: Boolean): List<AppTab> = AppTab.entries.filter { social || it != AppTab.PEOPLE }
+
 /** The pages behind the Settings button of the top bar. Nothing about a server is outside [ADVANCED] (U7). */
 internal enum class SettingsPage(
     val title: Int,
@@ -106,7 +109,9 @@ internal fun recordingFillsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScaffold(app: AverynApplication) {
-    var tab by rememberSaveable { mutableStateOf(AppTab.RECORD) }
+    var chosenTab by rememberSaveable { mutableStateOf(AppTab.RECORD) }
+    val tabs = tabsOf(app.auth.social)
+    val tab = chosenTab.takeIf { it in tabs } ?: AppTab.RECORD
     var settings by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     var state by remember { mutableStateOf(app.recorder.currentState) }
     // Follow requests waiting: read when the app comes back and when the tab changes, never in the background.
@@ -119,7 +124,7 @@ private fun MainScaffold(app: AverynApplication) {
     }
 
     suspend fun refreshBadge() {
-        if (!app.auth.isSignedIn) {
+        if (!app.auth.isSignedIn || !app.auth.social) {
             pending = 0
             return
         }
@@ -131,12 +136,13 @@ private fun MainScaffold(app: AverynApplication) {
             ?.let { pending = it.count }
     }
 
+    LaunchedEffect(Unit) { app.auth.refreshServerConfig() }
     LaunchedEffect(tab, settings) { refreshBadge() }
     OnResume { scope.launch { refreshBadge() } }
 
     BackHandler(enabled = settings != null || tab != AppTab.RECORD) {
         val page = settings
-        if (page != null) settings = settingsBack(page) else tab = AppTab.RECORD
+        if (page != null) settings = settingsBack(page) else chosenTab = AppTab.RECORD
     }
 
     app.uploadQuestion?.let { count ->
@@ -183,7 +189,7 @@ private fun MainScaffold(app: AverynApplication) {
             }
         },
         bottomBar = {
-            if (page == null && !fullScreen) TabBar(tab, pending, onSelect = { tab = it })
+            if (page == null && !fullScreen) TabBar(tabs, tab, pending, onSelect = { chosenTab = it })
         },
     ) { padding ->
         Box(Modifier.padding(padding)) {
@@ -201,12 +207,13 @@ private fun MainScaffold(app: AverynApplication) {
 
 @Composable
 private fun TabBar(
+    tabs: List<AppTab>,
     tab: AppTab,
     pending: Int,
     onSelect: (AppTab) -> Unit,
 ) {
     NavigationBar {
-        AppTab.entries.forEach { entry ->
+        tabs.forEach { entry ->
             NavigationBarItem(
                 selected = tab == entry,
                 onClick = { onSelect(entry) },

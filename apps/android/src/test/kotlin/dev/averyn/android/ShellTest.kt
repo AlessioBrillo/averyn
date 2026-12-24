@@ -13,6 +13,12 @@ class ShellTest {
     }
 
     @Test
+    fun aServerWithNoSocialPartHasNoPeopleTab() {
+        assertEquals(AppTab.entries, tabsOf(social = true))
+        assertEquals(listOf(AppTab.RECORD, AppTab.ACTIVITIES, AppTab.PROGRESS), tabsOf(social = false))
+    }
+
+    @Test
     fun onlyAnActivityInProgressOnTheRecordTabTakesTheWholeScreen() {
         val inProgress =
             ActivityState.entries.filter { recordingFillsScreen(AppTab.RECORD, settings = null, state = it) }

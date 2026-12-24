@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import dev.averyn.android.BuildConfig
@@ -319,7 +322,15 @@ class AuthManager(
     val termsUrl: String?
         get() = prefs.getString(KEY_TERMS_URL, null)
 
+    /**
+     * Whether the server has the social part (ADR-0036), as of the last configuration that was read; true before one is.
+     * A state: the tab goes away as soon as the server says so.
+     */
+    var social: Boolean by mutableStateOf(prefs.getBoolean(KEY_SOCIAL, true))
+        private set
+
     private fun rememberServerConfig(config: ServerConfig) {
+        social = config.social
         prefs.edit {
             putString(KEY_PRIVACY_URL, config.privacyPolicyUrl)
             putString(KEY_TERMS_URL, config.termsUrl)
@@ -328,6 +339,7 @@ class AuthManager(
             putString(KEY_MAP_STYLE_URL, config.mapStyleUrl)
             putString(KEY_DELETE_URL, config.deletion?.url)
             putString(KEY_DELETE_SCOPE, config.deletion?.scope)
+            putBoolean(KEY_SOCIAL, config.social)
         }
     }
 
@@ -353,6 +365,7 @@ class AuthManager(
                 privacyPolicyUrl = optionalUrl(json, "privacyPolicyUrl"),
                 termsUrl = optionalUrl(json, "termsUrl"),
                 deletion = identityDeletion(json),
+                social = json.optBoolean("social", true),
             )
         } finally {
             connection.disconnect()
@@ -369,6 +382,7 @@ class AuthManager(
         val privacyPolicyUrl: String?,
         val termsUrl: String?,
         val deletion: IdentityDeletion?,
+        val social: Boolean,
     )
 
     /** The address gets a token of the person, so it counts only on the origin of the issuer (ADR-0038). */
@@ -400,5 +414,6 @@ class AuthManager(
         const val KEY_TERMS_URL = "terms_url"
         const val KEY_DELETE_URL = "identity_delete_url"
         const val KEY_DELETE_SCOPE = "identity_delete_scope"
+        const val KEY_SOCIAL = "social"
     }
 }
