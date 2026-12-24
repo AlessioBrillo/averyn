@@ -119,6 +119,8 @@
     <string name="stop_confirm_title">Fermare l\'attività?</string>
     <string name="stop_confirm_text">Verrà salvata e non potrà essere ripresa.</string>
     <string name="recovery_in_progress">Un attimo: sto ripristinando un\'attività interrotta.</string>
+    <string name="location_off">La posizione del telefono è disattivata: non si può registrare. Attivala e riprova.</string>
+    <string name="location_settings">Impostazioni di posizione</string>
     <string name="storage_failed">Il telefono non riesce a scrivere in memoria (piena?). Libera spazio e riprova.</string>
     <string name="pause">Pausa</string>
     <string name="stop">Stop</string>

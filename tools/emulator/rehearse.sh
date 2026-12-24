@@ -11,7 +11,7 @@ pkg=dev.averyn.app
 here=$(cd "$(dirname "$0")" && pwd)
 apk="${1:?usage: rehearse.sh <debug.apk> [scenario...]}"
 shift
-all=(finish pause kill9 forcestop reboot gpsoff offline update)
+all=(finish pause kill9 forcestop reboot gpsoff gpsoffstart offline update)
 [ $# -gt 0 ] || set -- "${all[@]}"
 
 export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5554}"
@@ -107,6 +107,12 @@ s_gpsoff() {
   record && adb shell settings put secure location_mode 0; sleep 4; adb shell settings put secure location_mode 3; sleep 2
   tap Resume && sleep 10 && finish &&
     raw | python3 "$here/check.py" --expect "$start PAUSED:PROVIDER_DISABLED RECORDING:USER $end" --min-samples 15
+}
+# Start with the location off says so and records nothing; with the location on again the same button records.
+s_gpsoffstart() {
+  adb shell settings put secure location_mode 0; sleep 2; tap Run && ui | grep -F '"Location settings"' > /dev/null || return 1
+  adb shell settings put secure location_mode 3; sleep 2
+  record && finish && raw | python3 "$here/check.py" --expect "$start $end" --min-samples 10
 }
 s_offline() {
   adb shell cmd connectivity airplane-mode enable; sleep 2

@@ -16,6 +16,7 @@ tools/emulator/rehearse.sh apps/android/build/outputs/apk/debug/android-debug.ap
 | `forcestop` | the user's "Force stop", then the app is opened | S5 (a) |
 | `reboot` | the phone restarts, then the app is opened | S6 |
 | `gpsoff` | the location is switched off and on again | S7 |
+| `gpsoffstart` | Start with the location off: the app says why and records nothing | S7 |
 | `offline` | airplane mode for the whole recording | S9 |
 | `update` | the APK is installed over the running recording | S10 |
 

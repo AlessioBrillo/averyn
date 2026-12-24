@@ -36,17 +36,34 @@ internal fun resumeAction(
 fun ActivityStore.resumeDecision(
     nowTimeMs: Long,
     hasPrecisePermission: Boolean,
+): ResumeDecision? = newestOf(interrupted().map { interruptionOf(it) }, nowTimeMs, hasPrecisePermission)
+
+/** An interrupted activity as its file left it. */
+private class Interruption(
+    val metadata: ActivityMetadata,
+    val state: ActivityState,
+    val lastKnownTimeMs: Long,
+)
+
+private fun ActivityStore.interruptionOf(metadata: ActivityMetadata): Interruption {
+    val replayed = replay(this, metadata.activityId)
+    return Interruption(metadata, replayed.lastState, replayed.lastKnownTimeMs)
+}
+
+private fun newestOf(
+    interruptions: List<Interruption>,
+    nowTimeMs: Long,
+    hasPrecisePermission: Boolean,
 ): ResumeDecision? {
-    val newest =
-        interrupted()
-            .map { metadata ->
-                val replayed = replay(this, metadata.activityId)
-                Triple(metadata, replayed.lastState, nowTimeMs - replayed.lastKnownTimeMs)
-            }.minByOrNull { it.third } ?: return null
-    val (metadata, state, gapMs) = newest
+    val newest = interruptions.maxByOrNull { it.lastKnownTimeMs } ?: return null
+    val gapMs = nowTimeMs - newest.lastKnownTimeMs
     val action =
-        if (state == ActivityState.STOPPING) ResumeAction.RESUME_NOW else resumeAction(gapMs, hasPrecisePermission)
-    return ResumeDecision(metadata, state, gapMs, action)
+        if (newest.state == ActivityState.STOPPING) {
+            ResumeAction.RESUME_NOW
+        } else {
+            resumeAction(gapMs, hasPrecisePermission)
+        }
+    return ResumeDecision(newest.metadata, newest.state, gapMs, action)
 }
 
 /**
@@ -61,21 +78,29 @@ fun ActivityStore.finishOlderInterrupted(
 ): Int {
     var finished = 0
     interrupted().filter { it.activityId != keepId }.forEach { metadata ->
-        val recorder = ActivityRecorder(this)
-        when (recorder.recover(metadata.activityId, nowElapsedRealtimeMs, nowTimeMs)) {
-            is RecoveryResult.Resumed ->
-                recorder.stop(recorder.lastKnownElapsedRealtimeMs, recorder.lastKnownTimeMs)
-            is RecoveryResult.Completed -> {}
-        }
+        finishInterrupted(metadata.activityId, nowElapsedRealtimeMs, nowTimeMs)
         finished++
     }
     return finished
 }
 
+private fun ActivityStore.finishInterrupted(
+    activityId: String,
+    nowElapsedRealtimeMs: Long,
+    nowTimeMs: Long,
+) {
+    val recorder = ActivityRecorder(this)
+    when (recorder.recover(activityId, nowElapsedRealtimeMs, nowTimeMs)) {
+        is RecoveryResult.Resumed -> recorder.stop(recorder.lastKnownElapsedRealtimeMs, recorder.lastKnownTimeMs)
+        is RecoveryResult.Completed -> {}
+    }
+}
+
 /**
  * What the launch found (TDD-0006 §5.1): the newest interrupted activity and what to do with it, how many older
- * ones were finished on the way (their sync is due), and [failure] when the stored files could not be read.
- * [failure] is the exception's class name, never its message (a path or a file's content has no place in a log).
+ * ones were finished on the way (their sync is due), and [failure] when a stored file could not be read or finished
+ * (the others are not held back by it). [failure] is the exception's class name, never its message (a path or a file's
+ * content has no place in a log).
  */
 class LaunchRecovery(
     val decision: ResumeDecision?,
@@ -94,18 +119,27 @@ fun ActivityStore.planLaunchRecovery(
     nowElapsedRealtimeMs: Long,
     nowTimeMs: Long,
     hasPrecisePermission: Boolean,
-): LaunchRecovery =
-    try {
-        val decision = resumeDecision(nowTimeMs, hasPrecisePermission)
-        val finished =
-            if (decision ==
-                null
-            ) {
-                0
-            } else {
-                finishOlderInterrupted(decision.metadata.activityId, nowElapsedRealtimeMs, nowTimeMs)
-            }
-        LaunchRecovery(decision, finished, null)
-    } catch (e: Exception) {
-        LaunchRecovery(null, 0, e::class.simpleName ?: "Exception")
-    }
+): LaunchRecovery {
+    var failure: String? = null
+
+    fun <T> attempt(block: () -> T): T? =
+        try {
+            block()
+        } catch (e: Exception) {
+            failure = e::class.simpleName ?: "Exception"
+            null
+        }
+
+    // One activity at a time: a file that fails must not hide the run that was going on a minute ago.
+    val interruptions =
+        attempt { activityIds() }.orEmpty().mapNotNull { id ->
+            attempt { if (isInterrupted(id)) metadataOf(id)?.let { interruptionOf(it) } else null }
+        }
+    val decision = newestOf(interruptions, nowTimeMs, hasPrecisePermission)
+    val finished =
+        interruptions
+            .map { it.metadata.activityId }
+            .filter { it != decision?.metadata?.activityId }
+            .count { id -> attempt { finishInterrupted(id, nowElapsedRealtimeMs, nowTimeMs) } != null }
+    return LaunchRecovery(decision, finished, failure)
+}

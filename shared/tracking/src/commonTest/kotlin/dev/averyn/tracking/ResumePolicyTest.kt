@@ -6,10 +6,12 @@ import dev.averyn.domain.Reason
 import dev.averyn.domain.Sport
 import dev.averyn.domain.StateEvent
 import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class ResumePolicyTest {
@@ -129,5 +131,22 @@ class ResumePolicyTest {
         assertNull(plan.decision)
         assertEquals(0, plan.finishedOlder)
         assertNull(plan.failure)
+    }
+
+    /** A file whose content cannot be read: a directory in its place fails like a bad sector does. */
+    private fun unreadableActivity(id: String) = SystemFileSystem.createDirectories(Path(dir, "$id.jsonl"))
+
+    @Test
+    fun aFileThatCannotBeReadDoesNotHoldBackTheOthers() {
+        interruptedActivity("old", startMs = 0)
+        interruptedActivity("new", startMs = 500_000)
+        unreadableActivity("bad")
+
+        val plan = store.planLaunchRecovery(700_000, wallBase + 700_000, hasPrecisePermission = true)
+
+        assertEquals("new", plan.decision?.metadata?.activityId)
+        assertEquals(1, plan.finishedOlder)
+        assertNotNull(plan.failure)
+        assertEquals(setOf("old", "new"), store.list().map { it.activityId }.toSet())
     }
 }
