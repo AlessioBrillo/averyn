@@ -50,6 +50,7 @@ class ReplayResult internal constructor(
     val heartRate: HeartRateMetrics = HeartRateMetrics(),
     internal val locationGaps: SignalGapTracker = SignalGapTracker(),
     internal val heartRateGaps: SignalGapTracker = SignalGapTracker(),
+    internal val splits: LiveSplits? = null,
 )
 
 /**
@@ -91,6 +92,8 @@ fun replay(
     onHeartRate: (HeartRateSample, ActivityState) -> Unit = { _, _ -> },
     onRecordingStart: (Long) -> Unit = {},
     onRecordingEnd: (Long) -> Unit = {},
+    /** The length of the splits to rebuild, for a recorder that carries on; null when nobody needs them. */
+    splitUnitM: Double? = null,
 ): ReplayResult {
     val metadata =
         store.metadataOf(activityId)
@@ -115,6 +118,7 @@ fun replay(
     val heartRateGaps = SignalGapTracker()
     val gaps = RecoveryGapTracker()
     val timeline = mutableListOf<TimelineEvent>()
+    val splits = splitUnitM?.let(::LiveSplits)
 
     store.forEachRecord(
         activityId,
@@ -132,7 +136,10 @@ fun replay(
                 if (lastState == ActivityState.RECORDING) {
                     recordingSamples++
                     locationGaps.onSample(sample.elapsedRealtimeMs, sample.timeMs)
-                    if (ingestSample(sample, assessor, quality, metrics)) onMeteredSample(sample)
+                    if (ingestSample(sample, assessor, quality, metrics)) {
+                        onMeteredSample(sample)
+                        splits?.onSnapshot(metrics.snapshot())
+                    }
                 }
             }
             is ActivityRecord.Event -> {
@@ -185,6 +192,7 @@ fun replay(
                 // The metric of the activity (hr-v2) counts the samples of the recording state only.
                 if (lastState == ActivityState.RECORDING) {
                     heartRate.onSample(record.sample.bpm)
+                    splits?.onHeartRate(record.sample.bpm)
                     heartRateGaps.onSample(hrSample.elapsedRealtimeMs, hrSample.timeMs)
                 }
                 hasHeartRate = true
@@ -215,6 +223,7 @@ fun replay(
         heartRate = heartRate,
         locationGaps = locationGaps,
         heartRateGaps = heartRateGaps,
+        splits = splits,
     )
 }
 

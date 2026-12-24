@@ -107,11 +107,6 @@
     <string name="sync_no_activities">Sync: no activities yet</string>
     <string name="sync_recording">Sync: %1$s (recording)</string>
     <string name="sync_state">Sync: %1$s</string>
-    <string name="live_state">State: %1$s</string>
-    <string name="live_distance">Distance: %1$s</string>
-    <string name="live_elapsed">Elapsed: %1$.0f s</string>
-    <string name="live_pace">Pace: %1$s</string>
-    <string name="live_quality">GPS quality: %1$s</string>
     <string name="map_description">The route on a map</string>
     <string name="map_offline_note">The base map is not available offline; the track is.</string>
     <string name="build_id">Averyn %1$s (%2$s)</string>
@@ -135,7 +130,6 @@
     <string name="recovery_lost">Recovery lost %1$d corrupted record(s) from the interrupted activity</string>
     <string name="channel_tracking">Activity tracking</string>
     <string name="notif_recording_title">Recording activity</string>
-    <string name="notif_recording_text">Tap to return to Averyn</string>
     <string name="channel_interrupted">Interrupted activity</string>
     <string name="notif_interrupted_title">Activity interrupted</string>
     <string name="notif_interrupted_text">Tap to resume or finish it.</string>
@@ -308,4 +302,22 @@
     <string name="card_map_loading">Preparing the map…</string>
     <string name="card_map_failed">The map could not be loaded. Check the connection and try again, or share the card without it.</string>
     <string name="card_failed">The card could not be saved. Free some space on the phone and try again.</string>
+    <string name="live_paused">Paused</string>
+    <string name="live_moving_time">Moving time</string>
+    <string name="live_distance">Distance</string>
+    <string name="live_pace">Average pace</string>
+    <string name="live_heart_rate">Heart rate</string>
+    <string name="live_zone">zone %1$d</string>
+    <string name="live_last_km">Kilometre %1$d</string>
+    <string name="live_last_mile">Mile %1$d</string>
+    <string name="live_gps_good">GPS good</string>
+    <string name="live_gps_fair">GPS fair</string>
+    <string name="live_gps_poor">GPS weak</string>
+    <string name="live_gps_unknown">GPS on</string>
+    <string name="live_gps_lost">No GPS signal</string>
+    <string name="live_sensor_on">Sensor connected</string>
+    <string name="live_sensor_off">No sensor</string>
+    <string name="live_finish">Hold to finish</string>
+    <string name="live_keep_screen_on">Keep the screen on</string>
+    <string name="notif_paused_title">Activity paused</string>
 </resources>

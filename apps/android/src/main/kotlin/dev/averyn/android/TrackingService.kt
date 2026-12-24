@@ -26,11 +26,14 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dev.averyn.android.ble.HrSensor
+import dev.averyn.client.UnitFormat
+import dev.averyn.client.formatDuration
 import dev.averyn.domain.ActivityState
 import dev.averyn.domain.LocationSample
 import dev.averyn.domain.Reason
 import dev.averyn.tracking.ActivityRecorder
 import dev.averyn.tracking.DroppedInputReason
+import dev.averyn.tracking.LiveSnapshot
 import dev.averyn.tracking.RecoveryResult
 import dev.averyn.tracking.ResumeAction
 import dev.averyn.tracking.isUsableFirstFix
@@ -40,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.io.IOException
 import java.util.concurrent.Executors
 
@@ -94,6 +98,9 @@ class TrackingService : Service() {
     private var lastFixMs: Long = 0
     private var gpsLostPosted = false
 
+    private var notifiedState: ActivityState? = null
+    private var notifiedMs = 0L
+
     // The watchdog, the consent refresh and the strap rescan are Handler timers, which stop while the CPU sleeps; with
     // no fix arriving (a tunnel, a pocket) nothing else wakes it. Held only while PREPARING/RECORDING (D4); S8 measures
     // its cost.
@@ -101,6 +108,7 @@ class TrackingService : Service() {
 
     companion object {
         private const val WATCHDOG_CHECK_INTERVAL_MS = 2L * 60 * 1000 // check every 2 minutes
+        private const val NOTIFICATION_EVERY_MS = 5_000L
         private const val WAKE_LOCK_MAX_MS = 14L * 60 * 60 * 1000 // a leak ends by itself; the longest run is far below
         private val ACTIVE_STATES = setOf(ActivityState.PREPARING, ActivityState.RECORDING, ActivityState.PAUSED)
     }
@@ -199,6 +207,7 @@ class TrackingService : Service() {
             app.addRecorderListener { snapshot ->
                 if (Looper.myLooper() == mainHandler.looper) {
                     onRecorderState(snapshot.state)
+                    refreshNotification(snapshot)
                 } else {
                     // The state is read again when it runs: a newer one may have been handled meanwhile.
                     mainHandler.post { if (removeRecorderListener != null) onRecorderState(recorder.currentState) }
@@ -316,6 +325,7 @@ class TrackingService : Service() {
         // START_STICKY would restart it into the same crash. It stays interrupted on disk; the user is told.
         val result =
             try {
+                runBlocking { app.loadUnits() } // off the main thread: see recoveryExecutor
                 recorder.recover(decision.metadata.activityId, elapsedMs, timeMs)
             } catch (e: Exception) {
                 Log.w("Averyn", "recovery failed: ${e.javaClass.simpleName}")
@@ -455,7 +465,17 @@ class TrackingService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
-    private fun buildNotification(): Notification {
+    /** The numbers in the notification: at once when the state changes, then every few seconds. */
+    private fun refreshNotification(snapshot: LiveSnapshot) {
+        if (snapshot.state != ActivityState.RECORDING && snapshot.state != ActivityState.PAUSED) return
+        val now = SystemClock.elapsedRealtime()
+        if (snapshot.state == notifiedState && now - notifiedMs < NOTIFICATION_EVERY_MS) return
+        notifiedState = snapshot.state
+        notifiedMs = now
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(snapshot))
+    }
+
+    private fun buildNotification(snapshot: LiveSnapshot = recorder.snapshot()): Notification {
         val open =
             PendingIntent.getActivity(
                 this,
@@ -463,10 +483,13 @@ class TrackingService : Service() {
                 Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
+        val paused = snapshot.state == ActivityState.PAUSED
+        val title = if (paused) R.string.notif_paused_title else R.string.notif_recording_title
+        val distance = UnitFormat(app.units).distance(snapshot.metrics.distanceM)
         return NotificationCompat
             .Builder(this, NOTIFICATION_CHANNEL_ID)
-            .setContentTitle(getString(R.string.notif_recording_title))
-            .setContentText(getString(R.string.notif_recording_text))
+            .setContentTitle(getString(title))
+            .setContentText("$distance · ${formatDuration(snapshot.metrics.movingMs)}")
             .setSmallIcon(R.drawable.ic_stat_averyn)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

@@ -25,6 +25,10 @@ data class LiveSnapshot(
     val state: ActivityState,
     val metrics: ActivitySnapshot,
     val quality: QualityReport,
+    /** The last heart rate received, whatever its age: the reader decides when it is too old to show. */
+    val heartRate: HeartRateSample? = null,
+    /** The last whole kilometre (or mile) of the activity; null before the first. */
+    val lastSplit: SplitCue? = null,
 )
 
 data class CompletedActivity(
@@ -73,6 +77,12 @@ class ActivityRecorder(
 
     /** Native adapter hook: returns the device's current battery percent (0–100), or null if unknown. */
     var batteryPercent: (() -> Int?)? = null
+
+    /** The length of a split (1000 m or 1609.344 m, from the profile). Read by [start] and [recover]. */
+    var splitUnitM: Double = 1_000.0
+
+    /** Every split as it ends, live only: a recovery does not repeat the ones already passed. */
+    var onSplit: ((SplitCue) -> Unit)? = null
 
     private var state: ActivityState = ActivityState.IDLE
     private var activityId: String? = null
@@ -125,6 +135,9 @@ class ActivityRecorder(
      * summary and the ones of the server cannot drift apart.
      */
     private var heartRateMetrics = HeartRateMetrics()
+
+    private var lastHeartRate: HeartRateSample? = null
+    private var splits = LiveSplits(splitUnitM)
 
     // The gaps of the two signals inside the recording intervals (diagnostics-v5); see [SignalGapTracker].
     private var locationGaps = SignalGapTracker()
@@ -192,7 +205,8 @@ class ActivityRecorder(
     }
 
     /** Current numbers, callable anytime (not just from [listener]) — e.g. right after [start] or [recover]. */
-    fun snapshot(): LiveSnapshot = LiveSnapshot(state, metrics.snapshot(), qualityAccumulator.build())
+    fun snapshot(): LiveSnapshot =
+        LiveSnapshot(state, metrics.snapshot(), qualityAccumulator.build(), lastHeartRate, splits.last)
 
     fun start(
         activityId: String,
@@ -216,6 +230,8 @@ class ActivityRecorder(
         qualityAccumulator = QualityReportAccumulator()
         metrics = ActivityMetrics()
         heartRateMetrics = HeartRateMetrics()
+        lastHeartRate = null
+        splits = LiveSplits(splitUnitM)
         resetDiagnosticsCounters()
         trackLastKnown(elapsedRealtimeMs, timeMs)
         // New files are always format version 2 (ADR-0020): the reader accepts `HR ` records, whether or not
@@ -283,12 +299,16 @@ class ActivityRecorder(
         totalSamples++
         recoveryGaps.onSample(sample.timeMs)
         trackLastKnown(sample.elapsedRealtimeMs, sample.timeMs)
+        var ended = emptyList<SplitCue>()
         if (state == ActivityState.RECORDING) {
             recordingSamples++
             locationGaps.onSample(effective(sample.elapsedRealtimeMs), sample.timeMs)
-            ingestSample(sample.onClock(clockOffsetMs), qualityAssessor, qualityAccumulator, metrics)
+            if (ingestSample(sample.onClock(clockOffsetMs), qualityAssessor, qualityAccumulator, metrics)) {
+                ended = splits.onSnapshot(metrics.snapshot())
+            }
         }
         emit()
+        ended.forEach { onSplit?.invoke(it) }
     }
 
     /** A heart-rate sample from the sensor adapter: stored durably (F3), excluded from GPS metrics. */
@@ -312,9 +332,11 @@ class ActivityRecorder(
         // but are not part of `hr-v2` (docs/metrics/heart-rate.md).
         if (state == ActivityState.RECORDING) {
             heartRateMetrics.onSample(sample.bpm)
+            splits.onHeartRate(sample.bpm)
             heartRateGaps.onSample(effective(sample.elapsedRealtimeMs), sample.timeMs)
         }
         hrRecorded = true
+        lastHeartRate = sample
         emit()
     }
 
@@ -505,7 +527,7 @@ class ActivityRecorder(
         nowElapsedRealtimeMs: Long,
         nowTimeMs: Long,
     ): RecoveryResult {
-        val replayed = replay(store, activityId)
+        val replayed = replay(store, activityId, splitUnitM = splitUnitM)
         store.sealTruncatedTail(activityId) // after the replay, which counts the cut line; before any append
         val metadata = replayed.metadata
         this.activityId = activityId
@@ -517,6 +539,8 @@ class ActivityRecorder(
         // The heart-rate metric of the activity so far: the samples of the recording state are already in it.
         heartRateMetrics = replayed.heartRate
         hrRecorded = replayed.hasHeartRate
+        lastHeartRate = null
+        splits = checkNotNull(replayed.splits)
         // What was dropped before the kill is on disk; what was dropped since (before this recovery) is in memory.
         for ((reason, count) in store.readDroppedInputs(activityId)) {
             droppedInputs[reason] = (droppedInputs[reason] ?: 0) + count
@@ -576,7 +600,7 @@ class ActivityRecorder(
             RecoveryResult.Resumed(
                 activityId,
                 metadata.sport,
-                LiveSnapshot(state, metrics.snapshot(), qualityAccumulator.build()),
+                snapshot(),
                 droppedRecordCount,
             )
         }

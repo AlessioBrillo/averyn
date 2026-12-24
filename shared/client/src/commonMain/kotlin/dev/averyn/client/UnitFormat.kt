@@ -5,7 +5,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-private const val METERS_PER_MILE = 1609.344
+const val METERS_PER_MILE = 1609.344
 private const val METERS_PER_FOOT = 0.3048
 
 /** A duration as `m:ss`, or `h:mm:ss` from one hour on. The same on both phones; it does not depend on the unit system. */

@@ -1,6 +1,7 @@
 package dev.averyn.tracking
 
 import dev.averyn.metrics.ActivitySnapshot
+import kotlin.math.roundToInt
 
 /** One boundary of the distance (a kilometre or a mile) crossed while recording: what a voice cue says (S44). */
 data class SplitCue(
@@ -10,6 +11,10 @@ data class SplitCue(
     val totalMovingMs: Long,
     /** The moving time of this split alone. */
     val splitMovingMs: Long,
+    /** The length of the split in metres (1000 or 1609.344): the unit the cue was measured in. */
+    val unitM: Double,
+    /** The average heart rate of the split; null with no strap. */
+    val avgHrBpm: Int? = null,
 )
 
 /**
@@ -55,12 +60,49 @@ class SplitCueTracker(
             val boundaryM = nextIndex * unitM
             val share = (boundaryM - lastDistanceM) / (distanceM - lastDistanceM)
             val crossingMs = lastMovingMs + ((movingMs - lastMovingMs) * share).toLong()
-            cues += SplitCue(nextIndex, crossingMs, crossingMs - lastCueMovingMs)
+            cues += SplitCue(nextIndex, crossingMs, crossingMs - lastCueMovingMs, unitM)
             lastCueMovingMs = crossingMs
             nextIndex++
         }
         lastDistanceM = distanceM
         lastMovingMs = movingMs
+        return cues
+    }
+}
+
+/**
+ * The splits of the activity being recorded, with their heart rate: what the recording screen shows and the voice says.
+ * Fed in the same order by the live path and by the replay of a recovery, so an activity that was killed carries on
+ * with the same splits.
+ */
+internal class LiveSplits(
+    unitM: Double,
+) {
+    private val tracker = SplitCueTracker(unitM)
+    private var bpmSum = 0L
+    private var bpmCount = 0
+
+    var last: SplitCue? = null
+        private set
+
+    fun onHeartRate(bpm: Int) {
+        if (bpm <= 0) return // no reading, not a measured zero
+        bpmSum += bpm
+        bpmCount++
+    }
+
+    /** The splits that ended now. The heart rate goes to the first: a gap that jumps over several has only one. */
+    fun onSnapshot(snapshot: ActivitySnapshot): List<SplitCue> {
+        val average = if (bpmCount > 0) (bpmSum.toDouble() / bpmCount).roundToInt() else null
+        val cues =
+            tracker.onSnapshot(snapshot).mapIndexed { index, cue ->
+                if (index == 0) cue.copy(avgHrBpm = average) else cue
+            }
+        if (cues.isNotEmpty()) {
+            last = cues.last()
+            bpmSum = 0
+            bpmCount = 0
+        }
         return cues
     }
 }
