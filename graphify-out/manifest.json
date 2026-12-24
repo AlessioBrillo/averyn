@@ -2987,6 +2987,30 @@
     "ast_hash": "b3dd03df03e59eb9cb4cf07510b30098",
     "semantic_hash": ""
   },
+  "tools/emulator/check.py": {
+    "mtime": 1798069767.5806959,
+    "seen": 1798069790.4612806,
+    "ast_hash": "6f4bffd778f151c0210432c0a11aea15",
+    "semantic_hash": ""
+  },
+  "tools/emulator/gps.py": {
+    "mtime": 1798069767.583246,
+    "seen": 1798069790.4612806,
+    "ast_hash": "26b28b14488557e1190b7fa2937c9945",
+    "semantic_hash": ""
+  },
+  "tools/emulator/rehearse.sh": {
+    "mtime": 1798069767.5868194,
+    "seen": 1798069790.4612806,
+    "ast_hash": "40d6c068d1f2543493bd9ed450a23052",
+    "semantic_hash": ""
+  },
+  "tools/emulator/README.md": {
+    "mtime": 1798069767.578723,
+    "seen": 1798069790.5713055,
+    "ast_hash": "f2fee69219adf073c33f4efdab67b0ee",
+    "semantic_hash": ""
+  },
   "apps/web/package-lock.json": {
     "mtime": 1798057294.7454658,
     "seen": 1798057443.3909569,
