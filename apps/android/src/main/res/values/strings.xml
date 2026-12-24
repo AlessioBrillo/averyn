@@ -59,6 +59,7 @@
     <string name="sync_uploading">uploading</string>
     <string name="sync_synced">on the server</string>
     <string name="sync_failed_retryable">upload failed, will retry</string>
+    <string name="sync_server_full">your storage on the server is full: it goes up when you free some</string>
     <string name="sync_failed_permanent">the server refused it</string>
     <string name="sync_deleted_on_server">deleted on the server</string>
     <string name="resumed_notice">Recording resumed after an interruption</string>
@@ -256,6 +257,10 @@
     <string name="server_url_explain">The server your activities sync with, once you sign in. Changing it signs you out and deletes the offline copy on this phone. Your recordings stay.</string>
     <string name="server_url_save">Save the address</string>
     <string name="server_url_saved">Saved</string>
+    <string name="invitation_title">Use this server?</string>
+    <string name="invitation_text">You opened an invitation to %1$s. Your activities will sync there once you sign in. Accept only if you know who runs it.</string>
+    <string name="invitation_leaves_account">You will be signed out of the server you use now, and its offline copy on this phone is deleted. Your recordings stay.</string>
+    <string name="invitation_accept">Use it</string>
     <string name="stored_title">What is stored</string>
     <string name="stored_on_phone">Activities on this phone: %1$d (%2$s)</string>
     <string name="stored_split">Only on this phone: %1$d. Waiting to upload: %2$d. Also on the server: %3$d. Upload failed: %4$d.</string>

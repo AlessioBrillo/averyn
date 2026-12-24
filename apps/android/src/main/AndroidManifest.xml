@@ -57,6 +57,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- An invitation to a server: averyn://connect?server=https://... Not the scheme of the sign-in, which AppAuth takes. -->
+        <activity
+            android:name=".InvitationActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="averyn" android:host="connect" />
+            </intent-filter>
+        </activity>
         <!-- AppAuth's own activity, where the browser comes back after a sign-in. It is an AppCompatActivity: with the theme
              of this application it ends the process. The rest of its declaration is merged from the library. -->
         <activity

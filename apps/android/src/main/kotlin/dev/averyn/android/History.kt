@@ -612,6 +612,7 @@ private fun syncLabel(
             HistorySyncState.UPLOADING -> if (signedIn) R.string.sync_uploading else R.string.sync_only_here
             HistorySyncState.SYNCED -> R.string.sync_synced
             HistorySyncState.FAILED_RETRYABLE -> R.string.sync_failed_retryable
+            HistorySyncState.SERVER_FULL -> R.string.sync_server_full
             HistorySyncState.FAILED_PERMANENT -> R.string.sync_failed_permanent
             HistorySyncState.DELETED_ON_SERVER -> R.string.sync_deleted_on_server
             HistorySyncState.KEPT_LOCAL -> R.string.sync_only_here

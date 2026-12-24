@@ -164,6 +164,11 @@ private fun MainScaffold(app: AverynApplication) {
         )
     }
 
+    // Not over an activity in progress: it is asked when that ends.
+    app.invitation?.takeIf { state == ActivityState.IDLE || state.isTerminal }?.let { server ->
+        InvitationDialog(app, server, onAccepted = { settings = SettingsPage.HOME })
+    }
+
     val page = settings
     val fullScreen = recordingFillsScreen(tab, page, state)
     Scaffold(

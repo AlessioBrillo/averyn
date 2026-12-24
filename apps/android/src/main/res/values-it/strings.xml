@@ -59,6 +59,7 @@
     <string name="sync_uploading">in caricamento</string>
     <string name="sync_synced">sul server</string>
     <string name="sync_failed_retryable">caricamento non riuscito, riproverà</string>
+    <string name="sync_server_full">il tuo spazio sul server è pieno: sarà caricata quando ne liberi</string>
     <string name="sync_failed_permanent">il server l\'ha rifiutata</string>
     <string name="sync_deleted_on_server">eliminata sul server</string>
     <string name="resumed_notice">Registrazione ripresa dopo un\'interruzione</string>
@@ -256,6 +257,10 @@
     <string name="server_url_explain">Il server con cui si sincronizzano le tue attività, dopo l\'accesso. Se lo cambi esci dall\'account e la copia offline su questo telefono viene eliminata. Le tue registrazioni restano.</string>
     <string name="server_url_save">Salva l\'indirizzo</string>
     <string name="server_url_saved">Salvato</string>
+    <string name="invitation_title">Usare questo server?</string>
+    <string name="invitation_text">Hai aperto un invito a %1$s. Le tue attività si sincronizzeranno lì dopo l\'accesso. Accetta solo se sai chi lo gestisce.</string>
+    <string name="invitation_leaves_account">Uscirai dall\'account del server che usi ora e la sua copia offline su questo telefono sarà eliminata. Le tue registrazioni restano.</string>
+    <string name="invitation_accept">Usalo</string>
     <string name="stored_title">Cosa è salvato</string>
     <string name="stored_on_phone">Attività su questo telefono: %1$d (%2$s)</string>
     <string name="stored_split">Solo su questo telefono: %1$d. In attesa di invio: %2$d. Anche sul server: %3$d. Invio non riuscito: %4$d.</string>

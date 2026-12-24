@@ -139,5 +139,6 @@ class FinishedSummaryTest {
         assertEquals(SummaryPlace.SYNCED, HistorySyncState.SYNCED.toPlace())
         assertEquals(SummaryPlace.TROUBLE, HistorySyncState.FAILED_RETRYABLE.toPlace())
         assertEquals(SummaryPlace.TROUBLE, HistorySyncState.FAILED_PERMANENT.toPlace())
+        assertEquals(SummaryPlace.TROUBLE, HistorySyncState.SERVER_FULL.toPlace())
     }
 }

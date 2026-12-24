@@ -47,6 +47,8 @@ The apps read `GET /v1/client-config` (public, no token) before signing in: it s
 - The server also publishes `apiVersion`, the version of the contract it speaks. An app that does not understand it warns too, in the other direction.
 - The copy of the server that the apps keep on the device (the activities that were opened) is bounded, is not part of the backup of the phone and disappears when the session ends ([ADR-0025](../adr/0025-device-side-cache-of-server-activities.md)).
 
+- **Inviting someone:** send them `https://AVERYN_DOMAIN/join`. Opened on the phone, it proposes the address of this instance to the app, which asks before it changes anything. It needs the TLS stack: the app refuses a plain-HTTP invitation. It does not create an account.
+
 ## TLS (public instance)
 
 The overlay `docker-compose.tls.yml` puts Caddy in front of everything: it is the only service publishing ports (80, redirected, and 443), serves the web app and `/v1` on `AVERYN_DOMAIN` and the identity provider on `IDP_HOST`, and obtains certificates automatically. **Decide the two names before the first start:** the issuer becomes `https://IDP_HOST` and is fixed from then on; moving an existing plain-HTTP instance to TLS, or to other names, is not supported (ADR-0018).
