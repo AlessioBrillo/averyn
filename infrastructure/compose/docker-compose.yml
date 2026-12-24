@@ -39,7 +39,7 @@ services:
     # S3-compatible object storage (ADR-0006). Any S3 API implementation can replace it.
     # A bump needs a green restore drill (tools/ci/compose-smoke.sh http): one version failed it once (#142).
     logging: *logging
-    image: chrislusf/seaweedfs:4.50
+    image: chrislusf/seaweedfs:4.59
     restart: unless-stopped
     command: ["server", "-dir=/data", "-s3", "-s3.config=/etc/seaweedfs/s3.json"]
     volumes:
@@ -59,7 +59,7 @@ services:
   # see one identical issuer (the `iss` claim must match exactly). Zitadel also listens on IDP_PORT.
   idp:
     logging: *logging
-    image: ghcr.io/zitadel/zitadel:v4.21.0
+    image: ghcr.io/zitadel/zitadel:v4.23.2
     restart: unless-stopped
     command: start-from-init --masterkey "${ZITADEL_MASTERKEY:?set ZITADEL_MASTERKEY in .env (32 characters)}" --tlsMode disabled
     depends_on:
@@ -116,7 +116,7 @@ services:
   # One-shot: Zitadel (uid 1000) and idp-init (curl_user, uid 100) run as non-root, a fresh named volume is root-owned.
   idp-perms:
     logging: *logging
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.24.0
     user: root
     entrypoint: ["/bin/sh", "-c", "chown 1000:1000 /bootstrap && chown 100:101 /oidc"]
     volumes:
@@ -127,7 +127,7 @@ services:
   # the generated ids to oidc.env for the backend. The PAT volume is mounted here and in idp-roles only.
   idp-init:
     logging: *logging
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.24.0
     depends_on:
       idp:
         condition: service_healthy
@@ -156,7 +156,7 @@ services:
   # backend, which must never hold this token.
   idp-roles:
     logging: *logging
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.24.0
     restart: unless-stopped
     depends_on:
       idp-init:
