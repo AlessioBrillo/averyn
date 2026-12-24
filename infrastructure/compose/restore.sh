@@ -1,13 +1,14 @@
 #!/bin/sh
 # Restores an instance from a backup made by backup.sh (the directory given as the first argument).
 # This is docs/runbooks/restore-database.md as a script. Run it from infrastructure/compose, at the same version of the
-# repository that made the backup. COMPOSE and ENV_FILE are as in backup.sh.
+# repository that made the backup. COMPOSE, COMPOSE_PROJECT_NAME and ENV_FILE are as in backup.sh.
 #
 # It does NOT repeat the deletions made after the backup (ADR-0017): that is step 6 of the runbook, and it is yours.
 set -eu
 
 dc() { ${COMPOSE:-docker compose --env-file .env} "$@"; }
 env_file="${ENV_FILE:-.env}"
+project="${COMPOSE_PROJECT_NAME:-averyn}"
 B="${1:?the directory of the backup}"
 B=$(cd "$B" && pwd)
 [ -s "$B/db.sql.gz" ] || { echo "$B is not a backup (no db.sql.gz)" >&2; exit 1; }
@@ -22,17 +23,17 @@ db_user="${db_user:-averyn}"
 # empty after that), and a volume that does not exist yet is empty by definition.
 for v in storage-data idp-bootstrap oidc-config caddy-data; do
   [ -f "$B/$v.tgz" ] || continue
-  docker volume inspect "averyn_$v" >/dev/null 2>&1 || continue
-  if [ -n "$(docker run --rm -v "averyn_$v:/v:ro" alpine ls -A /v)" ] && [ "${RESTORE_FORCE:-}" != 1 ]; then
-    echo "volume averyn_$v is not empty: restore onto a new host, or RESTORE_FORCE=1 to overwrite it" >&2
+  docker volume inspect "${project}_$v" >/dev/null 2>&1 || continue
+  if [ -n "$(docker run --rm -v "${project}_$v:/v:ro" alpine ls -A /v)" ] && [ "${RESTORE_FORCE:-}" != 1 ]; then
+    echo "volume ${project}_$v is not empty: restore onto a new host, or RESTORE_FORCE=1 to overwrite it" >&2
     exit 1
   fi
 done
 # The database comes from the dump, not from a volume archive, so the loop above skips it: a cluster that already holds
 # data would take the dump on top (table collisions hide behind the "already exists" filter below).
-if docker volume inspect averyn_db-data >/dev/null 2>&1 &&
-  [ -n "$(docker run --rm -v averyn_db-data:/v:ro alpine ls -A /v)" ] && [ "${RESTORE_FORCE:-}" != 1 ]; then
-  echo "volume averyn_db-data is not empty: restore onto a new host, or RESTORE_FORCE=1 to load the dump over it" >&2
+if docker volume inspect "${project}_db-data" >/dev/null 2>&1 &&
+  [ -n "$(docker run --rm -v "${project}_db-data:/v:ro" alpine ls -A /v)" ] && [ "${RESTORE_FORCE:-}" != 1 ]; then
+  echo "volume ${project}_db-data is not empty: restore onto a new host, or RESTORE_FORCE=1 to load the dump over it" >&2
   exit 1
 fi
 # Only now is the current .env replaced: a refused restore (above) must leave the instance's secrets as they were.
@@ -41,7 +42,7 @@ cp "$B/.env" "$env_file"
 dc up --no-start
 for v in storage-data idp-bootstrap oidc-config caddy-data; do
   [ -f "$B/$v.tgz" ] || continue
-  docker run --rm -v "averyn_$v:/v" -v "$B:/b:ro" alpine sh -c "tar xzf /b/$v.tgz -C /v"
+  docker run --rm -v "${project}_$v:/v" -v "$B:/b:ro" alpine sh -c "tar xzf /b/$v.tgz -C /v"
 done
 dc up -d db
 for _ in $(seq 1 60); do

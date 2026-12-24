@@ -4,6 +4,7 @@
 # This is docs/runbooks/backup-database.md as a script: it stops the writers for the few minutes the copy takes.
 #
 #   COMPOSE   the Compose command you start the stack with        (default: docker compose --env-file .env)
+#   COMPOSE_PROJECT_NAME  the Compose project, which prefixes the volumes (default: averyn)
 #   ENV_FILE  the env file it uses, copied into the backup          (default: .env)
 #   BACKUP_UPLOAD_CMD  optional shell command that sends "$B" off site, for example
 #                      'restic backup "$B"' or 'rclone copy "$B" remote:averyn-backups/$(basename "$B")'.
@@ -12,6 +13,7 @@ set -eu
 
 dc() { ${COMPOSE:-docker compose --env-file .env} "$@"; }
 env_file="${ENV_FILE:-.env}"
+project="${COMPOSE_PROJECT_NAME:-averyn}"
 B="${1:-${HOME}/averyn-backups/$(date -u +%Y%m%dT%H%M%SZ)}"
 mkdir -p "$B"
 chmod 700 "$B"
@@ -29,8 +31,8 @@ grep -q 'PostgreSQL database cluster dump complete' "$B/db.sql" || { echo "the d
 gzip -f "$B/db.sql"
 dc stop storage
 for v in storage-data idp-bootstrap oidc-config caddy-data; do
-  docker volume inspect "averyn_$v" >/dev/null 2>&1 || continue # caddy-data exists in TLS mode only
-  docker run --rm -v "averyn_$v:/v:ro" -v "$B:/b" alpine tar czf "/b/$v.tgz" -C /v .
+  docker volume inspect "${project}_$v" >/dev/null 2>&1 || continue # caddy-data exists in TLS mode only
+  docker run --rm -v "${project}_$v:/v:ro" -v "$B:/b" alpine tar czf "/b/$v.tgz" -C /v .
 done
 cp "$env_file" "$B/.env"
 [ -f seaweedfs-s3.local.json ] && cp seaweedfs-s3.local.json "$B/"

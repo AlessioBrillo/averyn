@@ -101,8 +101,11 @@ that pipeline is green on the final tree.
   check is `ci/woodpecker/push/ci` (or the `pull_request` context);
   `gh pr checks <n> --watch` shows it. The server is not connected today, so the
   local run is the gate until the owner wires it and makes the check required.
-- **Not covered by CI:** iOS (needs macOS), the compose smoke tests (need
-  docker-in-docker) and the signed-in round trip. Build iOS on macOS and say so
+- **The stack has its own check:** `tools/ci/compose-smoke.sh` (clean start,
+  signed-in round trip, backup and restore, TLS edge). It is not part of the
+  gate. Run it for a change to `infrastructure/`, the sign-in, a migration or
+  the export, and before a release, and write the result in the PR.
+- **Not covered by CI:** iOS (needs macOS). Build iOS on macOS and say so
   in the PR; a Swift change that has not been compiled stays a draft.
 - A red gate on `main` stops everything. Fix it before new work.
 - A feature is `verified` only when its device-matrix row is green.
