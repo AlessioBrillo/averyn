@@ -194,15 +194,25 @@ class TrackingService : Service() {
         super.onCreate()
         locationManager = getSystemService(LocationManager::class.java)
         createNotificationChannel()
-        // Stop the HR sensor when the activity reaches a terminal state (stop/fail initiated from the UI).
+        // A recovery emits from a background thread; the wake lock and the sensor belong to the main one.
         removeRecorderListener =
-            (application as AverynApplication).addRecorderListener { snapshot ->
-                if (snapshot.state.isTerminal) stopHr()
-                updateWakeLock(snapshot.state)
-                // A FAILED activity (the provider lost before the first fix, a full disk) has nothing left to feed: the
-                // service ends instead of sitting in the foreground with a notification and no recording.
-                if (snapshot.state == ActivityState.FAILED) stopSelf()
+            app.addRecorderListener { snapshot ->
+                if (Looper.myLooper() == mainHandler.looper) {
+                    onRecorderState(snapshot.state)
+                } else {
+                    // The state is read again when it runs: a newer one may have been handled meanwhile.
+                    mainHandler.post { if (removeRecorderListener != null) onRecorderState(recorder.currentState) }
+                }
             }
+    }
+
+    private fun onRecorderState(state: ActivityState) {
+        // Stop the HR sensor when the activity reaches a terminal state (stop/fail initiated from the UI).
+        if (state.isTerminal) stopHr()
+        updateWakeLock(state)
+        // A FAILED activity (the provider lost before the first fix, a full disk) has nothing left to feed: the
+        // service ends instead of sitting in the foreground with a notification and no recording.
+        if (state == ActivityState.FAILED) stopSelf()
     }
 
     /**
@@ -325,6 +335,7 @@ class TrackingService : Service() {
 
     override fun onDestroy() {
         removeRecorderListener?.invoke()
+        removeRecorderListener = null
         locationManager.removeUpdates(listener)
         watchdogHandler.removeCallbacks(watchdogRunnable)
         cancelGpsLostNotification(this)

@@ -7,29 +7,58 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dev.averyn.sync.ActivitySync
 import dev.averyn.sync.SyncRunResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
 private const val SYNC_WORK_NAME = "activity-sync"
 
 /**
- * Asks WorkManager to upload finished activities when the network allows (TDD-0002 §5.7). Safe to call often:
- * a request made while a run is in progress is queued after it instead of replacing it, so a long upload is not
- * cancelled by the next request and an activity that finished meanwhile is still picked up. The upload endpoint
- * is idempotent, and a queued run with nothing left to do is cheap.
+ * What to do with a new request, given the [states] of the runs that exist. A run reads the list of activities once,
+ * when it starts: a request made while it is RUNNING is queued after it (never dropped, never a cancelled upload),
+ * and one more behind a run already queued (BLOCKED) adds nothing. A run that has not started yet will see everything,
+ * so it is kept, unless the user asked ([byUser]): then it is replaced, which skips the wait of the backoff.
  */
-fun enqueueSync(context: Context) {
+internal fun syncPolicy(
+    states: List<WorkInfo.State>,
+    byUser: Boolean,
+): ExistingWorkPolicy =
+    when {
+        WorkInfo.State.RUNNING in states ->
+            if (WorkInfo.State.BLOCKED in states) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.APPEND_OR_REPLACE
+        byUser -> ExistingWorkPolicy.REPLACE
+        else -> ExistingWorkPolicy.KEEP
+    }
+
+private val enqueueScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+/**
+ * Asks WorkManager to upload finished activities when the network allows (TDD-0002 §5.7). Safe to call often and from
+ * any thread: see [syncPolicy]. The upload endpoint is idempotent, and a run with nothing left to do is cheap.
+ */
+fun enqueueSync(
+    context: Context,
+    byUser: Boolean = false,
+) {
     val request =
         OneTimeWorkRequestBuilder<SyncWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
-    // KEEP: an upload already in progress must not be replaced by a new enqueue (TDD-0006 §5.9).
-    WorkManager.getInstance(context).enqueueUniqueWork(SYNC_WORK_NAME, ExistingWorkPolicy.KEEP, request)
+    val work = WorkManager.getInstance(context)
+    enqueueScope.launch {
+        val states = work.getWorkInfosForUniqueWorkFlow(SYNC_WORK_NAME).first().map { it.state }
+        work.enqueueUniqueWork(SYNC_WORK_NAME, syncPolicy(states, byUser), request)
+    }
 }
 
 /** Try again later (with backoff) only if something can still succeed without the user: not when sign-in is needed. */

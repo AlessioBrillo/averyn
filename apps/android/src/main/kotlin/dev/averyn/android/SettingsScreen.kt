@@ -106,7 +106,7 @@ private fun SettingsHome(
                     signedIn = true
                     message = null
                     compatibility = app.auth.compatibility()
-                    enqueueSync(context)
+                    enqueueSync(context, byUser = true)
                 } catch (e: Exception) {
                     message = resources.getString(R.string.sign_in_failed)
                 }
@@ -141,7 +141,9 @@ private fun SettingsHome(
                 }
             }) { Text(stringResource(R.string.sign_in)) }
         }
-        Button(enabled = hasServer, onClick = { enqueueSync(context) }) { Text(stringResource(R.string.sync_now)) }
+        Button(enabled = hasServer, onClick = { enqueueSync(context, byUser = true) }) {
+            Text(stringResource(R.string.sync_now))
+        }
     }
     if (!hasServer) Text(stringResource(R.string.settings_no_server))
     compatibilityText(resources, compatibility)?.let { Text(it) }

@@ -188,6 +188,15 @@ internal fun RecordScreen(
         }
     }
 
+    /** Starts the recording, or says why it could not (a full disk refuses the file: nothing was started). */
+    fun startNow() {
+        try {
+            startRecording(context, app, pendingSport)
+        } catch (_: IOException) {
+            notice = resources.getString(R.string.storage_failed)
+        }
+    }
+
     // "Allow all the time" (Android 10+) is what lets a recording the system killed come back by itself (S5, S6).
     // It is asked once per launch, after the precise location and with an explanation first; refusing it never
     // blocks a recording (the interrupted-activity notification is the fallback).
@@ -195,7 +204,7 @@ internal fun RecordScreen(
     var backgroundExplain by remember { mutableStateOf(false) }
     val backgroundLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            if (recorder.currentState == ActivityState.IDLE) startRecording(context, app, pendingSport)
+            if (recorder.currentState == ActivityState.IDLE) startNow()
         }
 
     /** The step before every start: the background permission once, then the recording. */
@@ -207,7 +216,7 @@ internal fun RecordScreen(
             backgroundAsked = true
             backgroundExplain = true
         } else {
-            startRecording(context, app, pendingSport)
+            startNow()
         }
     }
 
@@ -219,7 +228,7 @@ internal fun RecordScreen(
             },
             onSkip = {
                 backgroundExplain = false
-                if (recorder.currentState == ActivityState.IDLE) startRecording(context, app, pendingSport)
+                if (recorder.currentState == ActivityState.IDLE) startNow()
             },
         )
     }
@@ -240,8 +249,12 @@ internal fun RecordScreen(
                 ActivityState.IDLE -> startOrAskBackground()
                 ActivityState.PAUSED -> {
                     val (e, t) = now()
-                    recorder.resume(e, t)
-                    context.startForegroundService(Intent(context, TrackingService::class.java))
+                    try {
+                        recorder.resume(e, t)
+                        context.startForegroundService(Intent(context, TrackingService::class.java))
+                    } catch (_: IOException) {
+                        notice = resources.getString(R.string.storage_failed) // still PAUSED: Resume tries again
+                    }
                 }
                 else -> {
                     // RECORDING/PREPARING/STOPPING/COMPLETED/FAILED: nothing to start or resume here.

@@ -7,7 +7,9 @@ import dev.averyn.domain.Sport
 import dev.averyn.domain.StateEvent
 import dev.averyn.sensors.HR_ALGORITHM_VERSION
 import dev.averyn.sensors.HeartRateSample
+import kotlinx.io.IOException
 import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -45,6 +47,19 @@ class ActivityRecorderTest {
         assertEquals(null, recorder.currentActivityId)
         recorder.onSample(sample(1_100, 0.0)) // a fix that arrives meanwhile is not appended to a ghost
         assertEquals(emptyList(), store.interrupted())
+    }
+
+    @Test
+    fun aStartTheDiskRefusesLeavesTheRecorderIdleAndUsable() {
+        val recorder = ActivityRecorder(store)
+        SystemFileSystem.createDirectories(Path(dir, "a1.jsonl")) // a directory in the way: the file cannot be written
+
+        assertFailsWith<IOException> { recorder.start("a1", Sport.RUN, 0, 0) }
+
+        assertEquals(ActivityState.IDLE, recorder.currentState)
+        assertEquals(null, recorder.currentActivityId)
+        recorder.start("a2", Sport.RUN, 10, 10)
+        assertEquals(ActivityState.PREPARING, recorder.currentState)
     }
 
     @Test
