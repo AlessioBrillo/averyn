@@ -642,8 +642,8 @@
     "semantic_hash": "cd50420a07b30a9588978bb4f6bc918d"
   },
   "backend/src/main/kotlin/dev/averyn/backend/Application.kt": {
-    "mtime": 1798148627.3794641,
-    "seen": 1798148642.8656147,
+    "mtime": 1798148645.2914877,
+    "seen": 1798148663.6277602,
     "ast_hash": "02ea7892a0a62c692d13c7380bc205ed",
     "semantic_hash": ""
   },
@@ -2076,8 +2076,8 @@
     "semantic_hash": ""
   },
   "tools/ci/ci-local.sh": {
-    "mtime": 1798148627.4830222,
-    "seen": 1798148643.0477142,
+    "mtime": 1798148645.4226055,
+    "seen": 1798148663.8837776,
     "ast_hash": "84f06d62c9ed84f617ed975eac6000c9",
     "semantic_hash": ""
   },
@@ -2376,9 +2376,9 @@
     "semantic_hash": ""
   },
   "docs/adr/README.md": {
-    "mtime": 1798148503.8435948,
-    "seen": 1798148580.7542348,
-    "ast_hash": "352c80ddd9ba4e85a00d8a165758457c",
+    "mtime": 1798148645.7512653,
+    "seen": 1798148663.949192,
+    "ast_hash": "8bea16a1d5354e015975abc4d67cf497",
     "semantic_hash": ""
   },
   "docs/adr/template.md": {
@@ -2400,15 +2400,15 @@
     "semantic_hash": "e60922821604409e12fe7374a3331135"
   },
   "docs/deployment/self-hosting.md": {
-    "mtime": 1798148586.013277,
-    "seen": 1798148603.345026,
-    "ast_hash": "b14876f04c53e3fb11f231392ee6449d",
+    "mtime": 1798148645.753817,
+    "seen": 1798148663.9532623,
+    "ast_hash": "ed1d674af96db46b10adccbb8851bbfa",
     "semantic_hash": ""
   },
   "docs/deployment/tester-builds.md": {
-    "mtime": 1798148562.108231,
-    "seen": 1798148580.7616777,
-    "ast_hash": "2451cafe30e25442bb40f53e0e63cbf3",
+    "mtime": 1798148645.7569542,
+    "seen": 1798148663.9532623,
+    "ast_hash": "5c918978d7920f09f752d68c6d557e56",
     "semantic_hash": ""
   },
   "docs/design/TDD-0001-tracking-engine.md": {
@@ -2634,9 +2634,9 @@
     "semantic_hash": "ce23469d1baed6d20e228b223f24bd23"
   },
   "docs/privacy/dpia.md": {
-    "mtime": 1798148503.8625553,
-    "seen": 1798148519.4977226,
-    "ast_hash": "52855717b1f048c1cf305626ff26f184",
+    "mtime": 1798148645.7595005,
+    "seen": 1798148664.0042224,
+    "ast_hash": "5fc00080de29b34ac0f23b80e5547778",
     "semantic_hash": ""
   },
   "docs/privacy/threat-model.md": {
@@ -2652,9 +2652,9 @@
     "semantic_hash": "abcde32d6e92538e18c9e821f50e970e"
   },
   "docs/product/mvp-launch.md": {
-    "mtime": 1798148503.864897,
-    "seen": 1798148580.8676736,
-    "ast_hash": "a64c6bd4b162c6923e21c29ada5c5cf4",
+    "mtime": 1798148645.7616572,
+    "seen": 1798148664.00625,
+    "ast_hash": "8ca520d9b106c89dfa205f840d1a61a4",
     "semantic_hash": ""
   },
   "docs/product/reference-report-v0.1.md": {
@@ -2664,9 +2664,9 @@
     "semantic_hash": "4f1dea5322afd37da7deb25f23a17b35"
   },
   "docs/product/roadmap.md": {
-    "mtime": 1798148503.8675232,
-    "seen": 1798148580.8686876,
-    "ast_hash": "8c6b0cb9ea3aa115c5ac5f5dd3a40b2d",
+    "mtime": 1798148645.764206,
+    "seen": 1798148664.0067742,
+    "ast_hash": "c83fc77e024d9a3941626c9dd7f3f2b1",
     "semantic_hash": ""
   },
   "docs/product/vision.md": {
@@ -2736,9 +2736,9 @@
     "semantic_hash": "d748f6f44c867ac59e024c0c157f2555"
   },
   "docs/testing/device-matrix.md": {
-    "mtime": 1798148562.119058,
-    "seen": 1798148580.9000366,
-    "ast_hash": "ada38935fbb16e3f3dc53e7989b175c9",
+    "mtime": 1798148645.7667615,
+    "seen": 1798148664.0288572,
+    "ast_hash": "b4e93efe0405db2bd24a3f2f2b17d70f",
     "semantic_hash": ""
   },
   "docs/testing/social-session.md": {
@@ -3156,8 +3156,8 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/GpxSelfCheck.kt": {
-    "mtime": 1798148627.3728673,
-    "seen": 1798148642.787211,
+    "mtime": 1798148645.2843874,
+    "seen": 1798148663.3847725,
     "ast_hash": "273f8c46053a12f1bbee3892183447dc",
     "semantic_hash": ""
   },
@@ -3174,8 +3174,8 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/Invitation.kt": {
-    "mtime": 1798148627.3759375,
-    "seen": 1798148642.7892213,
+    "mtime": 1798148645.287958,
+    "seen": 1798148663.3899243,
     "ast_hash": "34d3d080698dfa40302c7c7f7bdb7012",
     "semantic_hash": ""
   },
@@ -3207,6 +3207,12 @@
     "mtime": 1798148627.7863326,
     "seen": 1798148643.1163144,
     "ast_hash": "310367844628b89589200f1c17fae687",
+    "semantic_hash": ""
+  },
+  "docs/adr/0040-register-the-app-with-android.md": {
+    "mtime": 1798148645.746703,
+    "seen": 1798148663.949192,
+    "ast_hash": "1a38142ac92a1cd257d8f1b55f3f6448",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {
