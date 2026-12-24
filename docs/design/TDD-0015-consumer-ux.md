@@ -1,14 +1,14 @@
 # TDD-0015: The consumer experience: design system and the three moments
 
-- **Status:** draft
-- **Version:** 0.3
+- **Status:** approved (2026-12-23), implemented in part
+- **Version:** 0.4
 - **Author:** @AlessioBrillo
-- **Date:** 2026-10-31, revised 2026-12-18 and 2026-12-23
+- **Date:** 2026-10-31, revised 2026-12-18 and 2026-12-23 (twice: what is built, then the approval)
 - **Related:** [ADR-0028](../adr/0028-consumer-launch-target.md), [launch checklist](../product/mvp-launch.md), [device matrix](../testing/device-matrix.md) rows S43-S48, issues #122 (this design), #123 (Android), #124 (iOS), #125 (progress), #127 (share card), #128 (voice cues), #129 (onboarding and accessibility), [TDD-0011](TDD-0011-mobile-read-path.md)
 
 ## 1. Summary
 
-The main screen of both apps is a developer screen today: a server field, a column of buttons, raw numbers. This design fixes the look and the structure of the three moments the owner chose in ADR-0028 (recording, the summary right after, history and progress), plus the first run, so the two apps can be built against one reference. **It is a draft until the owner approves the mockups** ([launch checklist](../product/mvp-launch.md), gate 4). Since v0.2 the **structure** (navigation, settings, summary, progress) is built before the approval, with the default Material theme; the **look** (tokens, font, the recording screen of U2) waits for it.
+The main screen of both apps is a developer screen today: a server field, a column of buttons, raw numbers. This design fixes the look and the structure of the three moments the owner chose in ADR-0028 (recording, the summary right after, history and progress), plus the first run, so the two apps can be built against one reference. **The owner approved it on 2026-12-23**: the light tokens below as they are, a dark set checked for contrast, the font of the system, and a neutral provisional icon until the public name is chosen. The structure (navigation, settings, summary, progress) was built before that, with the default Material theme.
 
 The mockups are four phone screens and a token sheet, shared with the owner as a private canvas (recording, summary, history and progress, first run, tokens). This document records the decisions behind them, so they survive the canvas.
 
@@ -51,7 +51,7 @@ With the default Material theme. Walked through once on an Android 14 emulator w
 | Id | Android | Web | Left out |
 |---|---|---|---|
 | U1 | done | - | |
-| U2 | no | - | waits for the look and the session zero |
+| U2 | no | - | Inc 3h, after the look; a [rehearsal](../testing/device-matrix.md#changes-to-the-recording) replaces the session zero |
 | U4 | done, with the share card, which is also on every activity stored on the phone | - | |
 | U5 | done | done | the newest personal record: the phone does not read the records from the server |
 | U6 | done | - | the "step 2 of 4" indicator; pairing a sensor (the step only asks for the permission) |
@@ -86,7 +86,7 @@ One source of truth, `docs/design/tokens.md` once approved, then the platform fi
 
 Dark: ground `#0E1113`, surface `#1A1F22`, ink `#F2F0EA`; accent, heart and series are re-picked to keep the same ratios on the dark ground (to be validated with the contrast check before the tokens file is written; they are not guessed here).
 
-Type: one family, tabular numerals. Hero number 104 (recording) / 84 (summary), metric 52, title 28, control 17 bold, label 13 semibold with tracking. The family is Figtree in the mockups: an open licence (OFL) it is bundled with the app, not loaded from the network; the owner can choose another, nothing else depends on it.
+Type: one family, tabular numerals. Hero number 104 (recording) / 84 (summary), metric 52, title 28, control 17 bold, label 13 semibold with tracking. The family is the one of the system (the mockups used Figtree): nothing to bundle, and it follows the user's settings.
 
 Shape: cards radius 20, buttons are pills, spacing 4, 8, 12, 16, 24, 32.
 
@@ -127,8 +127,5 @@ Order: Android structure (navigation, settings, summary, progress; #123), approv
 
 | Question | Owner | Becomes |
 |---|---|---|
-| Approve the mockups, or what changes (the owner) | owner | status `approved` |
-| The font (Figtree or another) | owner | tokens file |
 | Dark theme colours | developer, with the contrast script | tokens file |
-| The wording and the voice of the cues (distance, time, pace; per kilometre or mile) | owner | TDD of #128 |
 | Public name and logo | owner | ADR-0008 follow-up |

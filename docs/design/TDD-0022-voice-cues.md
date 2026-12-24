@@ -1,7 +1,7 @@
 # TDD-0022: Voice cues
 
-- **Status:** draft (no code yet; it becomes `implemented, partly` with the Android wiring of Inc 3d, and the matrix row S44 is not run)
-- **Version:** 0.1
+- **Status:** approved (2026-12-23), no code yet beyond `SplitCueTracker`; the matrix row S44 is not run
+- **Version:** 0.2
 - **Author:** @AlessioBrillo
 - **Date:** 2026-12-21
 - **Related:** [ADR-0028](../adr/0028-consumer-launch-target.md), [TDD-0015](TDD-0015-consumer-ux.md) (U2, U3), [TDD-0001](TDD-0001-tracking-engine.md), [device matrix](../testing/device-matrix.md) row S44, issue #128
@@ -72,5 +72,6 @@ No migration, no new endpoint, no new permission. The setting is off by default,
 
 | Question | Owner | Becomes |
 |---|---|---|
-| Whether the cue should also be offered every 5 km or by time, for people who find 1 km too frequent | owner | the voice setting, after S44 |
-| The wording of the sentence in Italian and English | owner | `CueSentence` strings |
+| Whether the cue should also be offered every 5 km or by time, for people who find 1 km too frequent | owner | after S44; for now every kilometre (or mile), off by default |
+
+Decided on 2026-12-23, the wording: "Kilometre 3. Time 5 minutes 12. Pace 5 12 per kilometre. Heart rate 148." and "Chilometro 3. Tempo 5 minuti e 12. Passo 5 e 12 al chilometro. Battito 148."; the last sentence only with a strap.

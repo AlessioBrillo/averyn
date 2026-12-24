@@ -34,7 +34,7 @@ The upload keystore: `keytool -genkeypair -v -keystore upload.jks -alias upload 
 
 **Moving a tester from the hand-installed APK to Play can lose data.** Android updates an app only when the signing key is the same. If Play signs with a key of its own, the tester has to uninstall first, and that deletes every recording that was not synced or exported. Before the first upload, choose in the Play Console whether the app signing key is this one or a new one; if it is new, ask the testers to sync or export first. The same holds between the `campaign` build (debug key) and a release build.
 
-**One-time setup, done by the owner** (it needs accounts and keys this repository must never hold):
+**One-time setup, done by the owner** (it needs accounts and keys this repository must never hold; the account also needs [a physical phone](#which-phone)):
 
 1. A Google Play Console app with the id `dev.averyn.app`, an internal testing track and the testers' addresses.
 2. The upload keystore above, kept offline. The build reads `AVERYN_KEYSTORE_FILE`, `AVERYN_KEYSTORE_PASSWORD`, `AVERYN_KEY_ALIAS` and `AVERYN_KEY_PASSWORD` from the environment; none of them is ever committed. (`AVERYN_KEYSTORE_BASE64` in the disabled workflow was the base64 form of the same file.)
@@ -86,6 +86,15 @@ Built on a Mac, then uploaded to TestFlight (App Store Connect):
 
 A CI job for this is deliberately not written yet: it cannot be tested without the signing material, and untested signing automation is worse than the checklist above.
 
+## Which phone
+
+One phone starts the campaign and opens the store account; the launch rows need a second one, of another vendor (a tester's is fine).
+
+- **Android 10 or later, not rooted**: what Google asks to [verify a new personal Play account](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en). Android 13 or later is better: the notification and background-location rules the app has to survive are the current ones.
+- **A Pixel or a Samsung first**, then a vendor with an aggressive process killer (Xiaomi, OnePlus): see [Devices](../testing/device-matrix.md#devices).
+- **A battery in good health**: S2, S8 and S11 measure the drain, and a worn battery makes the figure useless.
+- **A heart-rate strap with the standard Bluetooth service** (`0x180D`) that can export a FIT file: S15 compares with it.
+
 ## By hand, before any store account (campaign start)
 
 The first campaign ([ADR-0028](../adr/0028-consumer-launch-target.md)) does not wait for the stores. Both builds below carry the commit id, so a matrix row names its build exactly as a store build would.
@@ -123,7 +132,7 @@ HealthKit and the background location mode need a real device and the capability
 
 S1–S11 and S25 need no server. The address goes in the app under *Settings › Advanced*.
 
-**Order of the first run.** One phone, S1, S2 and S5 first: if the recording itself is wrong, nothing else matters. Fill a row the same day, with the exported diagnostics, in a private folder.
+**Order of the first run (the session zero).** One phone: S1, S5 and S6 first, then S2. If the recording itself is wrong, nothing else matters. Fill a row the same day, with the exported diagnostics, in a private folder.
 
 ## After installing
 
