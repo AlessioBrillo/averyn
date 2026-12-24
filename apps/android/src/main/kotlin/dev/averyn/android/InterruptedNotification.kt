@@ -44,7 +44,7 @@ internal fun postInterruptedNotification(context: Context) {
             .Builder(context, CHANNEL_ID)
             .setContentTitle(context.getString(R.string.notif_interrupted_title))
             .setContentText(context.getString(R.string.notif_interrupted_text))
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setSmallIcon(R.drawable.ic_stat_averyn)
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
@@ -80,7 +80,7 @@ internal fun postGpsLostNotification(context: Context) {
             .Builder(context, CHANNEL_ID)
             .setContentTitle(context.getString(R.string.notif_gps_lost_title))
             .setContentText(context.getString(R.string.notif_gps_lost_text))
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setSmallIcon(R.drawable.ic_stat_averyn)
             .setContentIntent(open)
             .setAutoCancel(true)
             .build(),

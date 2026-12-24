@@ -46,7 +46,7 @@ Left out on purpose: the heart rate (no page for other people has it) and the ti
 
 ### What is built (2026-12-23)
 
-With the default Material theme. Walked through once on an Android 14 emulator with simulated positions (first run, a recording with the screen off, a kill during a recording, summary, share card, Progress, a private zone, Italian with text at 180 %); **not opened on a phone yet**, so no row of the matrix is green.
+With the default Material theme until 2026-12-23, then with the tokens. Walked through once on an Android 14 emulator with simulated positions (first run, a recording with the screen off, a kill during a recording, summary, share card, Progress, a private zone, Italian with text at 180 %); **not opened on a phone yet**, so no row of the matrix is green.
 
 | Id | Android | Web | Left out |
 |---|---|---|---|
@@ -71,7 +71,7 @@ With the default Material theme. Walked through once on an Android 14 emulator w
 
 ### 5.1 Tokens
 
-One source of truth, `docs/design/tokens.md` once approved, then the platform files (`ui/theme/` on Android, an asset catalogue on iOS) built from it. A web equivalent (CSS variables) for the web app.
+One source of truth, [tokens.md](tokens.md) (approved, light and dark), then the platform files (`ui/theme/` on Android, an asset catalogue on iOS) built from it. The table here is the one of the mockups. A web equivalent (CSS variables) for the web app.
 
 | Token | Light | Use | Contrast |
 |---|---|---|---|
@@ -84,7 +84,7 @@ One source of truth, `docs/design/tokens.md` once approved, then the platform fi
 | series | `#77908B` | past bars | 3.1:1 on ground |
 | rule | `#D9D4C8` | dividers (decoration) | |
 
-Dark: ground `#0E1113`, surface `#1A1F22`, ink `#F2F0EA`; accent, heart and series are re-picked to keep the same ratios on the dark ground (to be validated with the contrast check before the tokens file is written; they are not guessed here).
+Dark: in [tokens.md](tokens.md), checked by `ThemeTest`.
 
 Type: one family, tabular numerals. Hero number 104 (recording) / 84 (summary), metric 52, title 28, control 17 bold, label 13 semibold with tracking. The family is the one of the system (the mockups used Figtree): nothing to bundle, and it follows the user's settings.
 
@@ -127,5 +127,4 @@ Order: Android structure (navigation, settings, summary, progress; #123), approv
 
 | Question | Owner | Becomes |
 |---|---|---|
-| Dark theme colours | developer, with the contrast script | tokens file |
 | Public name and logo | owner | ADR-0008 follow-up |

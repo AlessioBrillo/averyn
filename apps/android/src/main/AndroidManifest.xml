@@ -38,9 +38,10 @@
     <application
         android:name=".AverynApplication"
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
         android:label="Averyn Beta"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Averyn">
         <activity
             android:name=".MainActivity"
             android:exported="true">

@@ -138,7 +138,8 @@ private fun countAndTime(totals: PeriodTotals): String =
 /** One bar per period, on a baseline. The rows under it hold every number, for a screen reader and for the exact value. */
 @Composable
 private fun DistanceBars(periods: List<PeriodTotals>) {
-    val bar = MaterialTheme.colorScheme.primary
+    val current = MaterialTheme.colorScheme.primary
+    val past = MaterialTheme.colorScheme.tertiary
     val baseline = MaterialTheme.colorScheme.outlineVariant
     val description = stringResource(R.string.progress_chart)
     val heights = barHeights(periods.map { it.distanceM })
@@ -152,7 +153,7 @@ private fun DistanceBars(periods: List<PeriodTotals>) {
                 val left = slot * index + (slot - width) / 2
                 val rect = Rect(Offset(left, size.height - height), Size(width, height))
                 val shape = RoundRect(rect, topLeft = corner, topRight = corner)
-                drawPath(Path().apply { addRoundRect(shape) }, bar)
+                drawPath(Path().apply { addRoundRect(shape) }, if (index == heights.lastIndex) current else past)
             }
         }
         drawLine(baseline, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())

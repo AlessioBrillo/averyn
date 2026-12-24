@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- docs/design/tokens.md: the ground (what shows before the first frame) and the accent. -->
+<resources>
+    <color name="ground">#F5F3EE</color>
+    <color name="icon_background">#0B6B58</color>
+</resources>
