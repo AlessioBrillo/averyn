@@ -2,7 +2,7 @@
 
 How a build reaches the people running the [device matrix](../testing/device-matrix.md). Decisions: [ADR-0019](../adr/0019-crash-reporting-and-tester-builds.md) (store vitals only, no crash SDK), [ADR-0008](../adr/0008-project-codename.md) (technical ids fixed, display name "Averyn Beta"). Design: [TDD-0006 §5.8](../design/TDD-0006-field-readiness.md).
 
-Tester builds go to Play **internal testing** and the **closed test** (and to **TestFlight** with the iOS milestone, [ADR-0037](../adr/0037-android-first-launch.md)), never to a public listing. The application id and bundle id are `dev.averyn.app` and are permanent: they do not follow the public name, which is only the label.
+**Until the store account opens**, tester builds are signed APKs in a GitHub pre-release ([ADR-0039](../adr/0039-tester-builds-on-github.md)): [below](#a-pre-release-for-testers). After that, tester builds go to Play **internal testing** and the **closed test** (and to **TestFlight** with the iOS milestone, [ADR-0037](../adr/0037-android-first-launch.md)), never to a public listing. The application id and bundle id are `dev.averyn.app` and are permanent: they do not follow the public name, which is only the label.
 
 ## What a build carries
 
@@ -25,6 +25,18 @@ version="-Paveryn.versionCode=$(git rev-list --count HEAD) -Paveryn.versionName=
 apksigner verify --print-certs apps/android/build/outputs/apk/release/android-release.apk   # build-tools of the SDK
 adb install -r apps/android/build/outputs/apk/release/android-release.apk
 ```
+
+### A pre-release for testers
+
+With the same environment, and `ANDROID_HOME` set:
+
+```sh
+tools/release/build.sh 0.1.0-alpha.1
+```
+
+It refuses a tree with changes and a commit that is not on `main`, checks the signature, and writes the APK, its checksum and the notes in `build/release/<version>/`. It publishes nothing: it prints the `gh release create` command for you to run after reading the notes. What the tester does with it is the [tester kit](../testing/tester-kit.md).
+
+### Notes on the build
 
 The two builds are separate commands on purpose: on 2026-12-22, with a 1 GB Gradle heap, both in one run failed in `packageRelease` with no cause in the log, and the APK alone then built with the same settings.
 
@@ -149,7 +161,7 @@ Run the scenarios of the device matrix. In the app, **History** exports the GPX,
 | S2 | none | at least 1 h; a gap over 10 s is `?` (the matrix excludes known signal loss, a person decides) |
 | S3 | `--paused-s <s>` (the pauses you timed) | paused time recorded, `pausedMs` within 2 s of the sum |
 | S4 | none | POOR_ACCURACY or a gap counted, the track continues |
-| S5 | `--kill-at <instant>`: the epoch milliseconds that `tools/campaign/adb-kill.sh force-stop` (or `kill9`) prints, or an ISO instant | recovered, first recovery gap: last stored sample within 1 s of the kill |
+| S5 | none when the report names exactly one end of the process (Android 11+); otherwise `--kill-at <instant>`: the epoch milliseconds that `tools/campaign/adb-kill.sh force-stop` (or `kill9`) prints, or an ISO instant | recovered, first recovery gap: last stored sample within 1 s of the kill |
 | S6 | none (`adb-kill.sh reboot` for the reboot) | recovered, reboot detected, samples after it, no `NON_MONOTONIC_TIME` burst (at most 3) |
 | S7 | none | a `PERMISSION_*` pause in the timeline (iOS); the banner is read by hand |
 | S8 | none | battery drain per hour and the saver state are in the report |

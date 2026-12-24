@@ -7,12 +7,14 @@ import dev.averyn.sensors.HeartRateSample
 import dev.averyn.tracking.ActivityRecorder
 import dev.averyn.tracking.ActivityStore
 import dev.averyn.tracking.DeviceInfo
+import dev.averyn.tracking.ProcessExit
 import dev.averyn.tracking.toJson
 import kotlinx.io.files.Path
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EvaluateTest {
@@ -64,7 +66,7 @@ class EvaluateTest {
         val exit = """{"atMs": 7, "reason": "ANR", "importance": 100}"""
         val withExits = export(bpm = 140).replace("\n}", ",\n\"processExits\": [$exit]\n}")
 
-        assertEquals(listOf("ANR@7"), parseProcessExits(withExits))
+        assertEquals(listOf(ProcessExit(7, "ANR", 100)), parseProcessExits(withExits))
     }
 
     @Test
@@ -130,6 +132,28 @@ class EvaluateTest {
         val far = evaluate("S5", Inputs(report, d, killAtMs = parseKillAt("1970-01-01T00:00:03Z")))
         assertEquals(Verdict.FAIL, far.verdict)
         assertEquals(parseKillAt("1970-01-01T00:00:01.5Z"), parseKillAt("1500"))
+    }
+
+    @Test
+    fun theKillInstantComesFromThePhoneOnlyWhenTheReportNamesOne() {
+        val (report, d) = parseExport(exportWithKill()) // last sample at 1 s, recovered at 5 s
+
+        fun exits(vararg at: Long) = at.map { ProcessExit(it, "USER_REQUESTED", 125) }
+        assertEquals(1_400, killFromExits(report, exits(1_400)))
+        assertEquals(1_400, killFromExits(report, exits(1_400, 9_000)), "one after the recovery is another story")
+        assertNull(killFromExits(report, exits(1_400, 3_000)))
+        assertNull(killFromExits(report, exits(9_000)))
+        assertNull(killFromExits(report, emptyList()))
+        assertEquals(Verdict.PASS, evaluate("S5", Inputs(report, d, killAtMs = 1_400)).verdict)
+    }
+
+    /** What a tester sends must not say where they were (docs/testing/tester-kit.md). */
+    @Test
+    fun theExportedDiagnosticsHoldNoCoordinate() {
+        val json = exportWithKill()
+
+        assertTrue("latitude" !in json && "longitude" !in json)
+        assertTrue("45.0" !in json, "the latitude of the samples")
     }
 
     @Test
