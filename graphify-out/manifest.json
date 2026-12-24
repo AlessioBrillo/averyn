@@ -1,9 +1,9 @@
 {
   ".githooks/pre-push": {
-    "mtime": 1798057293.3939562,
-    "seen": 1798057809.109616,
-    "ast_hash": "cd7785173b7488dfd597837734fec312",
-    "semantic_hash": "cd7785173b7488dfd597837734fec312"
+    "mtime": 1798074628.9073837,
+    "seen": 1798074652.6209416,
+    "ast_hash": "efde50af58de5bd460aebba43837f434",
+    "semantic_hash": ""
   },
   ".github/ISSUE_TEMPLATE/bug_report.yml": {
     "mtime": 1798057293.4346595,
