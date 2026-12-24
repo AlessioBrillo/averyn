@@ -332,6 +332,9 @@
     <string name="notif_paused_title">Activity paused</string>
     <string name="voice_every_km">Voice every kilometre</string>
     <string name="voice_every_mile">Voice every mile</string>
+    <string name="local_network_text">Your server is in your local network. Android needs your permission before Averyn can reach it.</string>
+    <string name="local_network_allow">Allow the local network</string>
+    <string name="voice_silenced">The phone did not let the last voice cue be heard. The next one is tried again.</string>
     <string name="voice_missing">This phone has no voice for this language. Install one in the text-to-speech settings of Android.</string>
     <string name="delete_account_sign_in_text">This removes all your activities and their recorded data from the server for good, and your sign-in with its email. The recordings on this device stay. You sign in once more to confirm. Export your data first if you want a copy.</string>
     <string name="account_and_sign_in_deleted">Your account, its data and your sign-in were deleted. The recordings on this device stay.</string>

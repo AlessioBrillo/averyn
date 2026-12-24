@@ -1,6 +1,7 @@
 package dev.averyn.android
 
 import android.content.Intent
+import android.os.Build
 import android.text.format.Formatter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
@@ -97,6 +98,15 @@ private fun SettingsHome(
         compatibility = app.auth.compatibility()
     }
 
+    // Read again when the user comes back from the settings of the system.
+    var networkBlocked by remember { mutableStateOf(false) }
+
+    suspend fun checkNetwork() {
+        networkBlocked = localNetworkBlocked(context, Build.VERSION.SDK_INT, app.auth.serverUrl)
+    }
+    LaunchedEffect(Unit) { checkNetwork() }
+    OnResume { scope.launch { checkNetwork() } }
+
     val signInLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val data = result.data ?: return@rememberLauncherForActivityResult
@@ -177,7 +187,7 @@ private fun SettingsHome(
                 endSession?.let { signOutLauncher.launch(it) }
             }) { Text(stringResource(R.string.sign_out)) }
         } else {
-            Button(enabled = hasServer, onClick = {
+            Button(enabled = hasServer && !networkBlocked, onClick = {
                 scope.launch {
                     try {
                         signInLauncher.launch(app.auth.signInIntent())
@@ -188,11 +198,12 @@ private fun SettingsHome(
                 }
             }) { Text(stringResource(R.string.sign_in)) }
         }
-        Button(enabled = hasServer, onClick = { enqueueSync(context, byUser = true) }) {
+        Button(enabled = hasServer && !networkBlocked, onClick = { enqueueSync(context, byUser = true) }) {
             Text(stringResource(R.string.sync_now))
         }
     }
     if (!hasServer) Text(stringResource(R.string.settings_no_server))
+    if (networkBlocked) LocalNetworkRequest(onAnswer = { scope.launch { checkNetwork() } })
     compatibilityText(resources, compatibility)?.let { Text(it) }
     message?.let { Text(it) }
     // With no session nothing is synced, so there is no state to tell.
