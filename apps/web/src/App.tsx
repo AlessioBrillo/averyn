@@ -4,6 +4,7 @@ import { Feed } from './Feed'
 import { ActivityDetail } from './ActivityDetail'
 import { ActivityList } from './ActivityList'
 import { ImportFile } from './ImportFile'
+import { Join } from './Join'
 import { LegalLinks } from './LegalLinks'
 import { People } from './People'
 import { Progress } from './Progress'
@@ -222,6 +223,8 @@ export function App() {
           {shared ? (
             // A shared link opens without a sign-in, before the gate (TDD-0018 F10).
             <SharedPage token={shared[1]} mapStyleUrl={state.session.config.mapStyleUrl} />
+          ) : path === '/join' ? (
+            <Join />
           ) : !state.session.signedIn ? (
             <p>
               <button onClick={() => void signIn()}>{t('Sign in')}</button>

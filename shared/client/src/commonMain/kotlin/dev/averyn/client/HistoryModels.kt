@@ -35,6 +35,9 @@ enum class HistorySyncState {
     /** Network, server or authentication trouble: trying again later can work. */
     FAILED_RETRYABLE,
 
+    /** The storage of the account on the server is full (507): it goes up by itself once there is room. */
+    SERVER_FULL,
+
     /** The server refused the file: retrying the same bytes cannot work. */
     FAILED_PERMANENT,
 

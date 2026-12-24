@@ -676,7 +676,8 @@ internal fun SyncStatus.toHistorySyncState(): HistorySyncState =
         SyncState.QUEUED -> HistorySyncState.QUEUED
         SyncState.UPLOADING -> HistorySyncState.UPLOADING
         SyncState.READY -> HistorySyncState.SYNCED
-        SyncState.FAILED_RETRYABLE -> HistorySyncState.FAILED_RETRYABLE
+        SyncState.FAILED_RETRYABLE ->
+            if (lastError == "HTTP_507") HistorySyncState.SERVER_FULL else HistorySyncState.FAILED_RETRYABLE
         SyncState.KEPT_LOCAL -> HistorySyncState.KEPT_LOCAL
         SyncState.FAILED_PERMANENT ->
             if (lastError ==
