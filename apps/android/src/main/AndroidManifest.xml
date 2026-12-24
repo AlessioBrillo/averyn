@@ -54,6 +54,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- AppAuth's own activity, where the browser comes back after a sign-in. It is an AppCompatActivity: with the theme
+             of this application it ends the process. The rest of its declaration is merged from the library. -->
+        <activity
+            android:name="net.openid.appauth.RedirectUriReceiverActivity"
+            android:exported="true"
+            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar" />
         <!-- Health Connect asks the app why it wants its permissions (a platform requirement). -->
         <activity
             android:name=".health.HealthRationaleActivity"
