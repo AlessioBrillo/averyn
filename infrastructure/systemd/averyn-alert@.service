@@ -1,0 +1,10 @@
+# Tells you that a unit failed: OnFailure=averyn-alert@%n.service in that unit. It sends the name of the unit and nothing
+# else to ALERT_URL, an address that takes a POST and reaches your phone (an ntfy topic, for example).
+[Unit]
+Description=Alert: %i failed
+
+[Service]
+Type=oneshot
+# ALERT_URL=... (root-only file: whoever has the address can write to you)
+EnvironmentFile=/etc/averyn-backup.env
+ExecStart=/bin/sh -c 'curl -fsS -m 20 --retry 5 --retry-connrefused -o /dev/null -d "Averyn: $1 failed" "$ALERT_URL"' alert %i

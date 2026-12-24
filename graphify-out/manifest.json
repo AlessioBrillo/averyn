@@ -642,8 +642,8 @@
     "semantic_hash": "cd50420a07b30a9588978bb4f6bc918d"
   },
   "backend/src/main/kotlin/dev/averyn/backend/Application.kt": {
-    "mtime": 1798148606.3440504,
-    "seen": 1798148624.045232,
+    "mtime": 1798148627.3794641,
+    "seen": 1798148642.8656147,
     "ast_hash": "02ea7892a0a62c692d13c7380bc205ed",
     "semantic_hash": ""
   },
@@ -2076,8 +2076,8 @@
     "semantic_hash": ""
   },
   "tools/ci/ci-local.sh": {
-    "mtime": 1798148606.4252155,
-    "seen": 1798148624.5752282,
+    "mtime": 1798148627.4830222,
+    "seen": 1798148643.0477142,
     "ast_hash": "84f06d62c9ed84f617ed975eac6000c9",
     "semantic_hash": ""
   },
@@ -2676,15 +2676,15 @@
     "semantic_hash": "efbdbee50971b53770108cab20f4c40f"
   },
   "docs/runbooks/README.md": {
-    "mtime": 1798148503.8707125,
-    "seen": 1798148519.5004916,
-    "ast_hash": "d7eeb1210361b8a134c637d7d92191f3",
-    "semantic_hash": "d7eeb1210361b8a134c637d7d92191f3"
+    "mtime": 1798148627.7807584,
+    "seen": 1798148643.1147044,
+    "ast_hash": "5c6ad30ab22f58cd50fcdcf5804b0c08",
+    "semantic_hash": ""
   },
   "docs/runbooks/backup-database.md": {
-    "mtime": 1798148503.8717077,
-    "seen": 1798148580.8713682,
-    "ast_hash": "c33cca355fea384eb6cf89167d1a61bd",
+    "mtime": 1798148627.7841532,
+    "seen": 1798148643.1147044,
+    "ast_hash": "533b0f04ee664ec5b87d36e120cab412",
     "semantic_hash": ""
   },
   "docs/runbooks/incident.md": {
@@ -3156,8 +3156,8 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/GpxSelfCheck.kt": {
-    "mtime": 1798148606.338686,
-    "seen": 1798148623.7766802,
+    "mtime": 1798148627.3728673,
+    "seen": 1798148642.787211,
     "ast_hash": "273f8c46053a12f1bbee3892183447dc",
     "semantic_hash": ""
   },
@@ -3174,8 +3174,8 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/Invitation.kt": {
-    "mtime": 1798148606.340222,
-    "seen": 1798148623.7802904,
+    "mtime": 1798148627.3759375,
+    "seen": 1798148642.7892213,
     "ast_hash": "34d3d080698dfa40302c7c7f7bdb7012",
     "semantic_hash": ""
   },
@@ -3201,6 +3201,12 @@
     "mtime": 1798148607.2341318,
     "seen": 1798148624.5772886,
     "ast_hash": "2b17c2ae0ebc987ece26ceb7b5920b47",
+    "semantic_hash": ""
+  },
+  "docs/runbooks/open-managed-instance.md": {
+    "mtime": 1798148627.7863326,
+    "seen": 1798148643.1163144,
+    "ast_hash": "310367844628b89589200f1c17fae687",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {
