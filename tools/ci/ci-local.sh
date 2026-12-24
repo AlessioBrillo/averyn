@@ -4,14 +4,19 @@
 # repository path, so running it on the checkout would let `npm ci` and the
 # Gradle steps overwrite host files; the copy avoids that.
 #
-# Usage: tools/ci/ci-local.sh [pipeline-file]
+# Usage: tools/ci/ci-local.sh [--publish] [pipeline-file]
 #   default: .woodpecker/ci.yml
 #   Exit 0 = green.
+#   --publish writes the result on the commit at GitHub, as the status `ci/local` that `main` requires. Only for a
+#   commit that is already there and with nothing uncommitted: the status is about what was run. Needs `gh`, signed in
+#   (GH names another command, CI_LOCAL_REPO the owner/name when `origin` is not GitHub).
 #
 # Requirements: git, Docker (running) and woodpecker-cli on PATH.
 # On Windows, run this from Git Bash or WSL, or use tools/ci/ci-local.cmd.
 set -euo pipefail
 
+publish=
+if [ "${1:-}" = --publish ]; then publish=1; shift; fi
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 cfg="${1:-.woodpecker/ci.yml}"
 
@@ -19,6 +24,24 @@ case "$cfg" in
   /*) [ -f "$cfg" ] || { echo "ci-local: $cfg not found" >&2; exit 2; } ;;
   *) [ -f "$root/$cfg" ] || { echo "ci-local: $root/$cfg not found" >&2; exit 2; } ;;
 esac
+
+repo=${CI_LOCAL_REPO:-$(git -C "$root" remote get-url origin 2>/dev/null | sed -E 's#.*github\.com[:/]##; s#\.git$##' || true)}
+
+if [ -n "$publish" ]; then
+  gh=${GH:-gh}
+  sha=$(git -C "$root" rev-parse HEAD)
+  [ -z "$(git -C "$root" status --porcelain)" ] || { echo "ci-local: --publish needs a clean tree" >&2; exit 2; }
+  "$gh" api "repos/$repo/commits/$sha" --silent || { echo "ci-local: gh did not find $sha in $repo (is it pushed? does gh run?)" >&2; exit 2; }
+  # The exit code of the script stays the one of the gate; a status that cannot be written is said and is a failure.
+  report() {
+    code=$?
+    [ "$code" = 0 ] && state=success || state=failure
+    "$gh" api "repos/$repo/statuses/$sha" --silent -f state="$state" -f context=ci/local \
+      -f description="tools/ci/ci-local.sh, exit $code" || { echo "ci-local: the status was not written" >&2; exit 1; }
+    echo "ci-local: ci/local = $state on $sha"
+    exit "$code"
+  }
+fi
 
 command -v woodpecker-cli >/dev/null || { echo "ci-local: woodpecker-cli is not on PATH" >&2; exit 2; }
 docker info >/dev/null 2>&1 || { echo "ci-local: Docker is not running" >&2; exit 2; }
@@ -45,8 +68,9 @@ fi
 # .git too, so steps that call git behave as on the server.
 [ -d "$root/.git" ] && tar -C "$root" -cf - .git | tar -C "$tmp" -xf -
 
-repo=$(git -C "$root" remote get-url origin 2>/dev/null | sed -E 's#.*github\.com[:/]##; s#\.git$##' || true)
 cd "$tmp"
+# From here on the gate runs: what stopped before says nothing about the commit.
+if [ -n "$publish" ]; then trap report EXIT; fi
 
 # --repo-trusted-volumes: the pipeline uses named cache volumes, as a trusted
 # repository does on the server. The timeout is larger than the CLI default.
