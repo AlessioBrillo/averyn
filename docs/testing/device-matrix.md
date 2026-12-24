@@ -1,6 +1,6 @@
 # Device test matrix
 
-Status: ready for the first campaign — protocol below; **no row has been run yet** (0 of 58 scenarios). Results are filled in as devices are tested; a feature is `verified` only when its row is green ([ADR-0028](../adr/0028-consumer-launch-target.md)). Emulators are **not** valid evidence for background, battery or recovery behavior ([TDD-0001 §6](../design/TDD-0001-tracking-engine.md)). Builds under test come from the tester tracks ([ADR-0019](../adr/0019-crash-reporting-and-tester-builds.md)); every result row names the build.
+Status: ready for the first campaign — protocol below; **no row has been run yet** (0 of 58 scenarios). Results are filled in as devices are tested; a feature is `verified` only when its row is green ([ADR-0028](../adr/0028-consumer-launch-target.md)). Emulators are **not** valid evidence for background, battery or recovery behavior ([TDD-0001 §6](../design/TDD-0001-tracking-engine.md)). Builds under test come from a signed pre-release, later from the store tracks ([ADR-0039](../adr/0039-tester-builds-on-github.md)); a tester with no computer follows the [tester kit](tester-kit.md); every result row names the build.
 
 ## Dimensions ([report §6.4](../product/reference-report-v0.1.md))
 
@@ -32,7 +32,7 @@ The priority changes what blocks the launch, not what is proved: a feature is st
 
 A change to the recording (`TrackingService.kt`, `ActivityRecorder`, the recovery, the voice cues) is merged with a green **rehearsal**: the scripted run on an Android emulator that starts, pauses, kills, reboots and recovers a recording. It is run by hand on the final tree, and the pull request says so. Until 2026-12-23 the rule was the session zero (S1, S5, S6 on a phone), which nobody could run without a phone.
 
-A rehearsal finds a broken recovery; it says nothing about the battery, the vendor's process killer or a real GPS. It is never a result: **it does not fill a row, and no row below is green because of it**. When a phone is available the session zero comes first, and a red row stops new features.
+It runs on Android 14 and, for what changes with the system, on Android 17, which the app targets. A rehearsal finds a broken recovery; it says nothing about the battery, the vendor's process killer or a real GPS. It is never a result: **it does not fill a row, and no row below is green because of it**. When a phone is available the session zero comes first, and a red row stops new features.
 
 ## Scenarios (each run records pass/fail + notes)
 
