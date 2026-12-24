@@ -96,7 +96,9 @@ that pipeline is green on the final tree.
 
 - **Local, no server:** `tools/ci/ci-local.sh` from the repo root (Docker
   running). It copies the working tree to a temporary directory and runs
-  `woodpecker-cli exec`, so the checkout is never modified.
+  `woodpecker-cli exec`, so the checkout is never modified. With `--publish`, on a
+  clean tree already pushed, it writes the status `ci/local` on the commit: the
+  check a pull request needs to be merged.
 - **Server:** once the Woodpecker server is connected, push the branch and the
   check is `ci/woodpecker/push/ci` (or the `pull_request` context);
   `gh pr checks <n> --watch` shows it. The server is not connected today, so the

@@ -38,6 +38,18 @@ directory (`/tmp/ci-local-<repo>`) so the named cache volumes stay warm. Set
 `CI_LOCAL_WORKDIR` to override it and `CI_LOCAL_TIMEOUT` to change the 3-hour
 default.
 
+## The result on GitHub: `--publish`
+
+`main` takes a pull request only with the status `ci/local` green on its head commit. The gate writes it:
+
+```sh
+git push && tools/ci/ci-local.sh --publish
+```
+
+It refuses a tree with uncommitted changes and a commit that GitHub does not have, so the status is always about what was run. It needs `gh`, signed in with the right to write commit statuses. In a clone whose `origin` is not GitHub (the WSL box below) set `CI_LOCAL_REPO=<owner>/<repo>`, and `GH` to the path of `gh.exe` to use the `gh` of Windows. If a Windows program answers "Exec format error" there, systemd has dropped the registration of WSL: `echo ':WSLInterop:M::MZ::/init:PF' > /proc/sys/fs/binfmt_misc/register`, as root, until the next restart.
+
+The status trusts whoever runs the script: it stops a merge by mistake, not a dishonest one.
+
 ## The stack: `compose-smoke.sh`
 
 The gate does not start the Compose stack. This does, from generated secrets on a copy of the tree, as its own Compose project (`averyn-smoke`) and on its own ports, so an instance on the same machine is not touched:
