@@ -13,7 +13,8 @@ import kotlin.system.exitProcess
 private const val USAGE = """usage: campaign evaluate <diagnostics.json> --row S15 [options]
   --row <ID>              the scenario of docs/testing/device-matrix.md (S1-S8, S10, S11, S15, S19, S29 are checked by number)
   --ref <strap.fit>       the strap's own FIT file (S15, S29)
-  --gpx <activity.gpx>    the exported GPX, validated against the GPX 1.1 schema (S1)
+  --gpx <activity.gpx>    the exported GPX, validated against the GPX 1.1 schema (S1, S11);
+                          default: the check the app made itself, when the report has one
   --xsd <gpx-1.1.xsd>     default: tests/gps-fixtures/schema/gpx-1.1.xsd
   --kill-at <instant>     the instant of the kill: ISO (2026-11-09T10:15:30Z) or the epoch milliseconds adb-kill.sh prints (S5);
                           default: the one the phone recorded, when the report names exactly one
@@ -61,6 +62,7 @@ fun main(args: Array<String>) {
             device = device,
             hrReference = reference,
             gpxValid = gpxValid,
+            gpxCheck = parseGpxCheck(export),
             killAtMs = options["--kill-at"]?.let(::parseKillAt) ?: killFromExits(report, exits),
             referenceDistanceM = options["--ref-distance-m"]?.toDouble(),
             expectedPausedMs = options["--paused-s"]?.let { (it.toDouble() * 1000).toLong() },

@@ -17,9 +17,10 @@ import kotlinx.serialization.json.Json
  * `INVALID_HEART_RATE` and `STORAGE_WRITE_FAILED`; v5 adds `locationGaps` (the fix gaps over 10 s inside the
  * recording intervals) and `heartRate` (average, maximum, coverage and gaps of the strap), which the device
  * matrix rows S2, S15 and S25 are measured with; v6 adds, next to the report, the `processExits` of the export
- * (why the app's process ended, Android 11+), which the report itself does not carry.
+ * (why the app's process ended, Android 11+), which the report itself does not carry; v7 adds, there too, the
+ * `gpxCheck` (the app wrote the GPX of the activity and read it back), so that nobody has to send their route (S1).
  */
-const val DIAGNOSTICS_FORMAT_VERSION = "diagnostics-v6"
+const val DIAGNOSTICS_FORMAT_VERSION = "diagnostics-v7"
 
 /**
  * Aggregate quality/battery report for one completed activity (TDD-0001 F8), built by [ActivityRecorder]
@@ -260,10 +261,11 @@ fun DiagnosticsReport.toJson(device: DeviceInfo): String = toJson(device, null)
 fun DiagnosticsReport.toJson(
     device: DeviceInfo,
     processExits: List<ProcessExit>?,
+    gpxCheck: GpxCheck? = null,
 ): String =
     diagnosticsJsonFormat.encodeToString(
         DiagnosticsExport.serializer(),
-        DiagnosticsExport(this, device, processExits?.let { processExitsSince(it, startedAtMs) }),
+        DiagnosticsExport(this, device, processExits?.let { processExitsSince(it, startedAtMs) }, gpxCheck),
     )
 
 @Serializable
@@ -271,7 +273,25 @@ private data class DiagnosticsExport(
     val report: DiagnosticsReport,
     val device: DeviceInfo,
     val processExits: List<ProcessExit>? = null,
+    val gpxCheck: GpxCheck? = null,
 )
+
+/**
+ * What the app found when it read back the GPX it exports: counts only, never a coordinate. It is not the validation
+ * against the GPX schema, which needs the schema and is a test of the build (`GpxExportTest`).
+ */
+@Serializable
+data class GpxCheck(
+    /** An XML parser read the file to its end. */
+    val wellFormed: Boolean,
+    val segments: Int,
+    val points: Int,
+    /** Points with no usable latitude, longitude or time. */
+    val badPoints: Int,
+) {
+    /** The file is whole and holds every one of the [recordingSamples] of the report. */
+    fun isGood(recordingSamples: Int): Boolean = wellFormed && badPoints == 0 && points == recordingSamples
+}
 
 /**
  * One end of the app's process, as the platform recorded it. [reason] is a fixed name (`CRASH`, `ANR`, `SIGNALED`...),

@@ -7,6 +7,7 @@ import dev.averyn.sensors.HeartRateSample
 import dev.averyn.tracking.ActivityRecorder
 import dev.averyn.tracking.ActivityStore
 import dev.averyn.tracking.DeviceInfo
+import dev.averyn.tracking.GpxCheck
 import dev.averyn.tracking.ProcessExit
 import dev.averyn.tracking.toJson
 import kotlinx.io.files.Path
@@ -54,7 +55,7 @@ class EvaluateTest {
     fun theExportOfTheAppIsReadBack() {
         val (report, d) = parseExport(export(bpm = 140))
 
-        assertEquals("diagnostics-v6", report.formatVersion)
+        assertEquals("diagnostics-v7", report.formatVersion)
         assertEquals(140, report.heartRate?.avgBpm)
         assertEquals("Pixel 8", d.model)
     }
@@ -67,6 +68,31 @@ class EvaluateTest {
         val withExits = export(bpm = 140).replace("\n}", ",\n\"processExits\": [$exit]\n}")
 
         assertEquals(listOf(ProcessExit(7, "ANR", 100)), parseProcessExits(withExits))
+    }
+
+    @Test
+    fun s1TakesTheCheckOfTheAppWhenNobodySentTheRoute() {
+        val export = export(bpm = 140)
+        val (report, d) = parseExport(export)
+
+        fun s1(
+            check: GpxCheck?,
+            schema: Boolean? = null,
+        ) = evaluate("S1", Inputs(report, d, gpxValid = schema, gpxCheck = check))
+            .checks
+            .single { it.name.startsWith("GPX") }
+            .ok
+
+        assertNull(parseGpxCheck(export), "an export before v7 has none")
+        val good = GpxCheck(wellFormed = true, segments = 1, points = report.recordingSamples, badPoints = 0)
+        assertEquals(good, parseGpxCheck(report.toJson(d, null, good)))
+
+        assertNull(s1(check = null))
+        assertEquals(true, s1(good))
+        assertEquals(false, s1(good.copy(wellFormed = false)))
+        assertEquals(false, s1(good.copy(badPoints = 1)))
+        assertEquals(false, s1(good.copy(points = good.points - 1)))
+        assertEquals(false, s1(good, schema = false), "the schema decides when the file is there")
     }
 
     @Test

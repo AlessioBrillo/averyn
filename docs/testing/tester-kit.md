@@ -19,8 +19,8 @@ One page for a person with an Android phone and no computer. [Italiano](#italian
 
 1. Outdoors, tap **Walk**, wait for the GPS, walk for at least 10 minutes with the screen on.
 2. Hold **Hold to finish** for a second.
-3. Note the length of the walk if you know it (a track, a measured path, another app).
-4. **Activities** tab, *On this device*, the walk: **Diagnostics**. Save the file and send it.
+3. Write down the length of the walk: use a running track (400 m a lap on the inside) or a path measured beforehand. Without it the test cannot be closed.
+4. **Activities** tab, *On this device*, the walk: **Send diagnostics**, and choose how to send it to the person who gave you the app.
 
 ### Test 2: the app is stopped (S5)
 
@@ -53,8 +53,8 @@ With each file write: which test, what you saw, anything odd. "It asked me and I
 
 1. All'aperto tocca **Camminata**, aspetta il GPS e cammina per almeno 10 minuti con lo schermo acceso.
 2. Tieni premuto il pulsante per finire per un secondo.
-3. Annota la lunghezza del percorso, se la conosci (una pista, un percorso misurato, un'altra app).
-4. Scheda **Attività**, *Su questo dispositivo*, la camminata: **Diagnostica**. Salva il file e mandalo.
+3. Annota la lunghezza del percorso: usa una pista di atletica (400 m a giro, corsia interna) o un percorso misurato prima. Senza, la prova non si può chiudere.
+4. Scheda **Attività**, *Su questo dispositivo*, la camminata: **Manda la diagnostica**, e scegli come mandarla a chi ti ha dato l'app.
 
 ### Prova 2: l'app viene fermata (S5)
 
@@ -76,7 +76,7 @@ Con ogni file scrivi: quale prova, che cosa hai visto, qualunque stranezza. "Mi 
 ./gradlew -q :tools:campaign:run --args="evaluate /path/diagnostics.json --row S5"
 ```
 
-- **S1:** the distance needs `--ref-distance-m`. The GPX check stays `?`: the route is not asked for, so the row needs a tester who checks the file, or a phone of yours.
+- **S1:** the distance needs `--ref-distance-m`. The app checks its own GPX and the report says how it went, so the route is never asked for.
 - **S5:** the instant of the kill is read from the report (`processExits`) when the phone recorded exactly one; otherwise the row stays `MANUAL`.
 - **S6:** decided from the report alone.
 - Keep the reports in a private folder. Delete them when the campaign is over, or when the tester asks.

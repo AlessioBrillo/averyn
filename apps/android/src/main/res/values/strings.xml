@@ -50,6 +50,7 @@
     <string name="server_lacks_it">The server does not have it any more.</string>
     <string name="kb_on_device">%1$s kB on this device</string>
     <string name="export_diagnostics">Diagnostics</string>
+    <string name="share_diagnostics">Send diagnostics</string>
     <string name="export_raw">Raw file</string>
     <string name="save_to_health">Save to Health Connect</string>
     <string name="sync_local_only">recording</string>
