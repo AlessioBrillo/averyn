@@ -122,6 +122,7 @@ final class SynapseBand: NSObject, @unchecked Sendable, CBCentralManagerDelegate
         "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c74", // GYRO
         "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c75", // MAG
         "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c79", // POWER
+        "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c7a", // PPG_GREEN
     ].map { CBUUID(string: $0) }
     private let hrService = CBUUID(string: "180D")
     private let hrMeasurement = CBUUID(string: "2A37")
