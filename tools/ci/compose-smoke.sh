@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# The self-hosting stack from a clean machine, in four parts (tools/ci/README.md):
+# The self-hosting stack from a clean machine, in five parts (tools/ci/README.md):
 #   http  the generated secrets, the services, a signed-in round trip with a token of the real identity provider,
 #         a backup, every volume wiped, a restore, the export and the deletion of the account
 #   mail  the identity provider alone with a fake mailbox: sign-up, verification code, password reset
 #   map   a small map made by map.sh and served by the instance itself (reads from the internet)
 #   tls   the TLS overlay: one published edge, the https issuer, HSTS and the CSP
+#   web   a person in a real browser, on an instance with the social part and the consents off: sign-in, import, detail,
+#         account, sign-out
 #
-#   tools/ci/compose-smoke.sh [http|mail|map|tls]     default: all, one after the other
+#   tools/ci/compose-smoke.sh [http|mail|map|tls|web]     default: all, one after the other
 #
 # It runs on a copy of the tree, as its own Compose project (averyn-smoke) and on its own ports, so an instance on this
 # machine is not touched. It deletes the volumes of that project only. Linux (or WSL) with Docker, git, curl, unzip.
@@ -194,11 +196,31 @@ tls() {
   echo "SMOKE tls ok"
 }
 
+web() {
+  files=(-f docker-compose.yml)
+  local browser=1.66.1
+  step="web: start"; copy_tree
+  printf 'AVERYN_SOCIAL=false\nAVERYN_CONSENT_SCOPES=none\n' >> "$work/repo/infrastructure/compose/.env"
+  dc up -d --build --wait --quiet-pull > "$work/up.log" 2>&1 || { tail -n 20 "$work/up.log" >&2; fail up; }
+  eventually 60 idp_ready
+  step="web: a person"
+  idp_admin 'users/human/_import' '{"userName":"walker","profile":{"firstName":"W","lastName":"K"},"email":{"email":"walker@example.org","isEmailVerified":true},"password":"Smoke-1-Smoke-1"}' > "$work/out"
+  step="web: the walk"
+  # On the network of the host: *.localhost is this machine for the browser, as it is for a person.
+  docker run --rm --network host --ipc host -v "$root/tools/ci/web-walk.mjs:/w/web-walk.mjs:ro" \
+    -v "$root/tests/gps-fixtures/straight-line-1km/track.gpx:/w/track.gpx:ro" -w /w \
+    "mcr.microsoft.com/playwright:v$browser-noble" sh -c \
+    "npm install --silent --no-save playwright@$browser && node web-walk.mjs http://localhost:$web_port walker Smoke-1-Smoke-1 /w/track.gpx" || fail
+  dc down -v > /dev/null 2>&1
+  echo "SMOKE web ok"
+}
+
 case "${1:-all}" in
 http) http ;;
 mail) mail ;;
 map) map ;;
 tls) tls ;;
-all) http; mail; map; tls ;;
-*) echo "usage: compose-smoke.sh [http|mail|map|tls]" >&2; exit 64 ;;
+web) web ;;
+all) http; mail; map; tls; web ;;
+*) echo "usage: compose-smoke.sh [http|mail|map|tls|web]" >&2; exit 64 ;;
 esac

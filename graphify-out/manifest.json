@@ -642,8 +642,8 @@
     "semantic_hash": "cd50420a07b30a9588978bb4f6bc918d"
   },
   "backend/src/main/kotlin/dev/averyn/backend/Application.kt": {
-    "mtime": 1798148585.1720405,
-    "seen": 1798148603.1816382,
+    "mtime": 1798148606.3440504,
+    "seen": 1798148624.045232,
     "ast_hash": "02ea7892a0a62c692d13c7380bc205ed",
     "semantic_hash": ""
   },
@@ -2076,8 +2076,8 @@
     "semantic_hash": ""
   },
   "tools/ci/ci-local.sh": {
-    "mtime": 1798148585.267284,
-    "seen": 1798148603.3187733,
+    "mtime": 1798148606.4252155,
+    "seen": 1798148624.5752282,
     "ast_hash": "84f06d62c9ed84f617ed975eac6000c9",
     "semantic_hash": ""
   },
@@ -2760,9 +2760,9 @@
     "semantic_hash": "38b728982f15b325b3a332d17b9c1ade"
   },
   "tools/ci/README.md": {
-    "mtime": 1798148504.0331664,
-    "seen": 1798148580.9043658,
-    "ast_hash": "0fd11b05a7d8cfe3e638a991c392aaf4",
+    "mtime": 1798148607.2286158,
+    "seen": 1798148624.817762,
+    "ast_hash": "8c9ed0517ebc7628692c240064cccda8",
     "semantic_hash": ""
   },
   "apps/web/public/favicon.svg": {
@@ -2988,9 +2988,9 @@
     "semantic_hash": ""
   },
   "tools/ci/compose-smoke.sh": {
-    "mtime": 1798148504.0362432,
-    "seen": 1798148580.6051965,
-    "ast_hash": "97be34b2a2461a63c1a4dfcfce729e43",
+    "mtime": 1798148607.2316172,
+    "seen": 1798148624.5752282,
+    "ast_hash": "43f0f1d58cca67585948f2fc44947359",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/LiveScreen.kt": {
@@ -3156,8 +3156,8 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/GpxSelfCheck.kt": {
-    "mtime": 1798148585.1393933,
-    "seen": 1798148603.0930848,
+    "mtime": 1798148606.338686,
+    "seen": 1798148623.7766802,
     "ast_hash": "273f8c46053a12f1bbee3892183447dc",
     "semantic_hash": ""
   },
@@ -3174,8 +3174,8 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/Invitation.kt": {
-    "mtime": 1798148586.7869358,
-    "seen": 1798148603.094077,
+    "mtime": 1798148606.340222,
+    "seen": 1798148623.7802904,
     "ast_hash": "34d3d080698dfa40302c7c7f7bdb7012",
     "semantic_hash": ""
   },
@@ -3195,6 +3195,12 @@
     "mtime": 1798148586.0033739,
     "seen": 1798148603.1462991,
     "ast_hash": "24912a2c907ab0b7a6a0615386903f3c",
+    "semantic_hash": ""
+  },
+  "tools/ci/web-walk.mjs": {
+    "mtime": 1798148607.2341318,
+    "seen": 1798148624.5772886,
+    "ast_hash": "2b17c2ae0ebc987ece26ceb7b5920b47",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

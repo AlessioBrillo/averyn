@@ -60,6 +60,7 @@ tools/ci/compose-smoke.sh http     # clean start, signed-in import, backup, wipe
 tools/ci/compose-smoke.sh mail     # the identity provider with a fake mailbox: sign-up, verification code, password reset
 tools/ci/compose-smoke.sh map      # a map of a few streets, made and served by the instance; reads from the internet
 tools/ci/compose-smoke.sh tls      # the TLS overlay: one published edge, https issuer, HSTS, CSP
+tools/ci/compose-smoke.sh web      # a person in a real browser: sign-in, import, detail, account, sign-out
 ```
 
 Run it for a change to `infrastructure/`, the sign-in, a database migration or the export, and before a release. It needs Linux or WSL with Docker and its `compose` and `buildx` plugins, `curl`, `unzip` and `python3`, and about 2 GB of free memory. It replaces the compose jobs of the disabled GitHub workflow.
