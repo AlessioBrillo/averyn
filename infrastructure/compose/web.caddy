@@ -24,6 +24,19 @@ handle /ready {
 	reverse_proxy backend:8080
 }
 
+# The map of the instance, with docker-compose.map.yml: the tiles from their server, the style with its fonts and icons
+# from the disk. Without it these paths answer an error, and nothing points at them.
+handle /tiles/map/* {
+	uri strip_prefix /tiles
+	header Cache-Control "public, max-age=86400"
+	reverse_proxy tiles:8080
+}
+handle_path /tiles/* {
+	root * /srv-map
+	header Cache-Control "public, max-age=3600"
+	file_server
+}
+
 # Pages of people and shared links are the same single-page app, but must never be indexed (TDD-0018 F11): a crawler
 # that does not run scripts still sees the header.
 @people path /feed /u/* /users/* /shared/*

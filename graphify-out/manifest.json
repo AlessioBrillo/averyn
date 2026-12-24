@@ -2400,9 +2400,9 @@
     "semantic_hash": "e60922821604409e12fe7374a3331135"
   },
   "docs/deployment/self-hosting.md": {
-    "mtime": 1798101861.9569874,
-    "seen": 1798102084.2813141,
-    "ast_hash": "a097aa724eda9782b6cebfb963dc677f",
+    "mtime": 1798102231.5240357,
+    "seen": 1798102290.864409,
+    "ast_hash": "d6b0c5f2a6c80f151d842862ab95fc0d",
     "semantic_hash": ""
   },
   "docs/deployment/tester-builds.md": {
@@ -2760,9 +2760,9 @@
     "semantic_hash": "38b728982f15b325b3a332d17b9c1ade"
   },
   "tools/ci/README.md": {
-    "mtime": 1798101861.9657774,
-    "seen": 1798102084.3585367,
-    "ast_hash": "83543b411539cb262448f4e8d2079ba8",
+    "mtime": 1798102231.5311863,
+    "seen": 1798102290.9242563,
+    "ast_hash": "a8fd86e88556d8a54a193d5b61ac2704",
     "semantic_hash": ""
   },
   "apps/web/public/favicon.svg": {
@@ -2988,9 +2988,9 @@
     "semantic_hash": ""
   },
   "tools/ci/compose-smoke.sh": {
-    "mtime": 1798101943.7221613,
-    "seen": 1798102084.2165015,
-    "ast_hash": "18a8efee90548601febae4d39e17fcb0",
+    "mtime": 1798102238.8942232,
+    "seen": 1798102290.8163111,
+    "ast_hash": "ab08f04b611addb07ac940c366b62417",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/LiveScreen.kt": {
@@ -3117,6 +3117,24 @@
     "mtime": 1798102055.7191012,
     "seen": 1798102084.2165015,
     "ast_hash": "042174472b62f4e62c5fa188a53afe50",
+    "semantic_hash": ""
+  },
+  "infrastructure/compose/docker-compose.map.yml": {
+    "mtime": 1798102231.2977915,
+    "seen": 1798102290.677979,
+    "ast_hash": "c0ceaf751ee96b63ec943a86c5b432df",
+    "semantic_hash": ""
+  },
+  "infrastructure/compose/map-style.mjs": {
+    "mtime": 1798102231.208259,
+    "seen": 1798102290.6851,
+    "ast_hash": "07f673edb1112833ef466938aae9b0fe",
+    "semantic_hash": ""
+  },
+  "infrastructure/compose/map.sh": {
+    "mtime": 1798102230.019456,
+    "seen": 1798102290.6856165,
+    "ast_hash": "a9abd3a131bf434bf4322c2c28b2b20a",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {
