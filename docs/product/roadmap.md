@@ -24,7 +24,7 @@ MVP-L is the first public release: **a free, privacy-first app that is good to u
 
 Exit criteria (each one is verifiable; the checklist with owners and issues is [mvp-launch.md](mvp-launch.md)):
 
-1. **Reliability.** The device matrix is green on ≥ 2 Android devices with a reference HR strap: every **P0** row of its [launch exit criteria](../testing/device-matrix.md#launch-exit-criteria) (22 of 58 rows); the P1 rows do not block. The iPhone rows belong to the iOS milestone ([ADR-0037](../adr/0037-android-first-launch.md)). No feature is `verified` before its row is green.
+1. **Reliability.** The device matrix is green on ≥ 2 Android devices with a reference HR strap: every **P0** row of its [launch exit criteria](../testing/device-matrix.md#launch-exit-criteria) (23 of 59 rows); the P1 rows do not block. The iPhone rows belong to the iOS milestone ([ADR-0037](../adr/0037-android-first-launch.md)). No feature is `verified` before its row is green.
 2. **The three moments.** Recording (readable, voice cues), the summary right after (with a share card), history and progress (weeks, months, records, calendar). A design system is applied to them on both phones, approved by the owner on mockups first.
 3. **Privacy you can see.** Recording and viewing work with no account; private zones hide the start and the end in every view and in the card; export and deletion are in the app.
 4. **Data in and out.** GPX and FIT import (single files and an exported archive), full export, write-only HealthKit / Health Connect.

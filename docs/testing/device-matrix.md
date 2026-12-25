@@ -1,6 +1,6 @@
 # Device test matrix
 
-Status: ready for the first campaign — protocol below; **no row has been run yet** (0 of 58 scenarios). Results are filled in as devices are tested; a feature is `verified` only when its row is green ([ADR-0028](../adr/0028-consumer-launch-target.md)). Emulators are **not** valid evidence for background, battery or recovery behavior ([TDD-0001 §6](../design/TDD-0001-tracking-engine.md)). Builds under test come from a signed pre-release, later from the store tracks ([ADR-0039](../adr/0039-tester-builds-on-github.md)); a tester with no computer follows the [tester kit](tester-kit.md); every result row names the build.
+Status: ready for the first campaign — protocol below; **no row has been run yet** (0 of 59 scenarios). Results are filled in as devices are tested; a feature is `verified` only when its row is green ([ADR-0028](../adr/0028-consumer-launch-target.md)). Emulators are **not** valid evidence for background, battery or recovery behavior ([TDD-0001 §6](../design/TDD-0001-tracking-engine.md)). Builds under test come from a signed pre-release, later from the store tracks ([ADR-0039](../adr/0039-tester-builds-on-github.md)); a tester with no computer follows the [tester kit](tester-kit.md); every result row names the build.
 
 ## Dimensions ([report §6.4](../product/reference-report-v0.1.md))
 
@@ -18,11 +18,11 @@ OS version · device model/vendor · battery state · signal quality · app stat
 
 ## Launch exit criteria
 
-The public launch ([roadmap](../product/roadmap.md#mvp-l-launch), Android and web first by [ADR-0037](../adr/0037-android-first-launch.md)) does not need every row. Since 2026-12-22 the rows have a priority, because 58 scenarios on two phones is more than one person can run before a launch:
+The public launch ([roadmap](../product/roadmap.md#mvp-l-launch), Android and web first by [ADR-0037](../adr/0037-android-first-launch.md)) does not need every row. Since 2026-12-22 the rows have a priority, because 59 scenarios on two phones is more than one person can run before a launch:
 
 | Priority | Rows | Rule |
 |---|---|---|
-| **P0** (22 rows) | S1–S8, S11–S15, S37, S42, S43, S45–S48, S53, S56 | Green on ≥ 2 Android devices, S15 with a reference strap. **Blocks the launch**: the recording and its recovery, the sync, deletion, what other people can see, the three moments |
+| **P0** (23 rows) | S1–S8, S11–S15, S37, S42, S43, S45–S48, S53, S56, S59 | Green on ≥ 2 Android devices, S15 with a reference strap. **Blocks the launch**: the recording and its recovery, the distance, the sync, deletion, what other people can see, the three moments |
 | **P1** (28 rows) | S9, S10, S16–S28, S32–S36, S38, S40, S44, S51, S52, S54, S55, S57 | One Android device is enough, and the row may be run after the launch. A P1 row that was run and is **red** is a bug to fix or a feature to switch off before the launch |
 | **Not in the launch** (8 rows) | S29–S31, S49, S50 (Synapse beta), S39, S41 (iPhone), S58 (likes and comments) | Exit rows of their own milestone |
 
@@ -32,7 +32,7 @@ The priority changes what blocks the launch, not what is proved: a feature is st
 
 A change to the recording (`TrackingService.kt`, `ActivityRecorder`, the recovery, the voice cues) is merged with a green **rehearsal**: the scripted run on an Android emulator that starts, pauses, kills, reboots and recovers a recording. It is run by hand on the final tree, and the pull request says so. Until 2026-12-23 the rule was the session zero (S1, S5, S6 on a phone), which nobody could run without a phone.
 
-It runs on Android 14 and, for what changes with the system, on Android 17, which the app targets. A rehearsal finds a broken recovery; it says nothing about the battery, the vendor's process killer or a real GPS. It is never a result: **it does not fill a row, and no row below is green because of it**. When a phone is available the session zero comes first, and a red row stops new features. Since 2026-12-24 there is no new feature at all until S1, S5 and S6 are green.
+It runs on Android 14 and, for what changes with the system, on Android 17, which the app targets. A rehearsal finds a broken recovery; it says nothing about the battery, the vendor's process killer or a real GPS. It is never a result: **it does not fill a row, and no row below is green because of it**. When a phone is available the session zero comes first, and a red row stops new features. Since 2026-12-24 there is no new feature at all until S1, S5 and S6 are green. What the raw file keeps ([ADR-0041](../adr/0041-what-the-raw-file-keeps.md)) is the one change to the recording the owner allowed before them, because it cannot be added to an activity already recorded.
 
 ## Scenarios (each run records pass/fail + notes)
 
@@ -40,7 +40,7 @@ Setup common to all: fully charged unless the scenario says otherwise, precise l
 
 | ID | Scenario | Steps | Pass when |
 |---|---|---|---|
-| S1 | Foreground recording, screen on | Record ≥ 10 min walking, finish, export GPX and diagnostics | Distance within 2% of a reference (track length or second device); GPX validates, or `gpxCheck` in the diagnostics says it is whole when the file is not sent; grade ≥ FAIR |
+| S1 | Foreground recording, screen on | Record ≥ 10 min walking, finish, export GPX and diagnostics | GPX validates, or `gpxCheck` in the diagnostics says it is whole when the file is not sent; grade ≥ FAIR. The distance is a row of its own, S59: a recording can be whole and the metric wrong, and the two have different fixes |
 | S2 | Background, screen locked, ≥ 1 h | Start, lock the screen, put the phone in a pocket, 1 h | No gap > 10 s in `intervalDistribution`; `longestGapMs` < 10 s outside known signal loss |
 | S3 | Pause / resume (manual) | 3 pauses of ≥ 1 min | `pausedMs` equals the sum within 2 s; no samples counted while paused; export has one segment per recording interval |
 | S4 | Intermittent GPS (tunnel, urban canyon) | Walk through ≥ 2 min of bad signal | Gap and `POOR_ACCURACY` counted in the report; no crash; track continues |
@@ -98,6 +98,7 @@ Setup common to all: fully charged unless the scenario says otherwise, precise l
 | S56 | Shared link page | Open a `link` page signed out on a phone; change the activity back to `private` | The page has `X-Robots-Tag: noindex` and a robots meta; after the change the old link answers `404`; the track is cut |
 | S57 | Feed | A follows B (accepted); B has a zone at the start and activities `private`, `followers`, `public` and `link`, one with a title and a description; B then blocks A | Before the accept nothing of B is listed; after it the `followers` and `public` ones appear newest first with title and description, never `private` or `link`; the route drawing has no point in the zone; no heart-rate value; after the block they are gone |
 | S58 | Likes and comments | A follows B (accepted), C does not; B has a `public` and a `followers` activity. A likes and comments both, C likes the public one and tries to comment; B opens the app; B deletes a comment; B makes the `followers` one private | C's comment is refused; B's in-app list shows the likes and comments with a count that clears when read; a deleted comment is gone for everyone; after the change to private nobody but B sees its likes and comments |
+| S59 | Distance | Walk ≥ 2 km on a measured course (a running track, inside lane, or a path measured beforehand), finish exactly at the mark, export the diagnostics; repeat running. Two results per device | The recorded distance is within 2% of the course in both. Note the course length: the diagnostics hold no route |
 
 ### Recovery loss (S5/S6)
 

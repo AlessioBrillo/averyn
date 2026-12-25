@@ -105,7 +105,7 @@ Canonical `LocationSample` (in `shared/domain`):
 | `elapsedRealtimeMs` | Long | Monotonic since boot (Android `elapsedRealtimeNanos`, iOS system uptime). Used for ordering and duration |
 | `latitude`, `longitude` | Double | WGS84 degrees |
 | `horizontalAccuracyM` | Double | Platform-reported 1σ/68% radius; ≥ 0 |
-| `altitudeM` | Double? | Meters, source (baro/GPS) recorded in metadata later |
+| `altitudeM` | Double? | Meters, as the platform reports it: over the ellipsoid on Android, above the sea on iOS and in an imported file ([ADR-0041](../adr/0041-what-the-raw-file-keeps.md)) |
 | `speedMps` | Double? | Platform-reported; not trusted blindly |
 | `bearingDeg` | Double? | 0–360 |
 
@@ -175,4 +175,4 @@ PoC apps are tester builds on Play internal testing and TestFlight ([ADR-0019](.
 | Q3 | Filtering algorithm (threshold rules vs. Kalman/Savitzky–Golay) and thresholds | Metric spec + ADR | **Resolved** — §5.4, [`docs/metrics/gps-quality.md`](../metrics/gps-quality.md): threshold rules, `quality-v1` |
 | Q4 | On-disk/raw-blob sample encoding (also used for sync upload) | ADR | **Resolved** — [ADR-0015](../adr/0015-local-activity-store.md): JSON Lines |
 | Q5 | Battery budget per hour by sport | Number in this doc | Open — `batteryDrainPercentPerHour` is now measured per activity (`diagnostics-v1`, §5.4); still needs enough real-device runs logged in the [device matrix](../testing/device-matrix.md) to set a budget number here |
-| Q6 | Altitude source policy (GPS vs. barometer vs. DEM correction) | ADR | Open — deferred; MVP-0 uses the platform-reported `altitudeM` as-is |
+| Q6 | Altitude source policy (GPS vs. barometer vs. DEM correction) | ADR | **Resolved in part** — [ADR-0041](../adr/0041-what-the-raw-file-keeps.md): the height above the sea, the pressure stored; open: a climb from the barometer, a terrain model |
