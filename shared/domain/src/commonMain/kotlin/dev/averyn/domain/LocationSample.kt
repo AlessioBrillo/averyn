@@ -23,9 +23,19 @@ data class LocationSample(
      * and the quality grade of such an activity is [dev.averyn.tracking.QualityGrade.UNKNOWN].
      */
     val horizontalAccuracyM: Double?,
+    /** As the platform reports it: over the WGS84 ellipsoid on Android, above the sea on iOS and in a file. */
     val altitudeM: Double? = null,
     val speedMps: Double? = null,
     val bearingDeg: Double? = null,
+    /**
+     * The height above the sea, where [altitudeM] is over the ellipsoid. This and the fields below are what a later
+     * algorithm needs and cannot get back (ADR-0041); absent in older files.
+     */
+    val mslAltitudeM: Double? = null,
+    val verticalAccuracyM: Double? = null,
+    val speedAccuracyMps: Double? = null,
+    /** The last air pressure of the barometer when the fix came. Stored, not used yet. */
+    val pressureHpa: Double? = null,
 ) {
     init {
         require(latitude in -90.0..90.0) { "latitude out of range: $latitude" }

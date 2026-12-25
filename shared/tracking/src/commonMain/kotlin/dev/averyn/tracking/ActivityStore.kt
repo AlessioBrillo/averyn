@@ -54,7 +54,39 @@ data class ActivityMetadata(
      * 3 = an imported canonical file, whose accuracy is null because the source has none (TDD-0008).
      */
     val formatVersion: Int = 1,
+    /**
+     * The IANA name of the time zone of the phone at the start. This and the fields below say where and with what it was
+     * recorded (ADR-0041); absent in older files and in an import.
+     */
+    val timeZone: String? = null,
+    val deviceModel: String? = null,
+    val osVersion: String? = null,
+    val appVersion: String? = null,
+    /** The commit the app was built from. */
+    val buildId: String? = null,
+    /** [ALTITUDE_WGS84], or null when `altitudeM` is above the sea. Text, so an old reader survives a new value. */
+    val altitudeDatum: String? = null,
 )
+
+/** The value of [ActivityMetadata.altitudeDatum] of a phone that reports the height over the ellipsoid. */
+const val ALTITUDE_WGS84 = "WGS84"
+
+/** What the app knows about the phone and itself, for the metadata of the activities it starts (ADR-0041). */
+data class RecordingOrigin(
+    val timeZone: String?,
+    val deviceModel: String?,
+    val osVersion: String?,
+    val appVersion: String?,
+    val buildId: String?,
+    val altitudeDatum: String?,
+)
+
+/**
+ * The altitude of [sample] for everybody who reads it: above the sea. A sample whose height above the sea is not known
+ * has none: falling back to the ellipsoid in the middle of a track would draw a step of about 47 m (ADR-0041).
+ */
+internal fun ActivityMetadata.altitudeOf(sample: LocationSample): Double? =
+    if (altitudeDatum == ALTITUDE_WGS84) sample.mslAltitudeM else sample.altitudeM
 
 /** Why a stored line wasn't usable (TDD-0001 F5: every drop is counted with a reason, never silent). */
 enum class RecordLossReason {

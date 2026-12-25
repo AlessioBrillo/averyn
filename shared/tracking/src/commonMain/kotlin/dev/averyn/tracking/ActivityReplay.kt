@@ -79,7 +79,8 @@ internal fun ingestSample(
  * last event: an open pause is closed there, so the paused/moving split adds up. COMPLETED matches exactly what
  * `ActivityRecorder.stop` left. An unfinished one (RECORDING/PAUSED/STOPPING) is returned as it stood;
  * finishing it is the caller's call.
- * [onMeteredSample] sees every RECORDING-state sample that counted towards the metrics, in order.
+ * [onMeteredSample] sees every RECORDING-state sample that counted towards the metrics, in order, with its
+ * `altitudeM` above the sea ([altitudeOf]).
  * [onRecordingStart] / [onRecordingEnd] bracket every continuous RECORDING interval, so a caller that draws
  * the track (the backend, TDD-0008) gets one line per interval instead of a line straight across a pause.
  *
@@ -137,7 +138,7 @@ fun replay(
                     recordingSamples++
                     locationGaps.onSample(sample.elapsedRealtimeMs, sample.timeMs)
                     if (ingestSample(sample, assessor, quality, metrics)) {
-                        onMeteredSample(sample)
+                        onMeteredSample(sample.copy(altitudeM = metadata.altitudeOf(sample)))
                         splits?.onSnapshot(metrics.snapshot())
                     }
                 }

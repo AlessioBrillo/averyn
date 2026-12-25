@@ -110,4 +110,19 @@ class GpxExportTest {
 
         assertValidGpx(stream.toByteArray())
     }
+
+    @Test
+    fun theElevationOfAnAndroidRecordingIsAboveTheSea() {
+        store.create(ActivityMetadata("sea", Sport.RUN, 0, altitudeDatum = ALTITUDE_WGS84))
+        store.appendEvent("sea", StateEvent(0, 0, ActivityState.RECORDING, Reason.GPS_READY))
+        store.appendSample("sea", LocationSample(1_000, 1_000, 45.0, 9.0, 5.0, altitudeM = 147.0))
+        store.appendSample("sea", LocationSample(2_000, 2_000, 45.0, 9.0, 5.0, altitudeM = 147.0, mslAltitudeM = 100.0))
+        val stream = ByteArrayOutputStream()
+
+        writeGpx(store, "sea", stream.asSink().buffered())
+
+        assertEquals(1, Regex("<ele>100").findAll(stream.toString(Charsets.UTF_8)).count())
+        assertTrue("<ele>147" !in stream.toString(Charsets.UTF_8))
+        assertValidGpx(stream.toByteArray())
+    }
 }

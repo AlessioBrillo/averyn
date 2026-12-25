@@ -94,7 +94,7 @@ fun ActivityStore.workoutExport(activityId: String): WorkoutExport? {
                             sample.timeMs,
                             sample.latitude,
                             sample.longitude,
-                            sample.altitudeM?.takeIf { it.isFinite() },
+                            metadata.altitudeOf(sample)?.takeIf { it.isFinite() },
                             sample.horizontalAccuracyM,
                         )
                 }

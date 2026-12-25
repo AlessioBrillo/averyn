@@ -175,4 +175,54 @@ class ActivityReplayTest {
         assertEquals(100.0, (result as RecoveryResult.Resumed).snapshot.metrics.distanceM, 1.0)
         assertEquals(10_000L, fresh.lastKnownElapsedRealtimeMs)
     }
+
+    private val origin = RecordingOrigin("Europe/Rome", "Pixel 8", "16", "0.1.0", "abc", ALTITUDE_WGS84)
+
+    /** The height above the sea comes late: the first fix has only the one over the ellipsoid, 47 m higher. */
+    private fun recordWithLateSeaLevel(from: RecordingOrigin?) {
+        val recorder = ActivityRecorder(store)
+        recorder.origin = from?.let { { it } }
+        recorder.start("sea", Sport.WALK, 0, 0)
+        recorder.gpsReady(0, 0)
+        recorder.onSample(sample(0, 0.0).copy(altitudeM = 147.0))
+        recorder.onSample(sample(60_000, step).copy(altitudeM = 147.0, mslAltitudeM = 100.0, pressureHpa = 1001.5))
+        recorder.stop(60_000, 60_000)
+    }
+
+    @Test
+    fun theFileKeepsWhereAndWithWhatItWasRecorded() {
+        recordWithLateSeaLevel(origin)
+
+        val metadata = checkNotNull(store.metadataOf("sea"))
+        assertEquals(
+            origin,
+            with(metadata) { RecordingOrigin(timeZone, deviceModel, osVersion, appVersion, buildId, altitudeDatum) },
+        )
+        val samples = mutableListOf<LocationSample>()
+        store.forEachRecord("sea") { if (it is ActivityRecord.Sample) samples += it.sample }
+        assertEquals(147.0, samples[1].altitudeM) // what the platform said is never rewritten
+        assertEquals(100.0, samples[1].mslAltitudeM)
+        assertEquals(1001.5, samples[1].pressureHpa)
+    }
+
+    @Test
+    fun aSampleWithoutAHeightAboveTheSeaHasNoAltitudeAndNeverAStep() {
+        recordWithLateSeaLevel(origin)
+
+        val read = mutableListOf<Double?>()
+        replay(store, "sea", onMeteredSample = { read += it.altitudeM })
+
+        assertEquals(listOf(null, 100.0), read)
+        assertEquals(read, store.workoutExport("sea")?.route?.map { it.altitudeM })
+    }
+
+    @Test
+    fun aFileThatDoesNotNameItsAltitudeIsReadAsBefore() {
+        recordWithLateSeaLevel(null)
+
+        val read = mutableListOf<Double?>()
+        replay(store, "sea", onMeteredSample = { read += it.altitudeM })
+
+        assertEquals(listOf<Double?>(147.0, 147.0), read)
+    }
 }
