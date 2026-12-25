@@ -1,6 +1,6 @@
 # Tester kit
 
-One page for a person with an Android phone and no computer. [Italiano](#italiano) below. For whoever runs the campaign: [device matrix](device-matrix.md), rows S1, S5 and S6.
+One page for a person with an Android phone and no computer. [Italiano](#italiano) below. For whoever runs the campaign: [device matrix](device-matrix.md), rows S1, S5, S6 and S59.
 
 ## English
 
@@ -19,8 +19,7 @@ One page for a person with an Android phone and no computer. [Italiano](#italian
 
 1. Outdoors, tap **Walk**, wait for the GPS, walk for at least 10 minutes with the screen on.
 2. Hold **Hold to finish** for a second.
-3. Write down the length of the walk: use a running track (400 m a lap on the inside) or a path measured beforehand. Without it the test cannot be closed.
-4. **Activities** tab, *On this device*, the walk: **Send diagnostics**, and choose how to send it to the person who gave you the app.
+3. **Activities** tab, *On this device*, the walk: **Send diagnostics**, and choose how to send it to the person who gave you the app.
 
 ### Test 2: the app is stopped (S5)
 
@@ -33,6 +32,14 @@ One page for a person with an Android phone and no computer. [Italiano](#italian
 1. Start a walk. After 3 minutes restart the phone, without stopping the recording first.
 2. After the restart, tap the notification of Averyn, or open the app.
 3. Walk 3 more minutes, finish, send the diagnostics.
+
+### Test 4, optional: the distance (S59)
+
+Only if you have a running track (400 m a lap in the inside lane) or a path you measured beforehand.
+
+1. Walk at least 2 km (5 laps), start and finish exactly at the mark, send the diagnostics.
+2. If you can, do it again running.
+3. Write the exact length of the course with each file: without it the test cannot be closed.
 
 With each file write: which test, what you saw, anything odd. "It asked me and I was not sure what to choose" is a useful answer.
 
@@ -53,8 +60,7 @@ With each file write: which test, what you saw, anything odd. "It asked me and I
 
 1. All'aperto tocca **Camminata**, aspetta il GPS e cammina per almeno 10 minuti con lo schermo acceso.
 2. Tieni premuto il pulsante per finire per un secondo.
-3. Annota la lunghezza del percorso: usa una pista di atletica (400 m a giro, corsia interna) o un percorso misurato prima. Senza, la prova non si può chiudere.
-4. Scheda **Attività**, *Su questo dispositivo*, la camminata: **Manda la diagnostica**, e scegli come mandarla a chi ti ha dato l'app.
+3. Scheda **Attività**, *Su questo dispositivo*, la camminata: **Manda la diagnostica**, e scegli come mandarla a chi ti ha dato l'app.
 
 ### Prova 2: l'app viene fermata (S5)
 
@@ -68,6 +74,14 @@ With each file write: which test, what you saw, anything odd. "It asked me and I
 2. Dopo il riavvio tocca la notifica di Averyn, o apri l'app.
 3. Cammina altri 3 minuti, finisci, manda la diagnostica.
 
+### Prova 4, facoltativa: la distanza (S59)
+
+Solo se hai una pista di atletica (400 m a giro in corsia interna) o un percorso che hai misurato prima.
+
+1. Cammina per almeno 2 km (5 giri), parti e finisci esattamente sul segno, manda la diagnostica.
+2. Se puoi, ripeti correndo.
+3. Con ogni file scrivi la lunghezza esatta del percorso: senza, la prova non si può chiudere.
+
 Con ogni file scrivi: quale prova, che cosa hai visto, qualunque stranezza. "Mi ha chiesto una cosa e non sapevo che cosa scegliere" è una risposta utile.
 
 ## For whoever receives the reports
@@ -76,7 +90,8 @@ Con ogni file scrivi: quale prova, che cosa hai visto, qualunque stranezza. "Mi 
 ./gradlew -q :tools:campaign:run --args="evaluate /path/diagnostics.json --row S5"
 ```
 
-- **S1:** the distance needs `--ref-distance-m`. The app checks its own GPX and the report says how it went, so the route is never asked for.
+- **S59:** needs `--ref-distance-m`, the length of the course.
+- **S1:** the app checks its own GPX and the report says how it went, so the route is never asked for.
 - **S5:** the instant of the kill is read from the report (`processExits`) when the phone recorded exactly one; otherwise the row stays `MANUAL`.
 - **S6:** decided from the report alone.
 - Keep the reports in a private folder. Delete them when the campaign is over, or when the tester asks.

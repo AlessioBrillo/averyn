@@ -107,6 +107,7 @@ One phone starts the campaign and opens the store account; the launch rows need 
 - **Android 10 or later, not rooted**: what Google asks to [verify a new personal Play account](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en). Android 13 or later is better: the notification and background-location rules the app has to survive are the current ones.
 - **A Pixel or a Samsung first**, then a vendor with an aggressive process killer (Xiaomi, OnePlus): see [Devices](../testing/device-matrix.md#devices).
 - **A battery in good health**: S2, S8 and S11 measure the drain, and a worn battery makes the figure useless.
+- **A barometer** (look for "pressure sensor" in the specifications): the raw file keeps the air pressure ([ADR-0041](../adr/0041-what-the-raw-file-keeps.md)), and only a phone that has the sensor can calibrate the climb.
 - **A heart-rate strap with the standard Bluetooth service** (`0x180D`) that can export a FIT file: S15 compares with it.
 
 ## By hand, before any store account (campaign start)

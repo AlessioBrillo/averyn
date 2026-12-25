@@ -18,7 +18,7 @@ been tested on real phones. If you are curious, star or watch the repository; if
 
 **Status: pre-alpha.** The MVP-1 code, most of MVP-2 and several MVP-L slices, including the first social slices
 (profiles, follows, a feed), are in place and covered by automated tests. **Nothing is verified on a real device
-yet**: the [device matrix](docs/testing/device-matrix.md) has 0 of 58 scenarios filled, and a feature is not "done"
+yet**: the [device matrix](docs/testing/device-matrix.md) has 0 of 59 scenarios filled, and a feature is not "done"
 until its row is green ([ADR-0028](docs/adr/0028-consumer-launch-target.md)). The remaining launch work is in
 [mvp-launch.md](docs/product/mvp-launch.md).
 
@@ -26,7 +26,7 @@ until its row is green ([ADR-0028](docs/adr/0028-consumer-launch-target.md)). Th
 
 | Area | In code | Verified on a device | Notes |
 |---|---|---|---|
-| Tracking (Android, iOS) | yes, with tests | **no** | the device matrix is empty (0/58); emulators are not evidence |
+| Tracking (Android, iOS) | yes, with tests | **no** | the device matrix is empty (0/59); emulators are not evidence |
 | Backend, sync, account | yes, with tests | **no** | Testcontainers integration tests; one Ktor modular monolith |
 | Web app | yes, with tests | **no** | activity list and detail, map, analysis; **there is no admin interface** ([overview](docs/architecture/overview.md)) |
 | Analysis and records | yes, with tests | **no** | splits, elevation, series, best efforts, heart rate, zones |

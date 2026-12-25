@@ -44,5 +44,6 @@ Format: [MADR](https://adr.github.io/madr/)-style, see [template](template.md). 
 | [0038](0038-delete-the-sign-in.md) | A person deletes their own sign-in with the account, with their own token; the backend holds no administrator credential | accepted |
 | [0039](0039-tester-builds-on-github.md) | The first tester builds are signed APKs on GitHub Releases; a tester sends the diagnostics only | accepted (in part by [0040](0040-register-the-app-with-android.md)) |
 | [0040](0040-register-the-app-with-android.md) | The app is registered with Android through a free account limited to 50 devices | accepted |
+| [0041](0041-what-the-raw-file-keeps.md) | The raw file says when, where and with what it was recorded; one rule for the altitude | accepted |
 
 Open decisions still without an ADR are tracked in [product/roadmap.md](../product/roadmap.md#open-decisions).
