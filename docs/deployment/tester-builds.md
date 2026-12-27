@@ -44,7 +44,7 @@ Once, by the owner ([ADR-0040](../adr/0040-register-the-app-with-android.md)): o
 
 The two builds are separate commands on purpose: on 2026-12-22, with a 1 GB Gradle heap, both in one run failed in `packageRelease` with no cause in the log, and the APK alone then built with the same settings.
 
-Without `AVERYN_KEYSTORE_FILE` there is no release signing configuration: the APK comes out unsigned and does not install (a developer build is unaffected). **This build is not minified or shrunk** (R8 is off on purpose for the first store build: nothing proves yet that the serialization, Ktor and MapLibre rules hold); it is the code the `campaign` build runs, signed with the upload key. R8 comes with a smoke of the minified build, before the closed test.
+Without `AVERYN_KEYSTORE_FILE` there is no release signing configuration: the APK comes out unsigned and does not install (a developer build is unaffected). R8 shrinks and optimises this build, and does not rename anything (`apps/android/proguard-rules.pro`). The `campaign` build runs the same code, the gate assembles it on every change, and the rehearsal can run it: what a phone tests is what ships. Keep the `mapping.txt` that `build.sh` puts next to the APK: without it the line numbers of a crash are not the ones of the source.
 
 The upload keystore: `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 9125`. Keep it **outside the repository and the working folder**, with a second copy offline (a USB key, a password manager's file store): without it a build signed this way cannot be updated over an installed one. With Play App Signing a lost upload key can be reset, but only for builds that Play delivers.
 
@@ -123,7 +123,7 @@ adb devices          # the phone must be listed as "device", not "unauthorized"
 adb install -r apps/android/build/outputs/apk/campaign/android-campaign.apk
 ```
 
-With several phones, run `adb -s <serial> install -r apps/android/build/outputs/apk/campaign/android-campaign.apk` once per phone. The code is the release code, but it is not minified or shrunk, and neither is the first release build above, so the battery rows (S8, S11) are repeated on the signed release APK, and again once R8 is on.
+With several phones, run `adb -s <serial> install -r apps/android/build/outputs/apk/campaign/android-campaign.apk` once per phone. The code is the release code, shrunk by R8 like the signed APK, so no row has to be run again on another build.
 
 **iPhone** (from the Mac; a free Apple ID is enough, the profile lasts 7 days and the app must be re-installed after that):
 

@@ -37,6 +37,8 @@ steps:
       - git config --global --add safe.directory '*'
       - ./gradlew check --console=plain
       - ./gradlew :apps:android:assembleDebug :apps:android:lintDebug --console=plain
+      # The release code, shrunk by R8, signed with the debug key: what a phone runs. On its own for the memory.
+      - ./gradlew :apps:android:assembleCampaign --console=plain
 
   - name: web
     image: node:24

@@ -2,14 +2,16 @@
 # The rehearsal of the recording on an Android emulator (tools/emulator/README.md). It is NOT a row of the device
 # matrix: an emulator proves nothing about the battery, a vendor's process killer or a real GPS.
 #
-#   rehearse.sh <debug.apk> [scenario...]     default: every scenario, about a minute each
+#   rehearse.sh <apk> [scenario...]           default: every scenario, about a minute each
+#
+# The debug APK, or the campaign one (the release code): that is not debuggable, so the emulator must allow `adb root`.
 #
 # It CLEARS THE DATA of the app before each scenario, so it refuses to run on anything that is not an emulator.
 set -uo pipefail
 
 pkg=dev.averyn.app
 here=$(cd "$(dirname "$0")" && pwd)
-apk="${1:?usage: rehearse.sh <debug.apk> [scenario...]}"
+apk="${1:?usage: rehearse.sh <apk> [scenario...]}"
 shift
 all=(finish pause kill9 forcestop reboot gpsoff gpsoffstart offline update signinreturn)
 [ $# -gt 0 ] || set -- "${all[@]}"
@@ -47,7 +49,16 @@ tap() {
 launch() { adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pkg/dev.averyn.android.MainActivity" > /dev/null; }
 uptime_ms() { adb shell cat /proc/uptime | awk '{printf "%d", $1 * 1000}'; }
 # The raw file of the one activity of this scenario (the sidecars have other names).
-raw() { adb exec-out run-as "$pkg" sh -c 'cat files/activities/*.jsonl'; }
+raw() {
+  if [ -n "$rooted" ]; then adb exec-out "cat /data/data/$pkg/files/activities/*.jsonl"; else
+    adb exec-out run-as "$pkg" sh -c 'cat files/activities/*.jsonl'; fi
+}
+kill9() {
+  local pid; pid=$(adb shell pidof "$pkg" | tr -d '\r')
+  if [ -n "$rooted" ]; then adb shell kill -9 "$pid"; else adb shell run-as "$pkg" kill -9 "$pid"; fi
+}
+rooted=
+become_root() { adb root > /dev/null; sleep 2; adb wait-for-device; [ "$(adb shell id -u | tr -d '\r')" = 0 ]; }
 wait_boot() {
   adb wait-for-device
   for _ in $(seq 1 90); do
@@ -55,6 +66,7 @@ wait_boot() {
     sleep 1
   done
   sleep 20
+  [ -z "$rooted" ] || become_root # a restart takes it away
   adb shell wm dismiss-keyguard
 }
 
@@ -86,7 +98,7 @@ s_pause() {
 s_kill9() {
   record 120 || return 1
   local at; at=$(uptime_ms)
-  adb shell run-as "$pkg" kill -9 "$(adb shell pidof "$pkg" | tr -d '\r')"
+  kill9
   for _ in $(seq 1 40); do raw | grep '"RECOVERED"' > /dev/null && break; sleep 1; done
   sleep 8; launch; finish &&
     raw | python3 "$here/check.py" --expect "$start $back $end" --min-samples 15 --min-after 5 --kill-at "$at"
@@ -131,6 +143,10 @@ s_update() {
 
 adb uninstall "$pkg" > /dev/null 2>&1 # a build signed with another key would refuse this one
 adb install -r -t "$apk" > /dev/null || { echo "the APK does not install" >&2; exit 1; }
+if ! adb shell run-as "$pkg" true > /dev/null 2>&1; then
+  rooted=1
+  become_root || { echo "a build that is not debuggable needs an emulator with adb root (an image without Play)" >&2; exit 64; }
+fi
 # On a slow machine the system of the emulator shows "not responding" over the app. Ours is still caught, in the log below.
 adb shell settings put global hide_error_dialogs 1
 if ui | grep '"Wait"' > /dev/null; then tap Wait; fi # one that was already open
