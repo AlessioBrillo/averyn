@@ -84,7 +84,7 @@ data class RecordingOrigin(
 
 /**
  * The altitude of [sample] for everybody who reads it: above the sea. A sample whose height above the sea is not known
- * has none: falling back to the ellipsoid in the middle of a track would draw a step of about 47 m (ADR-0041).
+ * has none: falling back to the ellipsoid in the middle of a track would draw a step of more than 40 m (ADR-0041).
  */
 internal fun ActivityMetadata.altitudeOf(sample: LocationSample): Double? =
     if (altitudeDatum == ALTITUDE_WGS84) sample.mslAltitudeM else sample.altitudeM
@@ -391,7 +391,7 @@ class ActivityStore(
         }
 
     /** The id of every activity file, readable or not. */
-    internal fun activityIds(): List<String> =
+    fun activityIds(): List<String> =
         SystemFileSystem
             .list(directory)
             // The heart-rate sidecar (`<id>.rr.jsonl`) is not an activity of its own: it belongs to one.

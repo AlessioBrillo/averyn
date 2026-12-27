@@ -275,6 +275,11 @@
     <string name="consent_quality">Signal quality</string>
     <string name="consent_stress">Stress estimates</string>
     <string name="consent_raw">Raw signals of the band</string>
+    <string name="export_all">Export everything on this phone</string>
+    <string name="export_all_explain">Your recordings are only as safe as this phone. One ZIP file holds them all, with a GPX of each. It contains your routes and, if you recorded them, the intervals between heartbeats: keep it in a private place.</string>
+    <string name="export_all_running">Exporting…</string>
+    <string name="export_all_done">Exported activities: %1$d</string>
+    <string name="export_all_incomplete">Exported activities: %1$d. Damaged, only in part in the file: %2$d</string>
     <string name="stored_where">Export or delete an activity from the list in Activities. Delete your account in Settings, when you are signed in.</string>
     <string name="summary_done">Done</string>
     <string name="summary_unreadable">The file of this activity could not be read. It is still on this phone: you can export it from Activities.</string>

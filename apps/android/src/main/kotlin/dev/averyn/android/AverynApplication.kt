@@ -89,7 +89,8 @@ class AverynApplication : Application() {
         enqueueSync(this, byUser = true)
     }
 
-    private fun liveActivityId(): String? =
+    /** The activity being recorded now, if any. */
+    internal fun liveActivityId(): String? =
         recorder.takeIf { it.currentState != ActivityState.IDLE && !it.currentState.isTerminal }?.currentActivityId
 
     /** The consents this account has given, as last known. */

@@ -50,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 /** The settings (TDD-0015 U1, U7, U8): one scrolling page at a time. */
 @Composable
@@ -302,10 +303,39 @@ private fun StoredPage(app: AverynApplication) {
     }
     LaunchedEffect(Unit) { load() }
 
+    val resources = LocalResources.current
+    var exporting by remember { mutableStateOf(false) }
+    var exportMessage by remember { mutableStateOf<String?>(null) }
+    val exportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            exporting = true
+            exportMessage = null
+            scope.launch {
+                val done =
+                    withContext(Dispatchers.IO) { exportEverything(context, app.store, app.liveActivityId(), uri) }
+                exportMessage =
+                    when {
+                        done == null -> resources.getString(R.string.export_failed)
+                        done.incomplete > 0 ->
+                            resources.getString(R.string.export_all_incomplete, done.activities, done.incomplete)
+                        else -> resources.getString(R.string.export_all_done, done.activities)
+                    }
+                exporting = false
+            }
+        }
+
     val stored = overview ?: return
     val size = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
     Text(stringResource(R.string.stored_on_phone, stored.onPhone, size(stored.phoneBytes)))
     Text(stringResource(R.string.stored_split, stored.onlyOnPhone, stored.waiting, stored.synced, stored.trouble))
+    if (stored.onPhone > 0) {
+        Text(stringResource(R.string.export_all_explain))
+        Button(onClick = { exportLauncher.launch("averyn-${LocalDate.now()}.zip") }, enabled = !exporting) {
+            Text(stringResource(if (exporting) R.string.export_all_running else R.string.export_all))
+        }
+        exportMessage?.let { Text(it) }
+    }
     Text(stringResource(R.string.stored_heart_rate, stored.withHeartRate))
     Text(stringResource(R.string.stored_zones, stored.privacyZones))
     if (stored.serverCopies == 0) {
