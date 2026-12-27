@@ -29,6 +29,19 @@ The function sums whatever list it is given: **the caller passes only accepted s
 
 v1 has no gap policy: a signal gap becomes one straight segment between the last sample before and the first after it. A gap policy (exclude segments over a maximum gap, report in the quality report) is planned for v2 — tracked in the MVP-0 issues.
 
+## Candidates for `distance-v2`
+
+`distance-v1` adds the noise of the positions, more the slower the person goes. Four candidates are computed next to it in `diagnostics-v8` (`DistanceCandidates.kt`) and shown nowhere:
+
+| Name | What it adds up |
+|---|---|
+| `clean` | the legs of v1 without the fixes with an accuracy over 30 m and the ones that would need more than 50 m/s (v1 counts both) |
+| `gated` | `clean`, with a step counted only when it is at least 5 m and the accuracy of the fix |
+| `speed` | the speed of the receiver over the time; the clean leg where a speed is missing or the hole is over 10 s |
+| `mixed` | `speed` where its accuracy is 1 m/s or better at both ends, the clean leg elsewhere |
+
+**How one is chosen, written on 2026-12-25 before any data.** At least 6 runs of the row S59 of the [device matrix](../testing/device-matrix.md), on at least 2 phones, walking and running both. The candidate with the smallest median absolute error wins, if its worst error is within 2%. If none passes, no version ships and this rule is discussed again with the data at hand. The thresholds in the table are part of the candidates: changing one starts the count again.
+
 ## Version history
 
 | Version | Date | Change |

@@ -7,6 +7,7 @@ import dev.averyn.tracking.ActivityStore
 import dev.averyn.tracking.DeviceInfo
 import dev.averyn.tracking.GpxCheck
 import dev.averyn.tracking.diagnosticsOf
+import dev.averyn.tracking.distanceReportOf
 import dev.averyn.tracking.toJson
 import kotlinx.io.files.Path
 import java.io.File
@@ -98,9 +99,11 @@ class GpxSelfCheckTest {
         recorder().stop(6_000, 6_000)
         val device = DeviceInfo("Pixel", "14", "0.0.1", "Google", "abc", "PRECISE_ALWAYS", false, true)
 
-        val json = checkNotNull(store.diagnosticsOf("a1")).toJson(device, emptyList(), checkOwnGpx(store, "a1"))
+        val report = checkNotNull(store.diagnosticsOf("a1"))
+        val json = report.toJson(device, emptyList(), checkOwnGpx(store, "a1"), store.distanceReportOf("a1"))
 
         assertTrue("\"gpxCheck\"" in json)
+        assertTrue("\"gatedM\"" in json)
         for (secret in listOf("45.12", "9.654", "latitude", "longitude")) assertFalse(secret in json, secret)
     }
 }

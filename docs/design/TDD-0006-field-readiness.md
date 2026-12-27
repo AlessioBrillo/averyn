@@ -125,6 +125,10 @@ Additive over v5 (`diagnostics-v6`), Android 11+ only. A sideloaded campaign bui
 
 Additive over v6 (`diagnostics-v7`), Android only for now. S1 asks for a valid GPX, and nobody asks a tester for a file that holds their route. So the app writes the GPX in memory, reads it back with an XML parser and adds `gpxCheck` next to `report`: `wellFormed`, `segments`, `points`, `badPoints` (no usable position or time). The file is good when it is well formed, has no bad point and has as many points as `recordingSamples`. It holds counts and no coordinate. It is **not** the validation against the GPX 1.1 schema: that is a test of the build (`GpxExportTest`) and of `tools/campaign --gpx`, for whoever has the file.
 
+### 5.5.4 Diagnostics v8: what `distance-v2` could be (S59)
+
+Additive over v7 (`diagnostics-v8`), Android only for now. `distances`, next to `report`: the metres of each candidate of [distance.md](../metrics/distance.md#candidates-for-distance-v2), the median accuracy and the share of the fixes with a speed. Computed from the file when the report is exported, never while recording, and shown nowhere: the numbers on the screens are `distance-v1`. It holds totals and no coordinate, so the walk of any tester helps to choose.
+
 A FAILED activity has no diagnostics report: `ActivityRecorder.fail` has no `CompletedActivity` to attach one to, and the counters of a failed run are only in the file (a `ponytail:` in `ActivityRecorder.fail` says so). A report for a failed run is needed only when the history view shows one.
 
 ### 5.6 History and export (R8)
