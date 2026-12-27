@@ -102,7 +102,7 @@ docker compose run --rm --entrypoint java backend \
 
 From a checkout it is `./gradlew :backend:backfillAnalysis`. The command prints how many activities it analysed and how many it could not: a failure is per activity, and the other ones are still analysed.
 
-**After an upgrade, run it:** the personal records of the accounts are the best efforts of their activities, and the activities stored before the records existed have none until they are analysed again. The Records page says how many activities of an account are still pending, so the list is never quietly incomplete.
+**After an upgrade, run it.** When a metric has a new version, an activity keeps its old distance in the list until it is analysed again, so the totals mix two ways of measuring. Also, the personal records of the accounts are the best efforts of their activities, and the activities stored before the records existed have none until they are analysed again. The Records page says how many activities of an account are still pending, so the list is never quietly incomplete.
 
 ## The personal records
 

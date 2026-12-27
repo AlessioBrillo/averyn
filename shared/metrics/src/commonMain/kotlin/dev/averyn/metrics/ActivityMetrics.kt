@@ -8,6 +8,9 @@ const val TIME_ALGORITHM_VERSION = "time-v1"
 /** Algorithm version for current/average speed and pace. Spec: docs/metrics/speed-and-pace.md. */
 const val SPEED_ALGORITHM_VERSION = "speed-v1"
 
+/** The versions the numbers of an activity are stored with, on the phone and on the server. */
+const val METRICS_ALGORITHM_VERSION = "$DISTANCE_ALGORITHM_VERSION,$TIME_ALGORITHM_VERSION,$SPEED_ALGORITHM_VERSION"
+
 /**
  * Below this speed a leg is stationary, not moving (docs/metrics/moving-time.md). The same threshold is used
  * by the analysis: the split times and the activity's moving time must agree.

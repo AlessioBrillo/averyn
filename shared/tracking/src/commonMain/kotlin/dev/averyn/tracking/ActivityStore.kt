@@ -5,6 +5,7 @@ import dev.averyn.domain.LocationSample
 import dev.averyn.domain.Reason
 import dev.averyn.domain.Sport
 import dev.averyn.domain.StateEvent
+import dev.averyn.metrics.METRICS_ALGORITHM_VERSION
 import dev.averyn.sensors.HeartRateSample
 import dev.averyn.sensors.RrInterval
 import dev.averyn.sensors.SynapseSidecarSink
@@ -625,7 +626,8 @@ class ActivityStore(
     fun localSize(activityId: String): Long = SystemFileSystem.metadataOrNull(pathFor(activityId))?.size ?: 0L
 
     /**
-     * Writes the local summary of the activities that finished before this build existed (TDD-0011).
+     * Writes the local summary of the activities that finished before this build existed (TDD-0011), and again the ones
+     * computed with other versions of the metrics: the list never mixes two ways of measuring for long.
      *
      * @return how many summaries were written.
      */
@@ -633,7 +635,8 @@ class ActivityStore(
         var written = 0
         for (metadata in list().sortedByDescending { it.startedAtMs }) {
             if (written >= limit) break
-            if (readLocalSummary(metadata.activityId) != null) continue
+            val current = readLocalSummary(metadata.activityId)
+            if (current?.metricsAlgorithmVersion == METRICS_ALGORITHM_VERSION) continue
             if (lastStateOf(metadata.activityId) != ActivityState.COMPLETED) continue
             val summary = localSummaryOf(metadata.activityId) ?: continue
             writeLocalSummary(summary)

@@ -132,7 +132,7 @@ It is written in `ActivityRecorder.buildCompletedActivity()`, which covers the n
 activity left in `STOPPING`, and the closing of older activities. The numbers come from the same tools as the
 server (`ActivitySnapshot`, `QualityReport`, `HeartRateMetrics` with `hr-v2`), so the local summary and the
 server's cannot diverge. Activities recorded by an earlier build get it from a recomputation at first launch
-(`backfillLocalSummaries`).
+(`backfillLocalSummaries`), and so do the ones computed with another version of the metrics, 20 at each launch.
 
 ### 5.5 The versions
 

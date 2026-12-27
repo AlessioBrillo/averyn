@@ -6,9 +6,7 @@ import dev.averyn.api.ActivitySummary
 import dev.averyn.backend.storage.RawObjectStore
 import dev.averyn.domain.ActivityState
 import dev.averyn.domain.LocationSample
-import dev.averyn.metrics.DISTANCE_ALGORITHM_VERSION
-import dev.averyn.metrics.SPEED_ALGORITHM_VERSION
-import dev.averyn.metrics.TIME_ALGORITHM_VERSION
+import dev.averyn.metrics.METRICS_ALGORITHM_VERSION
 import dev.averyn.sensors.HR_ALGORITHM_VERSION
 import dev.averyn.sensors.HeartRateMetrics
 import dev.averyn.sensors.HeartRateSample
@@ -33,9 +31,6 @@ const val SOURCE_DEVICE = "device"
 
 /** The content type of an imported GPX file in the object store. */
 const val GPX_CONTENT_TYPE = "application/gpx+xml"
-
-/** Metric algorithms an activity row was computed with (a change of any of them is a new version, never an edit). */
-const val METRICS_ALGORITHM_VERSION = "$DISTANCE_ALGORITHM_VERSION,$TIME_ALGORITHM_VERSION,$SPEED_ALGORITHM_VERSION"
 
 /** Keyset position `(started_at, id)` of the last activity of a page, as `"<instant>_<uuid>"`. */
 data class ActivityCursor(

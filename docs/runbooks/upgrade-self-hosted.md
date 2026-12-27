@@ -26,6 +26,7 @@ Migrations only go forward: the backend applies its Flyway migrations at start a
 
 4. Rebuild and restart: `dc up -d --build`. Services restart in dependency order, each waiting for the previous to be healthy.
 5. Watch the start: `dc logs -f backend` until it serves (`/ready`). A failed migration stops the backend; it does not serve half-migrated.
+6. Bring the numbers of the stored activities to the versions of this build with [the backfill](../deployment/self-hosting.md#the-analysis-of-the-activities). It is safe to run every time; with nothing to do it says `0 activity/activities to analyse`.
 
 ## Verify
 
