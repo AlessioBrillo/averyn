@@ -8,7 +8,8 @@
 The altitude of the activity and the climb and the descent along it: the gain, the loss, the lowest, the highest
 and the mean altitude.
 
-The altitude is the one the samples carry: the altitude of the platform (GNSS) or the `<ele>` of an imported GPX
+The altitude is the height **above the sea** ([ADR-0041](../adr/0041-what-the-raw-file-keeps.md)): a sample of an Android
+recording that has none is a hole, never the height over the ellipsoid. It is the one the samples carry: the altitude of the platform (GNSS) or the `<ele>` of an imported GPX
 file. It is **not** a digital elevation model: Averyn does not know the shape of the ground, it knows what the
 receiver reported.
 
@@ -55,6 +56,9 @@ how much of the activity was measured. The climb and the descent skip the holes.
 | Version | Date | Change |
 |---|---|---|
 | elevation-v1 | 2026-10-20 | Initial: median of five, 3 m threshold, reset at the pauses, coverage |
+
+The rule of the altitude above the sea (2026-12-25) changes no number of an activity already stored: it applies only to
+files whose metadata says `altitudeDatum`, so there is no new version.
 
 ## Reliability level
 

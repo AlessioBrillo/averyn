@@ -149,7 +149,12 @@ private extension CLLocation {
             horizontalAccuracyM: self.horizontalAccuracy >= 0 ? KotlinDouble(double: self.horizontalAccuracy) : nil,
             altitudeM: self.verticalAccuracy >= 0 ? KotlinDouble(double: self.altitude) : nil,
             speedMps: self.speed >= 0 ? KotlinDouble(double: self.speed) : nil,
-            bearingDeg: self.course >= 0 ? KotlinDouble(double: self.course) : nil
+            bearingDeg: self.course >= 0 ? KotlinDouble(double: self.course) : nil,
+            // `altitude` is already above the sea here: no datum in the metadata, nothing to convert (ADR-0041).
+            mslAltitudeM: nil,
+            verticalAccuracyM: self.verticalAccuracy >= 0 ? KotlinDouble(double: self.verticalAccuracy) : nil,
+            speedAccuracyMps: self.speedAccuracy >= 0 ? KotlinDouble(double: self.speedAccuracy) : nil,
+            pressureHpa: nil
         )
     }
 }

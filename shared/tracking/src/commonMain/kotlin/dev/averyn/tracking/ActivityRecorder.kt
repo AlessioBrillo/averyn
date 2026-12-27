@@ -78,6 +78,9 @@ class ActivityRecorder(
     /** Native adapter hook: returns the device's current battery percent (0–100), or null if unknown. */
     var batteryPercent: (() -> Int?)? = null
 
+    /** Native adapter hook: where and with what the activity is recorded, read at [start]. */
+    var origin: (() -> RecordingOrigin)? = null
+
     /** The length of a split (1000 m or 1609.344 m, from the profile). Read by [start] and [recover]. */
     var splitUnitM: Double = 1_000.0
 
@@ -237,7 +240,21 @@ class ActivityRecorder(
         // New files are always format version 2 (ADR-0020): the reader accepts `HR ` records, whether or not
         // this particular activity ends up having any. Version 1 is only for files written before that.
         try {
-            store.create(ActivityMetadata(activityId, sport, timeMs, formatVersion = CURRENT_FORMAT_VERSION))
+            val from = origin?.invoke()
+            store.create(
+                ActivityMetadata(
+                    activityId,
+                    sport,
+                    timeMs,
+                    formatVersion = CURRENT_FORMAT_VERSION,
+                    timeZone = from?.timeZone,
+                    deviceModel = from?.deviceModel,
+                    osVersion = from?.osVersion,
+                    appVersion = from?.appVersion,
+                    buildId = from?.buildId,
+                    altitudeDatum = from?.altitudeDatum,
+                ),
+            )
             logEvent(elapsedRealtimeMs, timeMs, ActivityState.PREPARING, Reason.USER)
         } catch (e: IOException) {
             // The disk refused the file: no activity exists, and a fix arriving now must not be appended to one.

@@ -68,7 +68,7 @@ fun writeGpx(
                         sink.writeString("    <trkseg>\n")
                         inSegment = true
                     }
-                    writeTrkpt(sink, record.sample)
+                    writeTrkpt(sink, record.sample, metadata.altitudeOf(record.sample))
                 }
             }
             is ActivityRecord.HeartRate -> {
@@ -86,12 +86,13 @@ fun writeGpx(
 private fun writeTrkpt(
     sink: Sink,
     sample: LocationSample,
+    altitudeM: Double?,
 ) {
     sink.writeString(
         "      <trkpt lat=\"${plainDecimal(sample.latitude)}\" lon=\"${plainDecimal(sample.longitude)}\">\n",
     )
     // GPX <ele> is an xsd:decimal: NaN/Infinity would make the whole file invalid, so such a value is left out.
-    sample.altitudeM?.takeIf { it.isFinite() }?.let { sink.writeString("        <ele>${plainDecimal(it)}</ele>\n") }
+    altitudeM?.takeIf { it.isFinite() }?.let { sink.writeString("        <ele>${plainDecimal(it)}</ele>\n") }
     sink.writeString("        <time>${isoInstant(sample.timeMs)}</time>\n")
     sink.writeString("      </trkpt>\n")
 }
