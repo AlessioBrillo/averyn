@@ -14,7 +14,7 @@ Raw samples are immutable, and every metric can be computed again from them. Tha
 - the **vertical and speed accuracy** the platform reports, which a better distance and a better climb need;
 - the **air pressure**, the best source of a climb on a phone that has a barometer.
 
-It also found that the altitude does not mean the same thing everywhere. Android reports the height over the WGS84 **ellipsoid**; iOS, a GPX file and a FIT file give the height above the **sea**. In Italy the two differ by 45 to 50 m. The climb is right, the altitude on the screen and in the exported GPX is not.
+It also found that the altitude does not mean the same thing everywhere. Android reports the height over the WGS84 **ellipsoid**; iOS, a GPX file and a FIT file give the height above the **sea**. In Italy the two differ by 40 to 50 m. The climb is right, the altitude on the screen and in the exported GPX is not.
 
 None of this can be added later to an activity already recorded.
 
@@ -30,7 +30,7 @@ None of this can be added later to an activity already recorded.
 
 - A `SAMPLE` may carry `mslAltitudeM`, `verticalAccuracyM`, `speedAccuracyMps` and `pressureHpa`.
 - `META` may carry `timeZone` (an IANA name), `deviceModel`, `osVersion`, `appVersion`, `buildId` and `altitudeDatum`.
-- **The rule of the altitude.** `altitudeM` stays what the platform reported. When `altitudeDatum` is `WGS84`, the altitude everybody reads (analysis, GPX, health platforms) is `mslAltitudeM`; a sample without it has **no** altitude, and never falls back to `altitudeM`: mixing the two would draw a step of about 47 m. Without `altitudeDatum`, `altitudeM` is read as before.
+- **The rule of the altitude.** `altitudeM` stays what the platform reported. When `altitudeDatum` is `WGS84`, the altitude everybody reads (analysis, GPX, health platforms) is `mslAltitudeM`; a sample without it has **no** altitude, and never falls back to `altitudeM`: mixing the two would draw a step of more than 40 m. Without `altitudeDatum`, `altitudeM` is read as before.
 - On Android the height above the sea comes from the AndroidX altitude converter, on the phone and with no network. When it fails, the field stays empty and the recording goes on.
 - The pressure is stored and not used yet: a climb computed from it is a new version of the [elevation](../metrics/elevation.md).
 
@@ -45,3 +45,5 @@ None of this can be added later to an activity already recorded.
 ## Revisit when
 
 A sensor needs its own rate (cadence, power), or the climb from the barometer is designed.
+
+*Editorial, 2026-12-25: the difference in Italy was written as 45 to 50 m; the converter gives 42 m at 45° N 9° E.*

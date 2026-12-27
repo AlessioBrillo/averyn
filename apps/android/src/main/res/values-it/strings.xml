@@ -275,6 +275,11 @@
     <string name="consent_quality">Qualità del segnale</string>
     <string name="consent_stress">Stime dello stress</string>
     <string name="consent_raw">Segnali grezzi della band</string>
+    <string name="export_all">Esporta tutto da questo telefono</string>
+    <string name="export_all_explain">Le tue registrazioni sono al sicuro quanto questo telefono. Un solo file ZIP le contiene tutte, con un GPX di ciascuna. Contiene i tuoi percorsi e, se li hai registrati, gli intervalli tra i battiti: conservalo in un posto privato.</string>
+    <string name="export_all_running">Esportazione…</string>
+    <string name="export_all_done">Attività esportate: %1$d</string>
+    <string name="export_all_incomplete">Attività esportate: %1$d. Danneggiate, nel file solo in parte: %2$d</string>
     <string name="stored_where">Esporta o elimina un\'attività dall\'elenco in Attività. Elimina l\'account in Impostazioni, dopo l\'accesso.</string>
     <string name="summary_done">Fatto</string>
     <string name="summary_unreadable">Non è stato possibile leggere il file di questa attività. È ancora su questo telefono: puoi esportarlo da Attività.</string>

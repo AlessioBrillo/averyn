@@ -56,7 +56,7 @@ With the default Material theme until 2026-12-23, then with the tokens. Walked t
 | U5 | done | done | the newest personal record: the phone does not read the records from the server |
 | U6 | done | - | the "step 2 of 4" indicator; pairing a sensor (the step only asks for the permission) |
 | U7 | server address | - | the diagnostics export stays in Activities, as U4 says: the campaign uses it there |
-| U8 | done | the counts, on the account page | the files of a band are not counted |
+| U8 | done, with one export of everything on the phone (2026-12-25) | the counts, on the account page | the files of a band are not counted |
 
 ## 4. Non-functional requirements
 
