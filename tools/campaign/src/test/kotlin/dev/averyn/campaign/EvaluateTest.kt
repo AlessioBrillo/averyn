@@ -7,6 +7,7 @@ import dev.averyn.sensors.HeartRateSample
 import dev.averyn.tracking.ActivityRecorder
 import dev.averyn.tracking.ActivityStore
 import dev.averyn.tracking.DeviceInfo
+import dev.averyn.tracking.DistanceReport
 import dev.averyn.tracking.GpxCheck
 import dev.averyn.tracking.ProcessExit
 import dev.averyn.tracking.toJson
@@ -55,7 +56,7 @@ class EvaluateTest {
     fun theExportOfTheAppIsReadBack() {
         val (report, d) = parseExport(export(bpm = 140))
 
-        assertEquals("diagnostics-v7", report.formatVersion)
+        assertEquals("diagnostics-v8", report.formatVersion)
         assertEquals(140, report.heartRate?.avgBpm)
         assertEquals("Pixel 8", d.model)
     }
@@ -93,6 +94,28 @@ class EvaluateTest {
         assertEquals(false, s1(good.copy(badPoints = 1)))
         assertEquals(false, s1(good.copy(points = good.points - 1)))
         assertEquals(false, s1(good, schema = false), "the schema decides when the file is there")
+    }
+
+    @Test
+    fun theDistanceIsARowOfItsOwn() {
+        val export = export(bpm = 140)
+        val (report, d) = parseExport(export)
+        val distances = DistanceReport(2_010.0, 1_990.0, 2_001.0, 2_002.0, 5.0, 100.0)
+        val walked = report.copy(distanceM = 2_100.0)
+
+        assertNull(parseDistances(export), "an export before v8 has none")
+        assertEquals(distances, parseDistances(report.toJson(d, null, null, distances)))
+        assertTrue(evaluate("S1", Inputs(walked, d)).checks.none { "distance" in it.name })
+
+        fun s59(courseM: Double?) = evaluate("S59", Inputs(walked, d, referenceDistanceM = courseM)).verdict
+        assertEquals(Verdict.MANUAL, s59(null))
+        assertEquals(Verdict.FAIL, s59(2_000.0)) // 5 % too long
+        assertEquals(Verdict.PASS, s59(2_090.0))
+        assertEquals(Verdict.FAIL, s59(400.0), "too short a course proves nothing")
+
+        val measured = Inputs(walked, d, referenceDistanceM = 2_000.0, distances = distances)
+        val errors = checkNotNull(distanceErrors(measured))
+        assertTrue("+5.00 %" in errors && "+0.05 %" in errors, errors)
     }
 
     @Test

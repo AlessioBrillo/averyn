@@ -11,7 +11,7 @@ import javax.xml.validation.SchemaFactory
 import kotlin.system.exitProcess
 
 private const val USAGE = """usage: campaign evaluate <diagnostics.json> --row S15 [options]
-  --row <ID>              the scenario of docs/testing/device-matrix.md (S1-S8, S10, S11, S15, S19, S29 are checked by number)
+  --row <ID>              the scenario of docs/testing/device-matrix.md (S1-S8, S10, S11, S15, S19, S29, S59 are checked by number)
   --ref <strap.fit>       the strap's own FIT file (S15, S29)
   --gpx <activity.gpx>    the exported GPX, validated against the GPX 1.1 schema (S1, S11);
                           default: the check the app made itself, when the report has one
@@ -19,7 +19,7 @@ private const val USAGE = """usage: campaign evaluate <diagnostics.json> --row S
   --kill-at <instant>     the instant of the kill: ISO (2026-11-09T10:15:30Z) or the epoch milliseconds adb-kill.sh prints (S5);
                           default: the one the phone recorded, when the report names exactly one
   --paused-s <seconds>    the sum of the pauses you timed (S3)
-  --ref-distance-m <m>    the reference distance of the route (S1)
+  --ref-distance-m <m>    the length of the measured course (S59)
   --date <YYYY-MM-DD>     default: today
 Prints the row for the Results table, then each criterion. Exit 0 = PASS, 1 = FAIL, 2 = MANUAL (a criterion needs a person
 or an input that was not given), 64 = bad usage."""
@@ -63,12 +63,16 @@ fun main(args: Array<String>) {
             hrReference = reference,
             gpxValid = gpxValid,
             gpxCheck = parseGpxCheck(export),
+            distances = parseDistances(export),
             killAtMs = options["--kill-at"]?.let(::parseKillAt) ?: killFromExits(report, exits),
             referenceDistanceM = options["--ref-distance-m"]?.toDouble(),
             expectedPausedMs = options["--paused-s"]?.let { (it.toDouble() * 1000).toLong() },
         )
     val result = evaluate(row, input)
     println(render(result, input, options["--date"] ?: LocalDate.now().toString()))
+    if (row == "S59") {
+        distanceErrors(input)?.let { println("candidates for distance-v2 (they decide nothing here):\n$it") }
+    }
     // A kill the platform recorded explains a red S5/S6/S11 row: it belongs in the Notes by hand.
     if (exits.isNotEmpty()) println("process exits: ${exits.joinToString { "${it.reason}@${it.atMs}" }}")
     exitProcess(

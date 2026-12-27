@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import dev.averyn.tracking.ActivityStore
 import dev.averyn.tracking.diagnosticsOf
+import dev.averyn.tracking.distanceReportOf
 import dev.averyn.tracking.toJson
 import dev.averyn.tracking.writeGpx
 import kotlinx.coroutines.Dispatchers
@@ -37,11 +38,12 @@ private fun diagnosticsJson(
     context: Context,
     store: ActivityStore,
     activityId: String,
-): ByteArray? =
-    store
-        .diagnosticsOf(activityId)
-        ?.toJson(deviceInfo(context), processExits(context), checkOwnGpx(store, activityId))
-        ?.toByteArray(Charsets.UTF_8)
+): ByteArray? {
+    val report = store.diagnosticsOf(activityId) ?: return null
+    val gpx = checkOwnGpx(store, activityId)
+    val distances = store.distanceReportOf(activityId)
+    return report.toJson(deviceInfo(context), processExits(context), gpx, distances).toByteArray(Charsets.UTF_8)
+}
 
 /**
  * Hands the report, and nothing else of the activity, to the app the user picks; false when it could not be written. The

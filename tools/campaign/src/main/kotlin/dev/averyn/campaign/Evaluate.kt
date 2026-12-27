@@ -5,6 +5,7 @@ import dev.averyn.domain.ActivityState
 import dev.averyn.domain.Reason
 import dev.averyn.tracking.DeviceInfo
 import dev.averyn.tracking.DiagnosticsReport
+import dev.averyn.tracking.DistanceReport
 import dev.averyn.tracking.GpxCheck
 import dev.averyn.tracking.ProcessExit
 import dev.averyn.tracking.QualityFlag
@@ -13,6 +14,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
+import java.util.Locale
 import kotlin.math.abs
 
 /** PASS and FAIL are decided by numbers; MANUAL is "nothing failed, but a criterion needs a person or a file". */
@@ -52,6 +54,8 @@ class Inputs(
     val gpxValid: Boolean? = null,
     /** The app's own check of its GPX (`diagnostics-v7`); null in an older export. */
     val gpxCheck: GpxCheck? = null,
+    /** The candidates for `distance-v2` (`diagnostics-v8`); null in an older export. */
+    val distances: DistanceReport? = null,
     /** Wall-clock instant of the kill (S5), noted by the tester. */
     val killAtMs: Long? = null,
     val referenceDistanceM: Double? = null,
@@ -61,7 +65,8 @@ class Inputs(
 
 // The thresholds are the "Pass when" column of docs/testing/device-matrix.md. Where that text says "no burst", the number
 // here is the evaluator's, and the name of the check says so.
-private const val S1_DISTANCE_TOLERANCE = 0.02
+private const val S59_DISTANCE_TOLERANCE = 0.02
+private const val S59_MIN_COURSE_M = 2_000.0
 private const val S2_MIN_ELAPSED_MS = 3_600_000L
 private const val S2_MAX_GAP_MS = 10_000L
 private const val S5_MAX_LOSS_MS = 1_000L
@@ -109,6 +114,13 @@ fun parseGpxCheck(json: String): GpxCheck? {
     return if (check is JsonNull) null else lenient.decodeFromJsonElement(GpxCheck.serializer(), check)
 }
 
+/** The candidates for `distance-v2` (`diagnostics-v8`); null before. */
+fun parseDistances(json: String): DistanceReport? {
+    val lenient = Json { ignoreUnknownKeys = true }
+    val distances = lenient.parseToJsonElement(json).jsonObject["distances"] ?: return null
+    return if (distances is JsonNull) null else lenient.decodeFromJsonElement(DistanceReport.serializer(), distances)
+}
+
 /** The strap's average and maximum over [fromMs, toMs]; null when it has no reading in the window. */
 fun hrReference(
     samples: List<ImportedHeartRate>,
@@ -127,6 +139,7 @@ fun evaluate(
     val checks =
         when (row) {
             "S1" -> s1(input)
+            "S59" -> s59(input)
             "S2" -> s2(input)
             "S3" -> s3(input)
             "S4" -> s4(input)
@@ -147,6 +160,18 @@ fun evaluate(
 
 private fun s1(input: Inputs): List<Check> {
     val r = input.report
+    return listOf(
+        Check(
+            "grade is FAIR or better",
+            r.quality.grade in setOf(QualityGrade.GOOD, QualityGrade.FAIR),
+            r.quality.grade.name,
+        ),
+        gpxOf(input),
+    )
+}
+
+private fun s59(input: Inputs): List<Check> {
+    val r = input.report
     val reference = input.referenceDistanceM
     val distanceDetail =
         if (reference == null) {
@@ -156,17 +181,33 @@ private fun s1(input: Inputs): List<Check> {
         }
     return listOf(
         Check(
-            "grade is FAIR or better",
-            r.quality.grade in setOf(QualityGrade.GOOD, QualityGrade.FAIR),
-            r.quality.grade.name,
+            "a course of at least 2 km",
+            reference?.let { it >= S59_MIN_COURSE_M },
+            reference?.let { "${it.toInt()} m" } ?: "give --ref-distance-m",
         ),
-        gpxOf(input),
         Check(
             "distance within 2% of the reference",
-            reference?.let { abs(r.distanceM - it) <= S1_DISTANCE_TOLERANCE * it },
+            reference?.let { abs(r.distanceM - it) <= S59_DISTANCE_TOLERANCE * it },
             distanceDetail,
         ),
     )
+}
+
+/** How far the distance of today and each candidate are from the course; null without the course or before v8. */
+fun distanceErrors(input: Inputs): String? {
+    val reference = input.referenceDistanceM ?: return null
+    val d = input.distances ?: return null
+    val rows =
+        listOf(
+            input.report.algorithms.distance to input.report.distanceM,
+            "clean" to d.cleanM,
+            "gated" to d.gatedM,
+            "speed" to d.speedM,
+            "mixed" to d.mixedM,
+        )
+    return rows.joinToString("\n") { (name, meters) ->
+        "  %-12s %8.0f m  %+6.2f %%".format(Locale.ROOT, name, meters, 100 * (meters - reference) / reference)
+    } + "\n  median accuracy ${d.medianAccuracyM ?: "-"} m, fixes with a speed ${d.speedPercent.toInt()} %"
 }
 
 /** The file against the schema when it was given (a tester is never asked for it), or else the app's own check. */

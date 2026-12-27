@@ -5,6 +5,7 @@ import dev.averyn.domain.Reason
 import dev.averyn.domain.Sport
 import dev.averyn.metrics.ActivitySnapshot
 import dev.averyn.metrics.DISTANCE_ALGORITHM_VERSION
+import dev.averyn.metrics.DistanceCandidates
 import dev.averyn.metrics.SPEED_ALGORITHM_VERSION
 import dev.averyn.metrics.TIME_ALGORITHM_VERSION
 import kotlinx.serialization.Serializable
@@ -18,9 +19,10 @@ import kotlinx.serialization.json.Json
  * recording intervals) and `heartRate` (average, maximum, coverage and gaps of the strap), which the device
  * matrix rows S2, S15 and S25 are measured with; v6 adds, next to the report, the `processExits` of the export
  * (why the app's process ended, Android 11+), which the report itself does not carry; v7 adds, there too, the
- * `gpxCheck` (the app wrote the GPX of the activity and read it back), so that nobody has to send their route (S1).
+ * `gpxCheck` (the app wrote the GPX of the activity and read it back), so that nobody has to send their route (S1);
+ * v8 adds, there too, the `distances` (what `distance-v2` could be, S59).
  */
-const val DIAGNOSTICS_FORMAT_VERSION = "diagnostics-v7"
+const val DIAGNOSTICS_FORMAT_VERSION = "diagnostics-v8"
 
 /**
  * Aggregate quality/battery report for one completed activity (TDD-0001 F8), built by [ActivityRecorder]
@@ -262,10 +264,17 @@ fun DiagnosticsReport.toJson(
     device: DeviceInfo,
     processExits: List<ProcessExit>?,
     gpxCheck: GpxCheck? = null,
+    distances: DistanceReport? = null,
 ): String =
     diagnosticsJsonFormat.encodeToString(
         DiagnosticsExport.serializer(),
-        DiagnosticsExport(this, device, processExits?.let { processExitsSince(it, startedAtMs) }, gpxCheck),
+        DiagnosticsExport(
+            this,
+            device,
+            processExits?.let { processExitsSince(it, startedAtMs) },
+            gpxCheck,
+            distances,
+        ),
     )
 
 @Serializable
@@ -274,7 +283,52 @@ private data class DiagnosticsExport(
     val device: DeviceInfo,
     val processExits: List<ProcessExit>? = null,
     val gpxCheck: GpxCheck? = null,
+    val distances: DistanceReport? = null,
 )
+
+/**
+ * The candidates for `distance-v2` over one activity, in metres, and how good the signal was: totals only, never a
+ * coordinate. With the length of a measured course they say which candidate is right (S59).
+ */
+@Serializable
+data class DistanceReport(
+    val cleanM: Double,
+    val gatedM: Double,
+    val speedM: Double,
+    val mixedM: Double,
+    /** Null when no fix had an accuracy. */
+    val medianAccuracyM: Double?,
+    /** The share of the fixes that carried a speed: with few of them `speedM` is mostly `cleanM`. */
+    val speedPercent: Double,
+)
+
+/** Reads the whole file: for an export, off the main thread. Null when it cannot be read. */
+fun ActivityStore.distanceReportOf(activityId: String): DistanceReport? {
+    metadataOf(activityId) ?: return null
+    val candidates = DistanceCandidates()
+    val accuracies = mutableListOf<Double>()
+    var fixes = 0
+    var withSpeed = 0
+    replay(
+        this,
+        activityId,
+        onMeteredSample = { sample ->
+            candidates.onSample(sample)
+            sample.horizontalAccuracyM?.let(accuracies::add)
+            fixes++
+            if (sample.speedMps != null) withSpeed++
+        },
+        onRecordingEnd = { candidates.onBreak() },
+    )
+    return DistanceReport(
+        cleanM = candidates.cleanM,
+        gatedM = candidates.gatedM,
+        speedM = candidates.speedM,
+        mixedM = candidates.mixedM,
+        medianAccuracyM = accuracies.sorted().getOrNull(accuracies.size / 2),
+        speedPercent = if (fixes == 0) 0.0 else 100.0 * withSpeed / fixes,
+    )
+}
 
 /**
  * What the app found when it read back the GPX it exports: counts only, never a coordinate. It is not the validation

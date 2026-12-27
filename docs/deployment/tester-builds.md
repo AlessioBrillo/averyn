@@ -151,7 +151,7 @@ S1–S11 and S25 need no server. The address goes in the app under *Settings ›
 
 ## After installing
 
-Run the scenarios of the device matrix. In the app, **History** exports the GPX, the `diagnostics-v7` report and the raw file of any stored activity; attach the diagnostics to the results row together with its `buildId`.
+Run the scenarios of the device matrix. In the app, **History** exports the GPX, the `diagnostics-v8` report and the raw file of any stored activity; attach the diagnostics to the results row together with its `buildId`.
 
 **Filling the row by machine.** `tools/campaign` reads the exported diagnostics and prints the row for the Results table of the [device matrix](../testing/device-matrix.md), then each criterion with `ok` / `FAIL` / `?` (`?` = an input it needs was not given):
 
@@ -162,7 +162,8 @@ Run the scenarios of the device matrix. In the app, **History** exports the GPX,
 
 | Row | Inputs besides the diagnostics | Decided by number |
 |---|---|---|
-| S1 | `--ref-distance-m <m>`; `--gpx activity.gpx` if you have it (checked against the GPX 1.1 schema) | grade, GPX validity (without the file, the check the app made itself), distance within 2 % |
+| S1 | `--gpx activity.gpx` if you have it (checked against the GPX 1.1 schema) | grade, GPX validity (without the file, the check the app made itself) |
+| S59 | `--ref-distance-m <m>`, the length of the course | a course of at least 2 km, distance within 2 %; it also prints the error of each candidate for `distance-v2`, which decides nothing |
 | S2 | none | at least 1 h; a gap over 10 s is `?` (the matrix excludes known signal loss, a person decides) |
 | S3 | `--paused-s <s>` (the pauses you timed) | paused time recorded, `pausedMs` within 2 s of the sum |
 | S4 | none | POOR_ACCURACY or a gap counted, the track continues |
