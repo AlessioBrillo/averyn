@@ -17,6 +17,7 @@ testcontainers = "2.0.5"
 composeBom = "2026.09.00"
 activityCompose = "1.13.0"
 coreKtx = "1.20.0"
+coreLocationAltitude = "1.0.1"
 appauth = "0.11.1"
 workManager = "2.12.0"
 maplibre = "13.8.0"
@@ -68,6 +69,7 @@ appauth = { module = "net.openid:appauth", version.ref = "appauth" }
 maplibre-android = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }
 androidx-health-connect = { module = "androidx.health.connect:connect-client", version.ref = "healthConnect" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-core-location-altitude = { module = "androidx.core:core-location-altitude", version.ref = "coreLocationAltitude" }
 
 # Used by build-logic to put plugins on the convention plugins' classpath
 plugin-kotlin-gradle = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }

@@ -5,6 +5,7 @@
 --min-samples N       samples in the whole file
 --min-after N         samples after the last RECOVERED event
 --kill-at MS          the phone's uptime at the kill: the last sample before RECOVERED is at most 2 s older
+--origin              the file says when and with what it was recorded, and the altitude is above the sea
 --reboot              the RECOVERED event carries a clock offset (a new boot was detected)
 Exit 0 when everything holds.
 """
@@ -21,11 +22,15 @@ parser.add_argument("--min-samples", type=int, default=1)
 parser.add_argument("--min-after", type=int)
 parser.add_argument("--kill-at", type=int)
 parser.add_argument("--reboot", action="store_true")
+parser.add_argument("--origin", action="store_true")
 args = parser.parse_args()
 
 events, samples, before, after, broken = [], 0, None, 0, 0
+meta, separations, pressures = {}, [], 0
 for line in sys.stdin:
     kind, _, body = line.partition(" ")
+    if kind == "META":
+        meta = json.loads(body)
     if kind not in ("SAMPLE", "EVENT"):
         continue
     try:
@@ -39,6 +44,9 @@ for line in sys.stdin:
             after = 0
     else:
         samples += 1
+        pressures += "pressureHpa" in record
+        if "mslAltitudeM" in record:
+            separations.append(record["altitudeM"] - record["mslAltitudeM"])
         after += 1
         if not any(e["reason"] == "RECOVERED" for e in events):
             before = record["elapsedRealtimeMs"]
@@ -58,6 +66,13 @@ if args.kill_at is not None:
 if args.reboot:
     offsets = [e.get("clockOffsetMs", 0) for e in recovered]
     checks.append(("reboot detected", any(offsets), f"{len(offsets)} recovery(ies)"))
+if args.origin:
+    missing = [k for k in ("timeZone", "deviceModel", "osVersion", "appVersion", "buildId", "altitudeDatum") if k not in meta]
+    checks.append(("origin", not missing, f"missing {missing}" if missing else meta["timeZone"]))
+    # The geoid is 40 to 55 m over the ellipsoid in northern Italy, where gps.py walks.
+    good = len(separations) > samples / 2 and all(40 < s < 55 for s in separations)
+    checks.append(("above the sea", good, f"{len(separations)} of {samples}, separation {separations[-1:]} m"))
+    checks.append(("pressure", pressures > samples / 2, f"{pressures} of {samples}"))
 for name, ok, detail in checks:
     print(f"  {'ok  ' if ok else 'FAIL'} {name}: {detail}")
 sys.exit(0 if all(ok for _, ok, _ in checks) else 1)

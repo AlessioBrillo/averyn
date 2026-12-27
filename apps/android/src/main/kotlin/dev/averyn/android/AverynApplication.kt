@@ -113,6 +113,7 @@ class AverynApplication : Application() {
 
     val recorder: ActivityRecorder by lazy {
         ActivityRecorder(store).apply {
+            origin = { recordingOrigin(this@AverynApplication) }
             listener = { snapshot -> recorderListeners.forEach { it(snapshot) } }
             batteryPercent = {
                 val percent =

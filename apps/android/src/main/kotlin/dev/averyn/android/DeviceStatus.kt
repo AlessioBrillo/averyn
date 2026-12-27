@@ -6,7 +6,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
+import dev.averyn.tracking.ALTITUDE_WGS84
 import dev.averyn.tracking.DeviceInfo
+import dev.averyn.tracking.RecordingOrigin
+import java.util.TimeZone
 
 /** Precise location is what recording needs; `ACCESS_COARSE_LOCATION` alone (the "approximate" grant) is not enough. */
 internal fun hasPreciseLocation(context: Context) =
@@ -49,6 +52,19 @@ internal fun deviceInfo(context: Context): DeviceInfo {
         locationPermission = locationPermissionLabel(context),
         powerSaverOn = power.isPowerSaveMode,
         batteryOptimisationExempt = power.isIgnoringBatteryOptimizations(context.packageName),
+    )
+}
+
+/** What the raw file says about where and with what it was recorded (ADR-0041). */
+internal fun recordingOrigin(context: Context): RecordingOrigin {
+    val device = deviceInfo(context)
+    return RecordingOrigin(
+        timeZone = TimeZone.getDefault().id,
+        deviceModel = "${device.manufacturer} ${device.model}",
+        osVersion = device.osVersion,
+        appVersion = device.appVersion,
+        buildId = device.buildId,
+        altitudeDatum = ALTITUDE_WGS84,
     )
 }
 

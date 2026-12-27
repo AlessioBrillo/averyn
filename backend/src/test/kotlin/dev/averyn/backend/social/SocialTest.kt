@@ -22,6 +22,7 @@ import dev.averyn.domain.LocationSample
 import dev.averyn.domain.Sport
 import dev.averyn.tracking.ActivityRecorder
 import dev.averyn.tracking.ActivityStore
+import dev.averyn.tracking.RecordingOrigin
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
@@ -495,6 +496,7 @@ class SocialTest {
                 fun upload(): UUID {
                     val id = UUID.randomUUID()
                     val recorder = ActivityRecorder(ActivityStore(Path(dir.toString())))
+                    recorder.origin = { RecordingOrigin("Europe/Rome", "Secretphone 9", "16", "0.1.0", "b1", null) }
                     recorder.start(id.toString(), Sport.RUN, 0, 1_700_000_000_000)
                     recorder.gpsReady(0, 1_700_000_000_000)
                     val step = 100.0 / 111_195.08
@@ -527,6 +529,15 @@ class SocialTest {
                     scalar("SELECT visibility FROM activities WHERE client_activity_id = '$second'"),
                 )
                 assertEquals("private", scalar("SELECT visibility FROM activities WHERE client_activity_id = '$first'"))
+                // What the raw file says of the phone is for its owner only (ADR-0041).
+                scalar("UPDATE activities SET visibility = 'public' WHERE client_activity_id = '$second' RETURNING 1")
+                val public = scalar("SELECT id FROM activities WHERE client_activity_id = '$second'")
+                for (path in listOf("", "/track")) {
+                    val seen = get("/v1/users/${idOf(alice)}/activities/$public$path") { bearerAuth(bob) }
+                    assertEquals(HttpStatusCode.OK, seen.status, "bob reads $path")
+                    val body = seen.bodyAsText()
+                    assertTrue("Secretphone" !in body && "Europe/Rome" !in body, "the phone of the owner is in $path")
+                }
                 // A retry of the first upload changes nothing.
                 scalar("UPDATE activities SET title = 'Kept' WHERE client_activity_id = '$first' RETURNING 1")
                 assertEquals(HttpStatusCode.OK, uploadTo(first).status)
