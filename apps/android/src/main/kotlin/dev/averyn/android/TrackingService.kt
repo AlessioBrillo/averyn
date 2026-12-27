@@ -114,6 +114,9 @@ class TrackingService : Service() {
     // its cost.
     private var wakeLock: PowerManager.WakeLock? = null
 
+    private val seaLevel by lazy { SeaLevel(this) }
+    private val barometer by lazy { Barometer(this) }
+
     companion object {
         private const val WATCHDOG_CHECK_INTERVAL_MS = 2L * 60 * 1000 // check every 2 minutes
         private const val NOTIFICATION_EVERY_MS = 5_000L
@@ -368,6 +371,7 @@ class TrackingService : Service() {
         watchdogHandler.removeCallbacks(watchdogRunnable)
         cancelGpsLostNotification(this)
         updateWakeLock(ActivityState.IDLE)
+        seaLevel.close()
         stopHr()
         hrScope.coroutineContext[Job]?.cancel()
         super.onDestroy()
@@ -399,6 +403,7 @@ class TrackingService : Service() {
 
     private fun updateWakeLock(state: ActivityState) {
         val wanted = state == ActivityState.PREPARING || state == ActivityState.RECORDING
+        if (wanted) barometer.start() else barometer.stop()
         val held = wakeLock
         if (wanted && held == null) {
             wakeLock =
@@ -471,6 +476,10 @@ class TrackingService : Service() {
             altitudeM = if (hasAltitude()) altitude else null,
             speedMps = if (hasSpeed()) speed.toDouble() else null,
             bearingDeg = if (hasBearing()) bearing.toDouble() else null,
+            mslAltitudeM = seaLevel.heightOf(this),
+            verticalAccuracyM = if (hasVerticalAccuracy()) verticalAccuracyMeters.toDouble() else null,
+            speedAccuracyMps = if (hasSpeedAccuracy()) speedAccuracyMetersPerSecond.toDouble() else null,
+            pressureHpa = barometer.current(),
         )
 
     private fun createNotificationChannel() {
@@ -533,6 +542,10 @@ public fun buildLocationSample(
     altitudeM: Double?,
     speedMps: Double?,
     bearingDeg: Double?,
+    mslAltitudeM: Double?,
+    verticalAccuracyM: Double?,
+    speedAccuracyMps: Double?,
+    pressureHpa: Double?,
 ) = LocationSample(
     timeMs = timeMs,
     elapsedRealtimeMs = elapsedRealtimeMs,
@@ -544,4 +557,8 @@ public fun buildLocationSample(
     altitudeM = altitudeM,
     speedMps = speedMps,
     bearingDeg = bearingDeg,
+    mslAltitudeM = mslAltitudeM,
+    verticalAccuracyM = verticalAccuracyM,
+    speedAccuracyMps = speedAccuracyMps,
+    pressureHpa = pressureHpa,
 )

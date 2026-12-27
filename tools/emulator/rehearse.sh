@@ -77,7 +77,7 @@ start="PREPARING:USER RECORDING:GPS_READY"
 end="STOPPING:USER COMPLETED:USER"
 back="RECORDING:RECOVERED"
 
-s_finish() { record && hold_finish && raw | python3 "$here/check.py" --expect "$start $end" --min-samples 10; }
+s_finish() { record && hold_finish && raw | python3 "$here/check.py" --expect "$start $end" --min-samples 10 --origin; }
 s_pause() {
   record && tap Pause && sleep 5 && tap Resume && sleep 8 && finish &&
     raw | python3 "$here/check.py" --expect "$start PAUSED:USER RECORDING:USER $end" --min-samples 15

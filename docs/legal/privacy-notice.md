@@ -19,7 +19,8 @@ When you sign in, your finished activities are uploaded to our server. We then p
 | What | Why |
 |---|---|
 | Your sign-in and its email | To know which data is yours |
-| Your recordings: position, altitude, time, accuracy | To show your routes, distances, pace and maps |
+| Your recordings: position, altitude, time, accuracy, air pressure | To show your routes, distances, pace and maps |
+| With each recording: the time zone, the model and system of the phone, the version of the app | To put it on the right day, and to find and correct the errors of a phone or a version |
 | Heart rate, if you use a sensor | To show heart-rate numbers and zones |
 | Files you import | To bring in your history |
 | What we compute from them: splits, records, totals | To show your analysis |

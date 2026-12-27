@@ -10,6 +10,7 @@ class LocationSampleConversionTest {
         altitudeM: Double? = null,
         speedMps: Double? = null,
         bearingDeg: Double? = null,
+        mslAltitudeM: Double? = null,
     ) = buildLocationSample(
         timeMs = 1_000,
         elapsedRealtimeMs = 2_000,
@@ -19,6 +20,10 @@ class LocationSampleConversionTest {
         altitudeM = altitudeM,
         speedMps = speedMps,
         bearingDeg = bearingDeg,
+        mslAltitudeM = mslAltitudeM,
+        verticalAccuracyM = null,
+        speedAccuracyMps = null,
+        pressureHpa = null,
     )
 
     @Test
@@ -41,8 +46,9 @@ class LocationSampleConversionTest {
 
     @Test
     fun reportedOptionalFieldsPassThrough() {
-        val result = sample(altitudeM = 100.0, speedMps = 3.5, bearingDeg = 90.0)
+        val result = sample(altitudeM = 100.0, speedMps = 3.5, bearingDeg = 90.0, mslAltitudeM = 53.0)
         assertEquals(100.0, result.altitudeM)
+        assertEquals(53.0, result.mslAltitudeM)
         assertEquals(3.5, result.speedMps)
         assertEquals(90.0, result.bearingDeg)
     }

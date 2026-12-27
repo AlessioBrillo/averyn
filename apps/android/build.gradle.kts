@@ -75,6 +75,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.location.altitude)
     implementation(libs.androidx.work.runtime)
     implementation(libs.appauth)
     implementation(libs.maplibre.android)
