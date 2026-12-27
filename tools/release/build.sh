@@ -28,6 +28,8 @@ out="build/release/$version"
 apk="averyn-$version.apk"
 mkdir -p "$out"
 cp apps/android/build/outputs/apk/release/android-release.apk "$out/$apk"
+# R8 moves the lines of the code: with this file `retrace` finds them again. Keep it with the APK, it is not published.
+cp apps/android/build/outputs/mapping/release/mapping.txt "$out/mapping.txt"
 apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner* | sort -V | tail -n 1)
 certificate=$("$apksigner" verify --print-certs "$out/$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)
 [ -n "$certificate" ] || die "the APK is not signed"

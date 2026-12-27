@@ -6,6 +6,8 @@
 ./gradlew :apps:android:assembleDebug
 tools/emulator/rehearse.sh apps/android/build/outputs/apk/debug/android-debug.apk          # everything
 tools/emulator/rehearse.sh apps/android/build/outputs/apk/debug/android-debug.apk kill9    # one scenario
+./gradlew :apps:android:assembleCampaign   # the release code, shrunk by R8: before a pre-release
+tools/emulator/rehearse.sh apps/android/build/outputs/apk/campaign/android-campaign.apk
 ```
 
 | Scenario | What it does | Like row |
@@ -25,7 +27,7 @@ The upload is not here: it needs a server and a sign-in.
 
 ## The emulator
 
-Any image with API 34 or later, no Google services needed, in English. It must be a **debug** build (`run-as` reads the file). Python 3 and `adb` on the `PATH`. The script clears the data of the app before each scenario and refuses to run on a real phone.
+Any image with API 34 or later, no Google services needed, in English. A **debug** build is read with `run-as`; the **campaign** build, the release code a phone runs, needs an image that allows `adb root` (`default` or `google_apis`, not `google_apis_playstore`). Python 3 and `adb` on the `PATH`. The script clears the data of the app before each scenario and refuses to run on a real phone.
 
 ```sh
 emulator -avd <name> -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048

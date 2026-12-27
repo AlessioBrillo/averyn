@@ -34,6 +34,12 @@ android {
     }
 
     buildTypes {
+        // Before `campaign`, which copies it: the build that is tested is the build that ships.
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
         // The build of the device campaign (docs/testing/device-matrix.md): the release code, not debuggable, signed with
         // the debug key so a tester installs it with `adb install` and no keystore. The battery and background figures of a
         // debug build are not evidence. Same application id as the others (the sign-in redirect and the data are tied
