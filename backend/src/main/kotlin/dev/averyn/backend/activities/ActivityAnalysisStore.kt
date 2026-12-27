@@ -13,6 +13,7 @@ import dev.averyn.analysis.BestEffort
 import dev.averyn.analysis.ELEVATION_ALGORITHM_VERSION
 import dev.averyn.analysis.SERIES_ALGORITHM_VERSION
 import dev.averyn.analysis.SPLITS_ALGORITHM_VERSION
+import dev.averyn.metrics.METRICS_ALGORITHM_VERSION
 import dev.averyn.sensors.HR_ALGORITHM_VERSION
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
@@ -107,6 +108,9 @@ class ActivityAnalysisStore(
     /**
      * Stores the analysis of the activity: the summary and the series in one row, the splits in one row each.
      * Replacing the analysis of an activity is one transaction: a reader never sees half of it.
+     *
+     * The numbers of the activity itself follow when they are of another version of the metrics: the list and the page
+     * of one activity must not show two distances.
      */
     fun save(
         activityId: UUID,
@@ -253,6 +257,30 @@ class ActivityAnalysisStore(
                         }
                         stmt.executeBatch()
                     }
+                val totals = analysis.totals
+                val speedMps = if (totals.movingMs > 0) totals.distanceM / (totals.movingMs / 1000.0) else 0.0
+                conn
+                    .prepareStatement(
+                        """
+                        UPDATE activities SET distance_m = ?, elapsed_ms = ?, moving_ms = ?, paused_ms = ?,
+                            stationary_ms = ?, average_speed_mps = ?, pace_sec_per_km = ?,
+                            metrics_algorithm_version = ?
+                        WHERE id = ? AND metrics_algorithm_version <> ?
+                        """.trimIndent(),
+                    ).use { stmt ->
+                        var i = 0
+                        stmt.setDouble(++i, totals.distanceM)
+                        stmt.setLong(++i, totals.elapsedMs)
+                        stmt.setLong(++i, totals.movingMs)
+                        stmt.setLong(++i, totals.pausedMs)
+                        stmt.setLong(++i, totals.stationaryMs)
+                        stmt.setDouble(++i, speedMps)
+                        stmt.setDoubleOrNull(++i, if (speedMps > 0) 1000.0 / speedMps else null)
+                        stmt.setString(++i, METRICS_ALGORITHM_VERSION)
+                        stmt.setObject(++i, activityId)
+                        stmt.setString(++i, METRICS_ALGORITHM_VERSION)
+                        stmt.executeUpdate()
+                    }
                 conn.commit()
             } catch (e: Exception) {
                 conn.rollback()
@@ -280,6 +308,7 @@ class ActivityAnalysisStore(
                         OR an.hr_algorithm_version <> ?::text
                         OR an.best_efforts_version <> ?::text
                         OR an.metrics_algorithm_version <> ?::text
+                        OR a.metrics_algorithm_version <> ?::text
                     ORDER BY a.started_at, a.id
                     """.trimIndent(),
                 ).use { stmt ->
@@ -290,6 +319,7 @@ class ActivityAnalysisStore(
                     stmt.setInt(++i, ANALYSIS_SCHEMA_VERSION)
                     stmt.setString(++i, HR_ALGORITHM_VERSION)
                     stmt.setString(++i, BEST_EFFORTS_ALGORITHM_VERSION)
+                    stmt.setString(++i, METRICS_ALGORITHM_VERSION)
                     stmt.setString(++i, METRICS_ALGORITHM_VERSION)
                     stmt.executeQuery().use { rs ->
                         buildList {

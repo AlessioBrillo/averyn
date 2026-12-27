@@ -173,6 +173,22 @@ class LocalSummaryTest {
     }
 
     @Test
+    fun `the numbers of another version of the metrics are computed again once`() {
+        val recorder = ActivityRecorder(store)
+        recorder.start("a1", Sport.RUN, 0, 1_000)
+        recorder.gpsReady(0, 1_000)
+        recorder.onSample(sample(1_000, 45.0))
+        recorder.onSample(sample(2_000, 45.001))
+        recorder.stop(3_000, 4_000)
+        val current = checkNotNull(store.readLocalSummary("a1"))
+        store.writeLocalSummary(current.copy(distanceM = 1.0, metricsAlgorithmVersion = "distance-v0,time-v1,speed-v1"))
+
+        assertEquals(1, store.backfillLocalSummaries())
+        assertEquals(current, store.readLocalSummary("a1"))
+        assertEquals(0, store.backfillLocalSummaries())
+    }
+
+    @Test
     fun `an activity that is still recording is left alone`() {
         val recorder = ActivityRecorder(store)
         recorder.start("a1", Sport.RUN, 0, 1_000)

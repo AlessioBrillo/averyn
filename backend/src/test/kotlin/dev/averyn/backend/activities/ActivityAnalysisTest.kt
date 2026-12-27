@@ -376,6 +376,31 @@ class ActivityAnalysisTest {
     }
 
     @Test
+    fun aNewVersionOfTheMetricsAlsoUpdatesTheActivityAndNothingElseOfIt() {
+        app {
+            val (id, bytes) = record()
+            val before = json.decodeFromString(ActivitySummary.serializer(), upload(id, bytes).bodyAsText())
+            val analysis = analysisOf(before.id)
+            db.connection.use {
+                it.createStatement().execute(
+                    "UPDATE activities SET distance_m = 1, moving_ms = 1, average_speed_mps = 1, " +
+                        "pace_sec_per_km = 1, title = 'Mine', visibility = 'followers', " +
+                        "metrics_algorithm_version = 'distance-v0'",
+                )
+            }
+            val store = ActivityAnalysisStore(db)
+            assertEquals(1, store.outdated().size, "the analysis is current, the activity is not")
+
+            store.save(UUID.fromString(before.id), analysis)
+
+            val response = get("/v1/activities/${before.id}") { bearerAuth(alice) }
+            val after = json.decodeFromString(ActivitySummary.serializer(), response.bodyAsText())
+            assertEquals(before.copy(title = "Mine", visibility = "followers"), after)
+            assertEquals(0, store.outdated().size)
+        }
+    }
+
+    @Test
     fun deletingTheActivityDeletesItsAnalysis() {
         app {
             val (id, bytes) = record()
