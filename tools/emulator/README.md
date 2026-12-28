@@ -25,6 +25,27 @@ tools/emulator/rehearse.sh apps/android/build/outputs/apk/campaign/android-campa
 
 The upload is not here: it needs a server and a sign-in.
 
+## With the virtual Synapse band
+
+`band.sh` puts the virtual band of the device repository next to the emulator, on its virtual Bluetooth controller: it picks the band in the Sensors page, records a minute, and compares what the app stored with what the band delivered, byte for byte. A change to the link with the band is merged with it green ([ADR-0042](../../docs/adr/0042-synapse-reopened-on-a-virtual-band.md)). No radio loses a packet there, and no firmware runs: **it is not a row of the device matrix either**.
+
+```sh
+emulator -avd <name> ... -packet-streamer-endpoint default   # the other options are below
+BAND_PYTHON=../SYNAPSE-24/.venv/bin/python tools/emulator/band.sh <debug or campaign apk> ../SYNAPSE-24 [scenario...]
+```
+
+| Scenario | The band | The app must |
+|---|---|---|
+| `clean` | plays its minute | store every frame, under the consents given on the phone |
+| `noconsent` | the same | subscribe to the heart rate only and write no file of the band |
+| `disconnect` | leaves for 5 seconds | come back, give it the time again, lose nothing else |
+| `restart` | starts its counters over | keep every frame |
+| `cp_error` | refuses the first `set_time` | try it once more |
+
+One virtual band at a time: a second one, left over from a run that was stopped by force, has the same address, and the phone then sees a device with no services.
+
+Both scripts run in Git Bash too, with `PYTHON=python`. `ANDROID_SERIAL` names the emulator when there is more than one.
+
 ## The emulator
 
 Any image with API 34 or later, no Google services needed, in English. A **debug** build is read with `run-as`; the **campaign** build, the release code a phone runs, needs an image that allows `adb root` (`default` or `google_apis`, not `google_apis_playstore`). Python 3 and `adb` on the `PATH`. The script clears the data of the app before each scenario and refuses to run on a real phone.

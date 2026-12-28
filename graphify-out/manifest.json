@@ -3036,15 +3036,15 @@
     "semantic_hash": ""
   },
   "tools/emulator/gps.py": {
-    "mtime": 1798426893.984813,
-    "seen": 1798426923.6490152,
-    "ast_hash": "26b28b14488557e1190b7fa2937c9945",
+    "mtime": 1798429263.4965804,
+    "seen": 1798429290.5175662,
+    "ast_hash": "cb14831948d386b03fea1b9410eff13b",
     "semantic_hash": ""
   },
   "tools/emulator/rehearse.sh": {
-    "mtime": 1798426893.9873755,
-    "seen": 1798426923.6490152,
-    "ast_hash": "212d55aba48c4987361cc792216449da",
+    "mtime": 1798429263.5059423,
+    "seen": 1798429290.5175662,
+    "ast_hash": "18acfd4c2aed02828dbfae6ca7d5de93",
     "semantic_hash": ""
   },
   "docs/adr/0038-delete-the-sign-in.md": {
@@ -3060,9 +3060,9 @@
     "semantic_hash": ""
   },
   "tools/emulator/README.md": {
-    "mtime": 1798426893.9812438,
-    "seen": 1798426923.6490152,
-    "ast_hash": "ab931ba93f0a46faab4a4ee3b9fb10c5",
+    "mtime": 1798429263.4888442,
+    "seen": 1798429290.6530967,
+    "ast_hash": "aa7502749e3e2f992110f342c57691f4",
     "semantic_hash": ""
   },
   "apps/android/src/test/kotlin/dev/averyn/android/DigestTest.kt": {
@@ -3258,9 +3258,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/ble/BleSensor.kt": {
-    "mtime": 1798428026.578432,
-    "seen": 1798428052.820001,
-    "ast_hash": "7dba71cef0c34527b24fb1500f13c826",
+    "mtime": 1798429263.4831157,
+    "seen": 1798429290.182914,
+    "ast_hash": "2e0b7dc261bbcbab289a2f5e7c93f28c",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/ble/SensorPrefs.kt": {
@@ -3297,6 +3297,18 @@
     "mtime": 1798428557.9881852,
     "seen": 1798428581.43288,
     "ast_hash": "b4f35e674bd2a23416582ea197d293d3",
+    "semantic_hash": ""
+  },
+  "tools/emulator/band.sh": {
+    "mtime": 1798429263.4935036,
+    "seen": 1798429290.5169752,
+    "ast_hash": "fdc6e7d4bbe98ebfcf073c6b1f57a650",
+    "semantic_hash": ""
+  },
+  "tools/emulator/lib.sh": {
+    "mtime": 1798429263.5006409,
+    "seen": 1798429290.5175662,
+    "ast_hash": "410a29518e958364b5c08af7bd84b37b",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {
