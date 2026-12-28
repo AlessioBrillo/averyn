@@ -48,6 +48,9 @@ internal class GattStepper {
 internal val synapseFeatureCharacteristics =
     listOf(SYNAPSE_FEATURE_CHARACTERISTIC_UUID, SYNAPSE_STATUS_CHARACTERISTIC_UUID)
 
+/** Whether a consent covers something only a band sends, which needs an encrypted link (contract 2.6). */
+internal val SynapseConsents.anyOfTheBand: Boolean get() = signalQuality || rawSignals
+
 /**
  * The characteristics to subscribe to after connecting, in order. Nothing without its grant (ADR-0026): the feature
  * and status notifications under `signal_quality` (the only scope under which the recorder writes them), the raw

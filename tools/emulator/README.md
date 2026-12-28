@@ -41,6 +41,9 @@ BAND_PYTHON=../SYNAPSE-24/.venv/bin/python tools/emulator/band.sh <debug or camp
 | `disconnect` | leaves for 5 seconds | come back, give it the time again, lose nothing else |
 | `restart` | starts its counters over | keep every frame |
 | `cp_error` | refuses the first `set_time` | try it once more |
+| `forgotten` | has forgotten the phone, as after its BOOT button | keep the heart rate and not end |
+
+The link is encrypted: the script accepts the pairing the first time. What the band remembers is in `~/.averyn-band-<serial>.json` (`BAND_KEYS`), and goes with what the emulator remembers: to delete one, forget the band in the Bluetooth settings of the emulator too.
 
 One virtual band at a time: a second one, left over from a run that was stopped by force, has the same address, and the phone then sees a device with no services.
 
