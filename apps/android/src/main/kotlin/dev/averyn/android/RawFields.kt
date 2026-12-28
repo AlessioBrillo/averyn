@@ -17,6 +17,9 @@ import kotlin.math.roundToLong
 private const val SEPARATION_VALID_M = 1_000f
 private const val SEPARATION_RETRY_MS = 30_000L
 
+/** Farther than this the distance between the two surfaces is another one: tens of metres between two countries. */
+private const val SEPARATION_USABLE_M = 20_000f
+
 /** A pressure older than this is not the one of the fix (the sensor stopped). */
 private const val PRESSURE_OLD_MS = 10_000L
 
@@ -25,7 +28,8 @@ private const val PRESSURE_OLD_MS = 10_000L
  *
  * The converter reads its tables from the disk and may not run on the main thread, where the fixes arrive. So it runs
  * aside, once a kilometre, and gives the distance between the two surfaces; the main thread only subtracts it. Until the
- * first answer, or if it fails, a fix has no height above the sea and the recording goes on.
+ * first answer, or if it fails, a fix has no height above the sea and the recording goes on. So does a fix far from the
+ * last answer: the first one after a flight can still be the city left behind, and what is stored is never corrected.
  */
 internal class SeaLevel(
     private val context: Context,
@@ -48,8 +52,9 @@ internal class SeaLevel(
     fun heightOf(fix: Location): Double? {
         if (!fix.hasAltitude()) return null
         val current = known
-        if (current == null || current.at.distanceTo(fix) > SEPARATION_VALID_M) ask(Location(fix))
-        return current?.let { heightAboveSea(fix.altitude, it.meters) }
+        val awayM = current?.at?.distanceTo(fix)
+        if (awayM == null || awayM > SEPARATION_VALID_M) ask(Location(fix))
+        return current?.takeIf { separationUsable(awayM) }?.let { heightAboveSea(fix.altitude, it.meters) }
     }
 
     private fun ask(fix: Location) {
@@ -76,6 +81,9 @@ internal class SeaLevel(
         worker.shutdown()
     }
 }
+
+/** Whether an answer given [awayM] metres from here is still good enough while the next one is asked for. */
+internal fun separationUsable(awayM: Float?): Boolean = awayM != null && awayM <= SEPARATION_USABLE_M
 
 /** To the centimetre: more digits would only be the noise of the subtraction. */
 internal fun heightAboveSea(
