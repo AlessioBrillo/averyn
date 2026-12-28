@@ -38,6 +38,23 @@ class ActivityRecorderTest {
     ) = LocationSample(elapsedMs, elapsedMs, lat, 0.0, 5.0)
 
     @Test
+    fun theTimeSinceTheStartIgnoresTheWallClockAndGoesOnAfterAKillAndAReboot() {
+        val recorder = ActivityRecorder(store)
+        assertEquals(null, recorder.sinceStartMs(0))
+        recorder.start("a1", Sport.RUN, 10_000, 1_000_000)
+        recorder.gpsReady(12_000, 9_000_000) // the wall clock was corrected by hours
+        assertEquals(5_000, recorder.sinceStartMs(15_000))
+
+        val killed = ActivityRecorder(store)
+        killed.recover("a1", 20_000, 9_008_000)
+        assertEquals(11_000, killed.sinceStartMs(21_000))
+
+        val rebooted = ActivityRecorder(store)
+        rebooted.recover("a1", 500, 9_030_000) // the clock restarted; the wall clock says 22 s after the last event
+        assertEquals(33_000, rebooted.sinceStartMs(1_500))
+    }
+
+    @Test
     fun aFailedRecoveryLeavesTheRecorderIdleAndCountsLateFixesAsDropped() {
         val recorder = ActivityRecorder(store)
 

@@ -56,7 +56,7 @@ class EvaluateTest {
     fun theExportOfTheAppIsReadBack() {
         val (report, d) = parseExport(export(bpm = 140))
 
-        assertEquals("diagnostics-v8", report.formatVersion)
+        assertEquals("diagnostics-v9", report.formatVersion)
         assertEquals(140, report.heartRate?.avgBpm)
         assertEquals("Pixel 8", d.model)
     }

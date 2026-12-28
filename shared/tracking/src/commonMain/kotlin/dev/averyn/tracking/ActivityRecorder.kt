@@ -193,6 +193,16 @@ class ActivityRecorder(
     /** Raw platform timestamp -> continuous clock, the clock every metric works on. */
     private fun effective(elapsedRealtimeMs: Long) = elapsedRealtimeMs + clockOffsetMs
 
+    /**
+     * How long after the start of the activity the platform's [elapsedRealtimeMs] is, on the continuous clock: a
+     * correction of the wall clock does not move it, and it goes on after a kill and after a reboot. Null when IDLE.
+     */
+    fun sinceStartMs(elapsedRealtimeMs: Long): Long? =
+        timeline
+            .firstOrNull()
+            ?.takeIf { activityId != null }
+            ?.let { effective(elapsedRealtimeMs) - it.elapsedRealtimeMs }
+
     /** Counts an input the caller could not turn into a usable fix (e.g. NaN coordinates) - F5. */
     fun recordDroppedInput(reason: DroppedInputReason) {
         val count = (droppedInputs[reason] ?: 0) + 1

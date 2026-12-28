@@ -2,6 +2,7 @@ package dev.averyn.android
 
 import android.app.Application
 import android.os.BatteryManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -206,7 +207,9 @@ class AverynApplication : Application() {
     val bandPrefs: BandPrefs by lazy { BandPrefs(this) }
 
     /** The SYNAPSE band: heart rate for the recording plus the two sidecars, under the consents below. */
-    val synapseAdapter: SynapseBleAdapter by lazy { SynapseBleAdapter(this, store, bandPrefs) }
+    val synapseAdapter: SynapseBleAdapter by lazy {
+        SynapseBleAdapter(this, store, bandPrefs) { recorder.sinceStartMs(SystemClock.elapsedRealtime()) }
+    }
 
     /** The consents of the band's signals as the server last said (ADR-0021); none until the first answer. */
     @Volatile

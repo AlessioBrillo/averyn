@@ -114,7 +114,7 @@ xmllint --noout --schema gpx-1.1.xsd activity.gpx
 
 ## Filling a row
 
-After each run, use the history list in the app: export **diagnostics** (JSON, `diagnostics-v8`, [TDD-0006 §5.5](../design/TDD-0006-field-readiness.md)), **GPX** and, for S5/S6/S10, the **raw file**. Diagnostics hold everything **Samples lost** and **Battery Δ/h** need (`droppedInputs`, `recordLosses`, `batteryDrainPercentPerHour`) and the quality grade for **Notes**. When the app was killed, `processExits` (Android 11+) says why (`CRASH`, `ANR`, `SIGNALED`, `LOW_MEMORY`...): put it in **Notes**, and with the phone on USB also keep `adb logcat -b crash -d`. Keep the exported files with the run in a private folder, not in this repository (test artifacts, not fixtures; raw files contain coordinates).
+After each run, use the history list in the app: export **diagnostics** (JSON, `diagnostics-v9`, [TDD-0006 §5.5](../design/TDD-0006-field-readiness.md)), **GPX** and, for S5/S6/S10, the **raw file**. Diagnostics hold everything **Samples lost** and **Battery Δ/h** need (`droppedInputs`, `recordLosses`, `batteryDrainPercentPerHour`) and the quality grade for **Notes**. When the app was killed, `processExits` (Android 11+) says why (`CRASH`, `ANR`, `SIGNALED`, `LOW_MEMORY`...): put it in **Notes**, and with the phone on USB also keep `adb logcat -b crash -d`. Keep the exported files with the run in a private folder, not in this repository (test artifacts, not fixtures; raw files contain coordinates).
 
 For the analysis rows (S17–S20) the evidence is the web page: a screenshot of the splits and of the two charts, the numbers of the activity and of the analysis next to each other, and the `analysis/<id>.json` of the export.
 

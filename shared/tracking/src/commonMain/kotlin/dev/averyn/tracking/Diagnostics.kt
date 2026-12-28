@@ -20,9 +20,10 @@ import kotlinx.serialization.json.Json
  * matrix rows S2, S15 and S25 are measured with; v6 adds, next to the report, the `processExits` of the export
  * (why the app's process ended, Android 11+), which the report itself does not carry; v7 adds, there too, the
  * `gpxCheck` (the app wrote the GPX of the activity and read it back), so that nobody has to send their route (S1);
- * v8 adds, there too, the `distances` (what `distance-v2` could be, S59).
+ * v8 adds, there too, the `distances` (what `distance-v2` could be, S59); v9 adds the reason `BAND_FILE_FULL` and
+ * counts the frames of a Synapse band that could not be stored.
  */
-const val DIAGNOSTICS_FORMAT_VERSION = "diagnostics-v8"
+const val DIAGNOSTICS_FORMAT_VERSION = "diagnostics-v9"
 
 /**
  * Aggregate quality/battery report for one completed activity (TDD-0001 F8), built by [ActivityRecorder]
@@ -103,6 +104,9 @@ enum class DroppedInputReason {
 
     /** The sample was valid but the device could not write it (disk full, I/O error): it is lost, and counted. */
     STORAGE_WRITE_FAILED,
+
+    /** A frame of a Synapse band arrived after its sidecar had reached the size the server accepts (ADR-0030). */
+    BAND_FILE_FULL,
 }
 
 /**

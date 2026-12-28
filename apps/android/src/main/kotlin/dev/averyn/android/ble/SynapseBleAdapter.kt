@@ -33,6 +33,7 @@ import dev.averyn.sensors.SynapseControl
 import dev.averyn.sensors.SynapseRecorder
 import dev.averyn.sensors.parseHeartRateFrames
 import dev.averyn.tracking.ActivityStore
+import dev.averyn.tracking.DroppedInputReason
 import dev.averyn.tracking.SynapseSidecarKind
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -78,6 +79,8 @@ class SynapseBleAdapter(
     private val context: Context,
     private val store: ActivityStore,
     private val prefs: BandPrefs,
+    /** The time since the start of the activity, read on the thread that calls [start]; null when nothing records. */
+    private val sinceStartMs: () -> Long?,
 ) : HrSensor {
     private val bluetoothManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
     private val bluetoothAdapter: BluetoothAdapter? = bluetoothManager.adapter
@@ -91,6 +94,7 @@ class SynapseBleAdapter(
     override var onSample: ((HeartRateSample) -> Unit)? = null
     override var onRrInterval: ((RrInterval) -> Unit)? = null
     override var onInvalid: (() -> Unit)? = null
+    override var onDropped: ((DroppedInputReason) -> Unit)? = null
 
     /**
      * The consents in force, set by the application after each read of the server's answer. The recorder reads them
@@ -138,32 +142,33 @@ class SynapseBleAdapter(
     private val starting = AtomicBoolean(false)
 
     override suspend fun start(sessionId: String) {
+        val startedNanos = SystemClock.elapsedRealtimeNanos() - (sinceStartMs() ?: 0L) * 1_000_000L
         withContext(Dispatchers.Default) {
             if (sessionId.isEmpty() || connectJob?.isActive == true) return@withContext
             if (!starting.compareAndSet(false, true)) return@withContext // a scan is already looking
             try {
-                startLocked(sessionId)
+                startLocked(sessionId, startedNanos)
             } finally {
                 starting.set(false)
             }
         }
     }
 
-    private suspend fun startLocked(sessionId: String) {
+    private suspend fun startLocked(
+        sessionId: String,
+        startedNanos: Long,
+    ) {
         val started = generation.get()
         run {
             if (recorder == null || sessionId != this@SynapseBleAdapter.sessionId) {
                 this@SynapseBleAdapter.sessionId = sessionId
                 // t_rx_ns counts from the start of the recording, also after a restart of the process in
                 // the middle of it: the sidecar is appended to, and its clock must not jump back to zero.
-                val sinceStartMs =
-                    store.metadataOf(sessionId)?.let { System.currentTimeMillis() - it.startedAtMs }
-                        ?: 0L
-                startNanos = SystemClock.elapsedRealtimeNanos() - sinceStartMs.coerceAtLeast(0L) * 1_000_000L
+                startNanos = startedNanos
                 recorder =
                     SynapseRecorder(
-                        store.synapseSink(sessionId, SynapseSidecarKind.FEATURES),
-                        store.synapseSink(sessionId, SynapseSidecarKind.RAW),
+                        store.synapseSink(sessionId, SynapseSidecarKind.FEATURES) { onDropped?.invoke(it) },
+                        store.synapseSink(sessionId, SynapseSidecarKind.RAW) { onDropped?.invoke(it) },
                         consents,
                     )
             }
@@ -257,6 +262,7 @@ class SynapseBleAdapter(
             val connected = CompletableDeferred<Boolean>()
             val servicesOk = CompletableDeferred<Boolean>()
             val disconnected = CompletableDeferred<Unit>()
+            val discovery = Once()
             val callback =
                 object : BluetoothGattCallback() {
                     override fun onConnectionStateChange(
@@ -268,7 +274,7 @@ class SynapseBleAdapter(
                             BluetoothGatt.STATE_CONNECTED -> {
                                 if (!connected.isCompleted) connected.complete(status == BluetoothGatt.GATT_SUCCESS)
                                 // The MTU first: the services are discovered once the answer is in (onMtuChanged).
-                                if (!gatt.requestMtu(SYNAPSE_REQUESTED_MTU)) gatt.discoverServices()
+                                if (!gatt.requestMtu(SYNAPSE_REQUESTED_MTU)) discovery.run { gatt.discoverServices() }
                             }
                             BluetoothGatt.STATE_DISCONNECTED -> {
                                 if (!connected.isCompleted) connected.complete(false)
@@ -284,7 +290,9 @@ class SynapseBleAdapter(
                         status: Int,
                     ) {
                         // Whatever the answer, the band works at the MTU it got (a lower one only truncates notifications).
-                        gatt.discoverServices()
+                        // The band asks for an MTU too, so this can come twice: a second discovery would run into the
+                        // subscriptions, and Android refuses an operation while another one is going on.
+                        discovery.run { gatt.discoverServices() }
                     }
 
                     override fun onServicesDiscovered(

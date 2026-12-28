@@ -23,6 +23,7 @@ import dev.averyn.sensors.HeartRateSample
 import dev.averyn.sensors.ParseResult
 import dev.averyn.sensors.RrInterval
 import dev.averyn.sensors.parseHeartRateFrames
+import dev.averyn.tracking.DroppedInputReason
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -94,6 +95,9 @@ class BleHrAdapter(
     override var onRrInterval: ((RrInterval) -> Unit)? = null
 
     override var onInvalid: (() -> Unit)? = null
+
+    /** Never called: a strap stores nothing by itself, its values go through the recorder. */
+    override var onDropped: ((DroppedInputReason) -> Unit)? = null
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private var connectJob: Job? = null
