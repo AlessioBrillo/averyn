@@ -69,6 +69,22 @@ data class SynapseFeatureFrame(
     val ecgSignalAbsent: Boolean = false,
 )
 
+/** What is wrong with the band itself, as one of its frames says it: each one is something the wearer can act on. */
+enum class SynapseProblem { LEAD_OFF, ECG_SIGNAL_ABSENT, ECG_MISSING, PPG_MISSING, IMU_MISSING }
+
+/**
+ * The problems of one frame. A sensor the band did not find on its board is missing; the temperature and power chips
+ * are not listed, because a band may be built without them.
+ */
+fun SynapseFeatureFrame.problems(): Set<SynapseProblem> =
+    buildSet {
+        if (leadOff) add(SynapseProblem.LEAD_OFF)
+        if (ecgSignalAbsent) add(SynapseProblem.ECG_SIGNAL_ABSENT)
+        if (sensorHealth and SynapseHealth.ECG == 0) add(SynapseProblem.ECG_MISSING)
+        if (sensorHealth and SynapseHealth.PPG == 0) add(SynapseProblem.PPG_MISSING)
+        if (sensorHealth and SynapseHealth.IMU == 0) add(SynapseProblem.IMU_MISSING)
+    }
+
 /**
  * What came out of one notification. A sealed class and not an interface: the Swift export of a sealed interface
  * is a protocol whose nested cases cannot be named (see [dev.averyn.tracking.RecoveryResult]).

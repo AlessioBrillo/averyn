@@ -33,8 +33,12 @@ import dev.averyn.sensors.SYNAPSE_RESEARCH_SERVICE_UUID
 import dev.averyn.sensors.SensorAdapter
 import dev.averyn.sensors.SynapseConsents
 import dev.averyn.sensors.SynapseControl
+import dev.averyn.sensors.SynapseFrameResult
+import dev.averyn.sensors.SynapseProblem
 import dev.averyn.sensors.SynapseRecorder
 import dev.averyn.sensors.parseHeartRateFrames
+import dev.averyn.sensors.parseSynapseFeatureFrame
+import dev.averyn.sensors.problems
 import dev.averyn.tracking.ActivityStore
 import dev.averyn.tracking.DroppedInputReason
 import dev.averyn.tracking.SynapseSidecarKind
@@ -70,6 +74,7 @@ private val FIRMWARE_REVISION = UUID.fromString("00002a26-0000-1000-8000-00805f9
 /** Longer than any name a sensor gives; what it sends ends up in a file, so it is cut. */
 private const val ABOUT_MAX_CHARS = 40
 private val CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
+private val FEATURE = UUID.fromString(SYNAPSE_FEATURE_CHARACTERISTIC_UUID)
 private val CONSUMER_SERVICE = UUID.fromString(SYNAPSE_CONSUMER_SERVICE_UUID)
 private val RESEARCH_SERVICE = UUID.fromString(SYNAPSE_RESEARCH_SERVICE_UUID)
 
@@ -97,6 +102,10 @@ data class SensorStatus(
     /** The last heart rate received on this connection. */
     val bpm: Int? = null,
     val batteryPercent: Int? = null,
+    /** What the last feature frame of a band said about the band itself; empty for a strap. */
+    val problems: Set<SynapseProblem> = emptySet(),
+    val charging: Boolean? = null,
+    val temperatureCelsius: Double? = null,
     /** The phone is asking the band for the encrypted link its own signals need. */
     val pairing: Boolean = false,
     /** The band gives its heart rate only: it is not paired, or one of the two has forgotten the other. */
@@ -158,8 +167,7 @@ class BleSensor(
     /**
      * The consents in force, set by the application after each read of them. The recorder reads them before every
      * write, and nothing is subscribed without its grant (ADR-0026): `signal_quality` turns the feature and status
-     * notifications on or off on the running connection; a raw consent withdrawn mid-recording also stops the band's
-     * raw streams, one granted mid-recording takes effect on the next connection.
+     * notifications on or off on the running connection, and `raw_signals` starts or stops the band's raw streams.
      */
     @Volatile
     var consents: SynapseConsents = SynapseConsents.NONE
@@ -170,6 +178,7 @@ class BleSensor(
             active.consents = value
             if (previous.signalQuality != value.signalQuality) setFeatureNotificationsAsync(value.signalQuality)
             if (previous.rawSignals && !value.rawSignals) writeControlAsync(SynapseControl.stop())
+            if (!previous.rawSignals && value.rawSignals) startRawAsync()
         }
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -231,7 +240,8 @@ class BleSensor(
         synchronized(lock) {
             if (sessionId != null) return
             closeLocked()
-            watched = if (signals) consents else SynapseConsents.NONE
+            // Without the signals screen, the band's frames still say what is wrong with it; no raw stream is asked.
+            watched = if (signals) consents else consents.copy(rawSignals = false)
             launchLocked()
         }
     }
@@ -558,6 +568,19 @@ class BleSensor(
         }
     }
 
+    /** A raw consent given on the running connection: the streams are subscribed and started at once. */
+    private fun startRawAsync() {
+        val gatt = currentGatt ?: return
+        val steps = stepper
+        scope.launch {
+            if (!paired(gatt.device)) return@launch
+            for (uuid in SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS.values) {
+                steps.step(STEP_TIMEOUT_MS) { enableNotifications(gatt, bandCharacteristic(gatt, uuid)) }
+            }
+            control(steps, gatt, "start", SynapseControl.start())
+        }
+    }
+
     /** A control write outside the connection sequence (a consent withdrawn while streaming). Best effort. */
     private fun writeControlAsync(bytes: ByteArray) {
         val gatt = currentGatt ?: return
@@ -615,9 +638,22 @@ class BleSensor(
         if (uuid == HEART_RATE_MEASUREMENT) {
             onHeartRate(data)
         } else {
+            if (uuid == FEATURE) onFeature(data)
             val active = recorder ?: return mutableLive.tryEmit(uuid.toString() to data).let {}
             val sinceStart = (SystemClock.elapsedRealtimeNanos() - startNanos).coerceAtLeast(0L)
             active.onNotify(uuid.toString(), data, sinceStart)
+        }
+    }
+
+    private fun onFeature(data: ByteArray) {
+        val result = parseSynapseFeatureFrame(data) as? SynapseFrameResult.Frame ?: return
+        val frame = result.frame
+        mutableStatus.update {
+            it.copy(
+                problems = frame.problems(),
+                charging = frame.charging,
+                temperatureCelsius = frame.temperatureCelsius,
+            )
         }
     }
 

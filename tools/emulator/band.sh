@@ -110,6 +110,13 @@ run() {
   else
     sleep 66 # the minute of the band, and the last frames
   fi
+  # Android may ask to pair again at any reconnection, over the buttons of the app: with the band gone it stops
+  # asking, and the minute of heart rate is already recorded.
+  if [ "$scenario" = forgotten ]; then
+    stop_band
+    sleep 3
+    ui | grep -F '"Pair"' > /dev/null && tap Cancel
+  fi
   finish || return 1
   stop_band
   stored .synapse.bin > "$out/$scenario.features.bin"

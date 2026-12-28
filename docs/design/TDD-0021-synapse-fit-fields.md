@@ -47,7 +47,7 @@ Privacy: the values are health-adjacent (ADR-0013); never logged; not in any non
 
 ## 7. Rollout and migration
 
-No migration: `activity_synapse_sidecars.kind` is text. Files imported before this change are not re-read (the original FIT is kept: a later re-import can add them).
+A migration is needed: `activity_synapse_sidecars.kind` and `deleted_synapse.kind` have a `CHECK` that accepts `features` and `raw` only (corrected 2026-12-28). Files imported before this change are not re-read (the original FIT is kept: a later re-import can add them).
 
 ## 8. Risks and mitigations
 

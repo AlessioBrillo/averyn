@@ -135,6 +135,10 @@ Additive over v8 (`diagnostics-v9`). `droppedInputs` also counts the frames of a
 
 A FAILED activity has no diagnostics report: `ActivityRecorder.fail` has no `CompletedActivity` to attach one to, and the counters of a failed run are only in the file (a `ponytail:` in `ActivityRecorder.fail` says so). A report for a failed run is needed only when the history view shows one.
 
+### 5.5.6 Diagnostics v10: the band's side of a recording
+
+Additive over v9 (`diagnostics-v10`). `report.band`, when the activity has the band's feature file (so under `signal_quality`): the frames read and not read, how many frames named each problem (electrode off, ECG signal absent, a sensor the band does not find), and the band's own counters and firmware build from its last status record. Counts only, no measured value.
+
 ### 5.6 History and export (R8)
 
 Both apps get a minimal list of local activities (`ActivityStore.list()`): state, sport, start, sync status. Per row: export GPX, diagnostics JSON, raw `.jsonl` (the file ADR-0015 defines, byte-for-byte what sync uploads). Android uses the Storage Access Framework off the main thread; iOS shares files from Application Support (not `tmp`). Status refresh runs while the screen is visible only, and reads a cached last state instead of reparsing the file.

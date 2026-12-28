@@ -7,6 +7,15 @@ import dev.averyn.metrics.ActivityMetrics
 import dev.averyn.sensors.HR_ALGORITHM_VERSION
 import dev.averyn.sensors.HeartRateMetrics
 import dev.averyn.sensors.HeartRateSample
+import dev.averyn.sensors.SYNAPSE_STATUS_BYTES
+import dev.averyn.sensors.SynapseFrameResult
+import dev.averyn.sensors.SynapseProblem
+import dev.averyn.sensors.SynapseStatus
+import dev.averyn.sensors.SynapseStatusResult
+import dev.averyn.sensors.parseSynapseFeatureFrame
+import dev.averyn.sensors.parseSynapseStatus
+import dev.averyn.sensors.problems
+import dev.averyn.sensors.readSynapseSidecar
 
 /**
  * What [replay] rebuilt from one stored activity. The accumulators are the live objects, so a recorder can
@@ -268,6 +277,46 @@ fun ActivityStore.diagnosticsOf(activityId: String): DiagnosticsReport? {
         locationGaps = replayed.locationGaps.snapshot(),
         heartRateDiagnostics = replayed.heartRateDiagnosticsOf(),
         heartRate = if (replayed.hasHeartRate) HR_ALGORITHM_VERSION else null,
+        band = bandDiagnosticsOf(activityId),
+    )
+}
+
+/** Reads the band's feature file; it is there only under the consent that lets it be written (ADR-0030). */
+private fun ActivityStore.bandDiagnosticsOf(activityId: String): BandDiagnostics? {
+    if (!hasSynapse(activityId, SynapseSidecarKind.FEATURES)) return null
+    var frames = 0
+    var unread = 0
+    var statusRecords = 0
+    var status: SynapseStatus? = null
+    val problems = mutableMapOf<SynapseProblem, Int>()
+    for (record in readSynapseSidecar(readSynapse(activityId, SynapseSidecarKind.FEATURES)).records) {
+        if (record.frame.size == SYNAPSE_STATUS_BYTES) {
+            val result = parseSynapseStatus(record.frame)
+            if (result is SynapseStatusResult.Status) {
+                statusRecords++
+                status = result.status
+            } else {
+                unread++
+            }
+            continue
+        }
+        val result = parseSynapseFeatureFrame(record.frame)
+        if (result is SynapseFrameResult.Frame) {
+            frames++
+            for (problem in result.frame.problems()) problems[problem] = (problems[problem] ?: 0) + 1
+        } else {
+            unread++
+        }
+    }
+    return BandDiagnostics(
+        frames = frames,
+        unreadFrames = unread,
+        problemFrames = problems,
+        statusRecords = statusRecords,
+        firmwareBuild = status?.firmwareBuild,
+        ringOverflow = status?.ringOverflow,
+        refusedNotifications = status?.droppedFrames,
+        readErrors = status?.readErrors,
     )
 }
 

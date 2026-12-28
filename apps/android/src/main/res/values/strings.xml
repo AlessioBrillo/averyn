@@ -425,4 +425,11 @@
     <string name="gap_restart">the band restarted</string>
     <string name="gap_reconnect">disconnected</string>
     <string name="gap_more">and %1$d more gaps</string>
+    <string name="sensors_charging">Charging</string>
+    <string name="sensors_temperature">Skin temperature: %1$.1f °C</string>
+    <string name="band_problem_lead_off">An electrode is not touching the skin</string>
+    <string name="band_problem_ecg_absent">No ECG signal: check the electrodes and their cable</string>
+    <string name="band_problem_ecg_missing">The band does not find its ECG sensor</string>
+    <string name="band_problem_ppg_missing">The band does not find its pulse sensor</string>
+    <string name="band_problem_imu_missing">The band does not find its motion sensor</string>
 </resources>
