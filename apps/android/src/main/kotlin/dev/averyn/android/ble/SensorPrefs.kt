@@ -11,6 +11,13 @@ data class ChosenSensor(
     val isBand: Boolean,
 )
 
+/** What a sensor says of itself (Device Information, 0x180A). Its serial number is not read: nothing needs it. */
+data class SensorAbout(
+    val maker: String? = null,
+    val model: String? = null,
+    val firmware: String? = null,
+)
+
 /** The choices about sensors, kept on this device only (settings, not health data). */
 class SensorPrefs(
     context: Context,
@@ -26,9 +33,28 @@ class SensorPrefs(
         set(value) =
             prefs
                 .edit()
+                .remove("maker")
+                .remove("model")
+                .remove("firmware")
                 .putString("address", value?.address)
                 .putString("name", value?.name)
                 .putBoolean("is_band", value?.isBand == true)
+                .apply()
+
+    /** Of the [chosen] sensor, once a connection has read it. */
+    var about: SensorAbout
+        get() =
+            SensorAbout(
+                maker = prefs.getString("maker", null),
+                model = prefs.getString("model", null),
+                firmware = prefs.getString("firmware", null),
+            )
+        set(value) =
+            prefs
+                .edit()
+                .putString("maker", value.maker)
+                .putString("model", value.model)
+                .putString("firmware", value.firmware)
                 .apply()
 
     /** The raw signals of a band may go up over mobile data; without it they wait for an unmetered network. */

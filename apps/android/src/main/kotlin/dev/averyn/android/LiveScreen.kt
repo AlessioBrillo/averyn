@@ -102,6 +102,11 @@ internal fun LiveScreen(
 ) {
     val format = UnitFormat(app.units)
     val paused = snapshot.state == ActivityState.PAUSED
+    val outdoor =
+        app.recorder
+            .currentMetadata()
+            ?.sport
+            ?.usesLocation != false
     // The metrics change with a fix, not with a heart rate: this is when the last fix came.
     val fixAtMs = remember(snapshot.metrics) { SystemClock.elapsedRealtime() }
     var nowMs by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
@@ -121,7 +126,7 @@ internal fun LiveScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(gpsLabel(snapshot, nowMs - fixAtMs))
+            if (outdoor) Chip(gpsLabel(snapshot, nowMs - fixAtMs))
             if (app.sensorPrefs.chosen != null) {
                 val status by app.sensor.status.collectAsState()
                 val connected = status.state == SensorState.STREAMING
@@ -130,7 +135,7 @@ internal fun LiveScreen(
             if (paused) Chip(stringResource(R.string.live_paused))
         }
         Metric(
-            stringResource(R.string.live_moving_time),
+            stringResource(if (outdoor) R.string.live_moving_time else R.string.live_recording_time),
             formatDuration(shownMovingMs(snapshot.state, snapshot.metrics, nowMs - fixAtMs)),
             hero = true,
         )
@@ -139,8 +144,11 @@ internal fun LiveScreen(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Metric(stringResource(R.string.live_distance), format.distance(snapshot.metrics.distanceM))
-            Metric(stringResource(R.string.live_pace), snapshot.metrics.paceSecPerKm?.let { format.pace(it) } ?: "—")
+            if (outdoor) {
+                Metric(stringResource(R.string.live_distance), format.distance(snapshot.metrics.distanceM))
+                val pace = snapshot.metrics.paceSecPerKm?.let { format.pace(it) } ?: "—"
+                Metric(stringResource(R.string.live_pace), pace)
+            }
             if (bpm != null) {
                 val zone = maxHrBpm?.let { stringResource(R.string.live_zone, heartRateZoneOf(bpm, it)) }
                 val label = listOfNotNull(stringResource(R.string.live_heart_rate), zone).joinToString(" · ")

@@ -58,6 +58,7 @@ internal fun deviceInfo(context: Context): DeviceInfo {
 /** What the raw file says about where and with what it was recorded (ADR-0041). */
 internal fun recordingOrigin(context: Context): RecordingOrigin {
     val device = deviceInfo(context)
+    val sensor = (context.applicationContext as? AverynApplication)?.sensorPrefs?.about
     return RecordingOrigin(
         timeZone = TimeZone.getDefault().id,
         deviceModel = "${device.manufacturer} ${device.model}",
@@ -65,6 +66,9 @@ internal fun recordingOrigin(context: Context): RecordingOrigin {
         appVersion = device.appVersion,
         buildId = device.buildId,
         altitudeDatum = ALTITUDE_WGS84,
+        sensorMaker = sensor?.maker,
+        sensorModel = sensor?.model,
+        sensorFirmware = sensor?.firmware,
     )
 }
 

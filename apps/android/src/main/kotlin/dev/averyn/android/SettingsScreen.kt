@@ -64,7 +64,8 @@ internal fun SettingsScreen(
         ) {
             when (page) {
                 SettingsPage.HOME -> SettingsHome(app, open)
-                SettingsPage.SENSORS -> SensorsPage(app)
+                SettingsPage.SENSORS -> SensorsPage(app, onSignals = { open(SettingsPage.SIGNALS) })
+                SettingsPage.SIGNALS -> LiveSignalsPage(app)
                 SettingsPage.CONSENTS -> ConsentsPage(app)
                 SettingsPage.STORED -> StoredPage(app)
                 SettingsPage.ADVANCED -> AdvancedPage(app)

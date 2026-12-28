@@ -1,6 +1,6 @@
 # TDD-0017: The band's signals on the activity page
 
-- **Status:** implemented, partly (server, shared code and web page implemented with tests; the phone side, the mobile screens and every check on a real band, phone and browser wait)
+- **Status:** implemented (server, web and Android; seen on Android with a virtual band only: the checks on a real band and phone wait; iOS is not started)
 - **Version:** 0.1
 - **Author:** @AlessioBrillo
 - **Date:** 2026-11-07
@@ -14,7 +14,7 @@ A Synapse band measures more than a heart-rate strap: derived values at about 1 
 
 Goals: show the derived values and the raw signals of an activity, zoomable from the whole recording down to a single beat; show every loss as data, with its reason; make a revocation delete what it covers; keep every chart readable without the chart.
 
-Non-goals: a live-signals screen, the Android and iOS history views, the phone's adapters and sidecar writer, any filtering or diagnosis of the signals, a second device, a persisted pyramid.
+Non-goals: the iOS views, any filtering or diagnosis of the signals, a second device, a persisted pyramid.
 
 ## 3. Functional requirements
 

@@ -12,6 +12,17 @@ a commit on `main`; the upgrade runbook uses commit ids.
 
 ### Added
 
+- Android: Settings › Sensors. The app connects only to the strap or band a person chose there, shows its heart rate and
+  battery, and names it before Start. **A strap that was found by itself until now has to be chosen once.**
+- Indoor activities, recorded from a sensor with no location ([ADR-0044](docs/adr/0044-indoor-activities.md)). Update the
+  server before the app: an older one refuses them, and they wait on the phone.
+- Android: a consent for sensor data can be given on the phone, with no account
+  ([ADR-0043](docs/adr/0043-consent-on-the-phone.md)). Keeping the data on the account is a second choice.
+- Android: what a Synapse band recorded, on the phone and offline: a summary, the recorded signals with zoom, and a live
+  view that stores nothing. The raw file names the maker, model and firmware of the sensor.
+- `hrv-v1`, the heart-rate variability from an ECG or from a strap's intervals. Computed and tested, shown nowhere: it
+  does not pass the limit it was given ([hrv.md](docs/metrics/hrv.md)).
+- `tools/emulator/band.sh`: a recording with a virtual Synapse band on an Android emulator, compared byte for byte.
 - Deleting the account deletes the sign-in at the identity provider too, on the web and Android
   ([ADR-0038](docs/adr/0038-delete-the-sign-in.md)). Self-hosters: the stack has a new service, `idp-roles`. Signing out
   also ends the session of the browser at the identity provider.

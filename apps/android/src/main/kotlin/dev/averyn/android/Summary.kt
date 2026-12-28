@@ -63,8 +63,10 @@ internal fun SummaryScreen(
 
     summary?.let { SummaryNumbers(it, format, place, app.auth.mapStyleUrl) }
     if (unreadable) Text(stringResource(R.string.summary_unreadable))
+    summary?.let { BandSection(app, it.activityId) }
     summary?.let {
-        Button(onClick = { sharing = true }) { Text(stringResource(R.string.card_title)) }
+        // The card is about a distance and a route.
+        if (it.sport.usesLocation) Button(onClick = { sharing = true }) { Text(stringResource(R.string.card_title)) }
         if (sharing) ShareCardDialog(it, format, app.auth.mapStyleUrl, onClose = { sharing = false })
     }
     Button(onClick = onDone) { Text(stringResource(R.string.summary_done)) }
@@ -79,7 +81,9 @@ private fun SummaryNumbers(
 ) {
     Text(defaultTitle(summary.sport.name, Instant.ofEpochMilli(summary.startedAtMs).toString()))
     Text(DateFormat.getDateTimeInstance().format(Date(summary.startedAtMs)))
-    Text(format.distance(summary.distanceM), style = MaterialTheme.typography.displayLarge)
+    // The numbers of a track do not exist for an indoor activity (ADR-0044): left out, never written as zero.
+    val main = if (summary.sport.usesLocation) format.distance(summary.distanceM) else formatDuration(summary.movingMs)
+    Text(main, style = MaterialTheme.typography.displayLarge)
     Text(
         stringResource(
             R.string.summary_time,
@@ -97,7 +101,7 @@ private fun SummaryNumbers(
     val partial = stringResource(R.string.partial)
     summary.splits.forEach { Text(splitLine(it, format, partial)) }
 
-    Text(stringResource(R.string.summary_quality, summary.qualityGrade))
+    if (summary.sport.usesLocation) Text(stringResource(R.string.summary_quality, summary.qualityGrade))
     if (summary.samplesLost > 0) Text(stringResource(R.string.summary_lost, summary.samplesLost))
     Text(
         stringResource(

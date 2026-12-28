@@ -3,10 +3,18 @@ package dev.averyn.android
 import dev.averyn.api.UnitSystem
 import dev.averyn.client.SummarySplit
 import dev.averyn.client.UnitFormat
+import dev.averyn.client.formatDuration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class SummaryTest {
+    @Test
+    fun anIndoorActivityIsListedWithItsTimeAlone() {
+        val metric = UnitFormat(UnitSystem.METRIC)
+        assertEquals(formatDuration(60_000), distanceAndTime(metric, "INDOOR", 0.0, 60_000))
+        assertEquals("${metric.distance(0.0)} — ${formatDuration(60_000)}", distanceAndTime(metric, "RUN", 0.0, 60_000))
+    }
+
     private val split =
         SummarySplit(
             index = 1,

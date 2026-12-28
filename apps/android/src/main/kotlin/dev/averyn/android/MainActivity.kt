@@ -88,14 +88,19 @@ internal enum class SettingsPage(
 ) {
     HOME(R.string.settings),
     SENSORS(R.string.sensors_title),
+    SIGNALS(R.string.live_signals_title),
     CONSENTS(R.string.consents_title),
     STORED(R.string.stored_title),
     ADVANCED(R.string.settings_advanced),
 }
 
-/** Where Back goes from a settings page: to the first one, and from there out of the settings (null). */
+/** Where Back goes from a settings page: to the one it was opened from, and from the first out of the settings (null). */
 internal fun settingsBack(page: SettingsPage): SettingsPage? =
-    if (page == SettingsPage.HOME) null else SettingsPage.HOME
+    when (page) {
+        SettingsPage.HOME -> null
+        SettingsPage.SIGNALS -> SettingsPage.SENSORS
+        else -> SettingsPage.HOME
+    }
 
 /** An activity in progress has the whole screen (U1): the two bars go away, so a pocket cannot change tab. */
 internal fun recordingFillsScreen(

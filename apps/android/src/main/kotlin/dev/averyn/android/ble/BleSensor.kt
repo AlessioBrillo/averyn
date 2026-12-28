@@ -42,10 +42,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
@@ -58,6 +61,13 @@ private val HEART_RATE_SERVICE = UUID.fromString("0000180d-0000-1000-8000-00805f
 private val HEART_RATE_MEASUREMENT = UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb")
 private val BATTERY_SERVICE = UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb")
 private val BATTERY_LEVEL = UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")
+private val DEVICE_INFORMATION = UUID.fromString("0000180a-0000-1000-8000-00805f9b34fb")
+private val MAKER_NAME = UUID.fromString("00002a29-0000-1000-8000-00805f9b34fb")
+private val MODEL_NUMBER = UUID.fromString("00002a24-0000-1000-8000-00805f9b34fb")
+private val FIRMWARE_REVISION = UUID.fromString("00002a26-0000-1000-8000-00805f9b34fb")
+
+/** Longer than any name a sensor gives; what it sends ends up in a file, so it is cut. */
+private const val ABOUT_MAX_CHARS = 40
 private val CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 private val CONSUMER_SERVICE = UUID.fromString(SYNAPSE_CONSUMER_SERVICE_UUID)
 private val RESEARCH_SERVICE = UUID.fromString(SYNAPSE_RESEARCH_SERVICE_UUID)
@@ -184,11 +194,29 @@ class BleSensor(
         }
     }
 
-    /** Connects to the chosen sensor and shows its heart rate in [status], storing nothing. Not during a recording. */
-    fun startPreview() {
+    /**
+     * What a band sends while its signals are watched ([startPreview]), as (characteristic, bytes). A screen that is too
+     * slow loses the oldest: nothing is stored here, and the view shows a hole.
+     */
+    private val mutableLive =
+        MutableSharedFlow<Pair<String, ByteArray>>(
+            extraBufferCapacity = 256,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+    val live: SharedFlow<Pair<String, ByteArray>> get() = mutableLive
+
+    /** What a preview may subscribe to: nothing, unless the person opened the live signals. */
+    private var watched = SynapseConsents.NONE
+
+    /**
+     * Connects to the chosen sensor and shows its heart rate in [status], storing nothing; with [signals] the band's
+     * [live] frames too, under the consents in force (ADR-0030). Not during a recording.
+     */
+    fun startPreview(signals: Boolean = false) {
         synchronized(lock) {
             if (sessionId != null) return
             closeLocked()
+            watched = if (signals) consents else SynapseConsents.NONE
             launchLocked()
         }
     }
@@ -418,7 +446,7 @@ class BleSensor(
     ): Boolean {
         val steps = link.steps
         val isBand = gatt.getService(CONSUMER_SERVICE) != null
-        val granted = if (recorder == null) SynapseConsents.NONE else consents // a preview stores nothing
+        val granted = if (recorder == null) watched else consents // a preview stores nothing
         if (isBand && gatt.requestMtu(SYNAPSE_REQUESTED_MTU)) {
             withTimeoutOrNull(STEP_TIMEOUT_MS) { link.mtuAnswered.await() }
         }
@@ -426,9 +454,8 @@ class BleSensor(
             gatt.getService(HEART_RATE_SERVICE)?.getCharacteristic(HEART_RATE_MEASUREMENT).let { hr ->
                 hr != null && steps.step(STEP_TIMEOUT_MS) { enableNotifications(gatt, hr) }
             }
-        gatt.getService(BATTERY_SERVICE)?.getCharacteristic(BATTERY_LEVEL)?.let { level ->
-            steps.step(STEP_TIMEOUT_MS) { gatt.readCharacteristic(level) }
-        }
+        read(gatt, steps, BATTERY_SERVICE, BATTERY_LEVEL)
+        for (uuid in listOf(MAKER_NAME, MODEL_NUMBER, FIRMWARE_REVISION)) read(gatt, steps, DEVICE_INFORMATION, uuid)
         if (!isBand) return heartRate
         var featuresOk = true
         for (uuid in synapseNotifyPlan(granted)) {
@@ -445,6 +472,17 @@ class BleSensor(
         }
         // Under `signal_quality` the features are what the band is worn for; without it, it is a heart-rate sensor.
         return if (granted.signalQuality) featuresOk else heartRate
+    }
+
+    /** A value the sensor may not have: what it answers goes to [onRead], and a failure is nothing to act on. */
+    private suspend fun read(
+        gatt: BluetoothGatt,
+        steps: GattStepper,
+        service: UUID,
+        uuid: UUID,
+    ) {
+        val characteristic = gatt.getService(service)?.getCharacteristic(uuid) ?: return
+        steps.step(STEP_TIMEOUT_MS) { gatt.readCharacteristic(characteristic) }
     }
 
     private fun bandCharacteristic(
@@ -515,8 +553,23 @@ class BleSensor(
         uuid: UUID,
         value: ByteArray?,
     ) {
-        if (uuid != BATTERY_LEVEL || value == null || value.isEmpty()) return
-        mutableStatus.update { it.copy(batteryPercent = value[0].toInt().takeIf { percent -> percent in 0..100 }) }
+        if (value == null || value.isEmpty()) return
+        if (uuid == BATTERY_LEVEL) {
+            mutableStatus.update { it.copy(batteryPercent = value[0].toInt().takeIf { percent -> percent in 0..100 }) }
+            return
+        }
+        val text =
+            value
+                .decodeToString()
+                .trim { it <= ' ' }
+                .take(ABOUT_MAX_CHARS)
+                .ifEmpty { null }
+        val about = prefs.about
+        when (uuid) {
+            MAKER_NAME -> prefs.about = about.copy(maker = text)
+            MODEL_NUMBER -> prefs.about = about.copy(model = text)
+            FIRMWARE_REVISION -> prefs.about = about.copy(firmware = text)
+        }
     }
 
     private fun onNotification(
@@ -526,8 +579,9 @@ class BleSensor(
         if (uuid == HEART_RATE_MEASUREMENT) {
             onHeartRate(data)
         } else {
+            val active = recorder ?: return mutableLive.tryEmit(uuid.toString() to data).let {}
             val sinceStart = (SystemClock.elapsedRealtimeNanos() - startNanos).coerceAtLeast(0L)
-            recorder?.onNotify(uuid.toString(), data, sinceStart)
+            active.onNotify(uuid.toString(), data, sinceStart)
         }
     }
 
