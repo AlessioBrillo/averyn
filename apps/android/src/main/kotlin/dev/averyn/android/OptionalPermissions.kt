@@ -29,3 +29,11 @@ internal fun backgroundLocationWanted(
     hasPreciseLocation: Boolean,
     backgroundGranted: Boolean,
 ): Boolean = sdk >= Build.VERSION_CODES.Q && hasPreciseLocation && !backgroundGranted
+
+/** What the app asks the system for before it looks for a sensor; nothing before Android 12, where it is granted. */
+internal fun bluetoothPermissions(): Array<String> =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+    } else {
+        emptyArray()
+    }

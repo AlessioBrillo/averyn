@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.averyn.analysis.heartRateZoneOf
+import dev.averyn.android.ble.SensorState
 import dev.averyn.api.UnitSystem
 import dev.averyn.client.UnitFormat
 import dev.averyn.client.formatDuration
@@ -120,9 +122,10 @@ internal fun LiveScreen(
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(gpsLabel(snapshot, nowMs - fixAtMs))
-            if (app.sensor.isAvailable) {
-                val sensor = if (bpm != null) R.string.live_sensor_on else R.string.live_sensor_off
-                Chip(stringResource(sensor))
+            if (app.sensorPrefs.chosen != null) {
+                val status by app.sensor.status.collectAsState()
+                val connected = status.state == SensorState.STREAMING
+                Chip(stringResource(if (connected) R.string.live_sensor_on else R.string.live_sensor_off))
             }
             if (paused) Chip(stringResource(R.string.live_paused))
         }

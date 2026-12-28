@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/AverynApplication.kt": {
-    "mtime": 1798426895.6654806,
-    "seen": 1798426923.6480007,
-    "ast_hash": "6a103f5a7a92381e3fb02fa43a5446ce",
+    "mtime": 1798428026.5396836,
+    "seen": 1798428052.7971287,
+    "ast_hash": "64d9dae534124e07f0e632272cc52c3b",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/BootReceiver.kt": {
@@ -96,16 +96,16 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/MainActivity.kt": {
-    "mtime": 1798426891.1410563,
-    "seen": 1798426923.6480007,
-    "ast_hash": "6c4635c06e98891adc4b11b303881bfa",
+    "mtime": 1798428026.5475006,
+    "seen": 1798428052.8088758,
+    "ast_hash": "e1a12a0e1565f8e884623ce3b0c1b12c",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/OptionalPermissions.kt": {
-    "mtime": 1798426891.1455872,
-    "seen": 1798426923.6480007,
-    "ast_hash": "e56b946db1499d991ecbfd5a2229f71f",
-    "semantic_hash": "e56b946db1499d991ecbfd5a2229f71f"
+    "mtime": 1798428026.5508528,
+    "seen": 1798428052.8088758,
+    "ast_hash": "d908aba613133540cb15832293eebd39",
+    "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/Social.kt": {
     "mtime": 1798426891.1754143,
@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/SyncWorker.kt": {
-    "mtime": 1798426891.178938,
-    "seen": 1798426923.6480007,
-    "ast_hash": "c5882de6ee8ec5ace7ebfc43b1af1866",
+    "mtime": 1798428026.5659733,
+    "seen": 1798428052.8143587,
+    "ast_hash": "1395e7c1fc96a2935716d6d21db2b296",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/TrackMapView.kt": {
@@ -126,9 +126,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/TrackingService.kt": {
-    "mtime": 1798426895.6690488,
-    "seen": 1798426923.6480007,
-    "ast_hash": "5f9ccb776a8ab17e2ef0c03adb37188f",
+    "mtime": 1798428026.5710886,
+    "seen": 1798428052.8159835,
+    "ast_hash": "8036f8365f5e86b95f028d134b4bc297",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/auth/AuthManager.kt": {
@@ -143,34 +143,10 @@
     "ast_hash": "00a78c3389ba3811cfaa58f8182505bf",
     "semantic_hash": "00a78c3389ba3811cfaa58f8182505bf"
   },
-  "apps/android/src/main/kotlin/dev/averyn/android/ble/BandPrefs.kt": {
-    "mtime": 1798426891.2151952,
-    "seen": 1798426923.6480007,
-    "ast_hash": "48a8311a3610576244a0bf0468b6503c",
-    "semantic_hash": "48a8311a3610576244a0bf0468b6503c"
-  },
-  "apps/android/src/main/kotlin/dev/averyn/android/ble/BleHrAdapter.kt": {
-    "mtime": 1798426895.6750987,
-    "seen": 1798426923.6480007,
-    "ast_hash": "33f13063081b5887376b5ee240d03aeb",
-    "semantic_hash": ""
-  },
   "apps/android/src/main/kotlin/dev/averyn/android/ble/GattStepper.kt": {
-    "mtime": 1798426895.6811204,
-    "seen": 1798426923.6480007,
-    "ast_hash": "e7326214b8c301e8635f9bbbfa9e46a8",
-    "semantic_hash": ""
-  },
-  "apps/android/src/main/kotlin/dev/averyn/android/ble/HrSensor.kt": {
-    "mtime": 1798426895.6846523,
-    "seen": 1798426923.6480007,
-    "ast_hash": "c7b16cc8c1b0ddf08c7ab7a094f0fe78",
-    "semantic_hash": ""
-  },
-  "apps/android/src/main/kotlin/dev/averyn/android/ble/SynapseBleAdapter.kt": {
-    "mtime": 1798426895.6871848,
-    "seen": 1798426923.6480007,
-    "ast_hash": "b3235382e04b9224e7443ea4159c0dd1",
+    "mtime": 1798428026.5827992,
+    "seen": 1798428052.820001,
+    "ast_hash": "28cbd0de03c37966c0573acfe1acfdac",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/health/HealthConnectExporter.kt": {
@@ -198,9 +174,9 @@
     "semantic_hash": "d2f766ff468620d96da1ff8396ce0d6d"
   },
   "apps/android/src/test/kotlin/dev/averyn/android/GattStepperTest.kt": {
-    "mtime": 1798426895.6907167,
-    "seen": 1798426923.6480007,
-    "ast_hash": "ea0cc7a0966cb581a76d3e026816e6c9",
+    "mtime": 1798428026.6015217,
+    "seen": 1798428052.826748,
+    "ast_hash": "9e50f888d4987fd6fd22ac8dec8e6550",
     "semantic_hash": ""
   },
   "apps/android/src/test/kotlin/dev/averyn/android/HealthConnectExporterTest.kt": {
@@ -2448,10 +2424,10 @@
     "semantic_hash": ""
   },
   "docs/design/TDD-0007-sensor-channels.md": {
-    "mtime": 1798426892.4289968,
-    "seen": 1798426923.6490152,
-    "ast_hash": "f21a647727364801fda94cc07ccc384e",
-    "semantic_hash": "f21a647727364801fda94cc07ccc384e"
+    "mtime": 1798428026.607042,
+    "seen": 1798428053.222926,
+    "ast_hash": "e53461350405e92f61976e4370eede6c",
+    "semantic_hash": ""
   },
   "docs/design/TDD-0008-gpx-import.md": {
     "mtime": 1798426892.430533,
@@ -2538,9 +2514,9 @@
     "semantic_hash": "48527c28ae9acdcbb923516e559359b5"
   },
   "docs/integrations/synapse.md": {
-    "mtime": 1798426892.475888,
-    "seen": 1798426923.6490152,
-    "ast_hash": "d8324abbb214c0860cd558898a5a743e",
+    "mtime": 1798428026.611982,
+    "seen": 1798428053.2338297,
+    "ast_hash": "efafe5f3b2e24ef09f4b92cc41cf8ae9",
     "semantic_hash": ""
   },
   "docs/metrics/README.md": {
@@ -2652,9 +2628,9 @@
     "semantic_hash": "abcde32d6e92538e18c9e821f50e970e"
   },
   "docs/product/mvp-launch.md": {
-    "mtime": 1798426892.6234665,
-    "seen": 1798426923.6490152,
-    "ast_hash": "8e58c9c494aa06f2a9795fc2d68ef65c",
+    "mtime": 1798428026.6149166,
+    "seen": 1798428053.2533765,
+    "ast_hash": "9450e982014b19019dc6bce0ebb451c3",
     "semantic_hash": ""
   },
   "docs/product/reference-report-v0.1.md": {
@@ -2664,9 +2640,9 @@
     "semantic_hash": "4f1dea5322afd37da7deb25f23a17b35"
   },
   "docs/product/roadmap.md": {
-    "mtime": 1798426892.6340322,
-    "seen": 1798426923.6490152,
-    "ast_hash": "47a30a24797abcb86c68496dd6cb5dbf",
+    "mtime": 1798428026.6263874,
+    "seen": 1798428053.2533765,
+    "ast_hash": "ea3dfaf944992427ee56df484aa31722",
     "semantic_hash": ""
   },
   "docs/product/vision.md": {
@@ -2814,15 +2790,15 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/RecordScreen.kt": {
-    "mtime": 1798426891.1622396,
-    "seen": 1798426923.6480007,
-    "ast_hash": "000194a6828600881a2c2e9f44ae9866",
+    "mtime": 1798428026.554397,
+    "seen": 1798428052.811525,
+    "ast_hash": "d43c5c3aaa0761ab75e084f5389be92d",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/SettingsScreen.kt": {
-    "mtime": 1798426891.1684036,
-    "seen": 1798426923.6480007,
-    "ast_hash": "f78aeeb2ddf68f622a3bdc3fbc347674",
+    "mtime": 1798428026.5619998,
+    "seen": 1798428052.811525,
+    "ast_hash": "a0e0f3178cf029c063a6e7e7fb902bca",
     "semantic_hash": ""
   },
   "apps/web/src/PrivateZones.tsx": {
@@ -2994,9 +2970,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/LiveScreen.kt": {
-    "mtime": 1798426891.1318197,
-    "seen": 1798426923.6480007,
-    "ast_hash": "2b9416c4cc3aca8244cd99f7c6cc64e1",
+    "mtime": 1798428026.5439386,
+    "seen": 1798428052.8078907,
+    "ast_hash": "fbf04e55ae4776e98f804c79f944130d",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/VoiceCues.kt": {
@@ -3279,6 +3255,30 @@
     "mtime": 1798426892.3777692,
     "seen": 1798426923.6490152,
     "ast_hash": "cf63b77390694289a5155af278918fa4",
+    "semantic_hash": ""
+  },
+  "apps/android/src/main/kotlin/dev/averyn/android/SensorsScreen.kt": {
+    "mtime": 1798428026.5584204,
+    "seen": 1798428052.811525,
+    "ast_hash": "f432c1c9d3424d2506b9d0ed5f832c52",
+    "semantic_hash": ""
+  },
+  "apps/android/src/main/kotlin/dev/averyn/android/ble/BleSensor.kt": {
+    "mtime": 1798428026.578432,
+    "seen": 1798428052.820001,
+    "ast_hash": "7dba71cef0c34527b24fb1500f13c826",
+    "semantic_hash": ""
+  },
+  "apps/android/src/main/kotlin/dev/averyn/android/ble/SensorPrefs.kt": {
+    "mtime": 1798428026.5873585,
+    "seen": 1798428052.820001,
+    "ast_hash": "d708258326e83de550a6f7ea1cf6ef20",
+    "semantic_hash": ""
+  },
+  "apps/android/src/test/kotlin/dev/averyn/android/SensorsScreenTest.kt": {
+    "mtime": 1798428026.6035047,
+    "seen": 1798428052.8400128,
+    "ast_hash": "75db12b2c231568273a50051249e3467",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

@@ -92,7 +92,7 @@ class SyncWorker(
         sync.consentScopes = app.consentScopes
         sync.retryRefused = inputData.getBoolean(BY_USER, false)
         // The raw band signals are big: on mobile data only if the user said so (ADR-0030).
-        sync.rawUploads = app.bandPrefs.rawOnMobile || !isNetworkMetered(applicationContext)
+        sync.rawUploads = app.sensorPrefs.rawOnMobile || !isNetworkMetered(applicationContext)
         try {
             return if (shouldRetry(sync.syncPending(token))) Result.retry() else Result.success()
         } finally {

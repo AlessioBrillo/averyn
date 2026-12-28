@@ -65,6 +65,7 @@ private fun now() = SystemClock.elapsedRealtime() to System.currentTimeMillis()
 internal fun RecordScreen(
     app: AverynApplication,
     front: AppTab?,
+    onSensors: () -> Unit,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -302,10 +303,7 @@ internal fun RecordScreen(
                 // The heart-rate strap needs the Bluetooth permissions on Android 12+ (ADR-0020). They are
                 // asked together with the location ones: refusing them only means the strap is not used, the
                 // recording continues with GPS.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    add(Manifest.permission.BLUETOOTH_SCAN)
-                    add(Manifest.permission.BLUETOOTH_CONNECT)
-                }
+                addAll(bluetoothPermissions())
             }
         permissionLauncher.launch(wanted.toTypedArray())
     }
@@ -381,6 +379,7 @@ internal fun RecordScreen(
                 Controls(
                     app = app,
                     snapshot = snapshot,
+                    onSensors = onSensors,
                     onStart = { sport ->
                         if (recoveryInFlight.get()) {
                             notice = resources.getString(R.string.recovery_in_progress)
@@ -482,6 +481,7 @@ private fun Controls(
     app: AverynApplication,
     snapshot: LiveSnapshot,
     onStart: (Sport) -> Unit,
+    onSensors: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onStop: () -> Unit,
@@ -491,12 +491,15 @@ private fun Controls(
 ) {
     when (snapshot.state) {
         ActivityState.IDLE, ActivityState.FAILED, ActivityState.COMPLETED ->
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Sport.entries.forEach { sport ->
-                    Button(onClick = { onStart(sport) }, modifier = Modifier.heightIn(min = 72.dp)) {
-                        Text(sportName(sport), style = MaterialTheme.typography.titleLarge)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Sport.entries.forEach { sport ->
+                        Button(onClick = { onStart(sport) }, modifier = Modifier.heightIn(min = 72.dp)) {
+                            Text(sportName(sport), style = MaterialTheme.typography.titleLarge)
+                        }
                     }
                 }
+                SensorRow(app, onSensors)
             }
         ActivityState.PREPARING ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

@@ -8,10 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.averyn.android.auth.AuthManager
-import dev.averyn.android.ble.BandPrefs
-import dev.averyn.android.ble.BleHrAdapter
-import dev.averyn.android.ble.HrSensor
-import dev.averyn.android.ble.SynapseBleAdapter
+import dev.averyn.android.ble.BleSensor
+import dev.averyn.android.ble.SensorPrefs
 import dev.averyn.api.ConsentGrant
 import dev.averyn.api.UnitSystem
 import dev.averyn.client.ApiFailureKind
@@ -199,34 +197,22 @@ class AverynApplication : Application() {
     /** The phone did not let the last cue be heard. */
     var voiceSilenced: Boolean by mutableStateOf(false)
 
-    /** BLE heart-rate adapter (standard GATT 0x180D/0x2A37). Created lazily so the app installs on
-     *  devices without Bluetooth too (the adapter itself is harmless when Bluetooth is off). */
-    val hrAdapter: BleHrAdapter by lazy { BleHrAdapter(this) }
+    /** The strap or band the person picked (Settings › Sensors), and what goes up over mobile data. */
+    val sensorPrefs: SensorPrefs by lazy { SensorPrefs(this) }
 
-    /** What the user chose about a SYNAPSE band (ADR-0030): the sensor, its address, raw over mobile data. */
-    val bandPrefs: BandPrefs by lazy { BandPrefs(this) }
-
-    /** The SYNAPSE band: heart rate for the recording plus the two sidecars, under the consents below. */
-    val synapseAdapter: SynapseBleAdapter by lazy {
-        SynapseBleAdapter(this, store, bandPrefs) { recorder.sinceStartMs(SystemClock.elapsedRealtime()) }
+    /** The one sensor of a recording. Created lazily; harmless on a phone without Bluetooth or with nothing picked. */
+    val sensor: BleSensor by lazy {
+        BleSensor(this, store, sensorPrefs) { recorder.sinceStartMs(SystemClock.elapsedRealtime()) }
+            .also {
+                it.consents = synapseConsents
+                it.recordRrIntervals = hasRrConsent
+            }
     }
 
     /** The consents of the band's signals as the server last said (ADR-0021); none until the first answer. */
     @Volatile
     var synapseConsents: dev.averyn.sensors.SynapseConsents = dev.averyn.sensors.SynapseConsents.NONE
         private set
-
-    /** The sensor of the next recording: the band if the user chose it, otherwise the heart-rate strap. */
-    val sensor: HrSensor
-        get() =
-            if (bandPrefs.useBand) {
-                synapseAdapter.also {
-                    it.consents = synapseConsents
-                    it.recordRrIntervals = hasRrConsent // fail closed: never what it was when last used
-                }
-            } else {
-                hrAdapter
-            }
 
     /** Whether RR intervals (Health class) may be recorded right now. Consent is server-authoritative
      *  (ADR-0021); this cache is populated from GET /v1/consents and failed closed (false) until then. */
@@ -235,8 +221,7 @@ class AverynApplication : Application() {
 
     fun setRrConsent(granted: Boolean) {
         hasRrConsent = granted
-        hrAdapter.recordRrIntervals = granted
-        synapseAdapter.recordRrIntervals = granted
+        sensor.recordRrIntervals = granted
     }
 
     /** The scope the heart-rate sidecar needs: without it the raw intervals are never recorded. */
@@ -282,7 +267,7 @@ class AverynApplication : Application() {
             synapseConsents =
                 dev.averyn.sensors.SynapseConsents
                     .fromScopes(scopes)
-            if (bandPrefs.useBand) synapseAdapter.consents = synapseConsents
+            sensor.consents = synapseConsents
         }
     }
 
