@@ -59,6 +59,8 @@ a commit on `main`; the upgrade runbook uses commit ids.
 
 ### Fixed
 
+- Android: the height above the sea is no longer computed with the correction of another place after a long jump of the
+  position (a flight): those fixes have none until the right one is known.
 - Android: an activity that ended while another was uploading was not uploaded until the next launch; "Sync now" had no
   effect during the wait after a failure. Starting with a full storage says so instead of closing the app.
 - Synapse band contract 2.4: the band restarts its sequence counters at every
