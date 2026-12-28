@@ -8,6 +8,7 @@ import dev.averyn.metrics.DISTANCE_ALGORITHM_VERSION
 import dev.averyn.metrics.DistanceCandidates
 import dev.averyn.metrics.SPEED_ALGORITHM_VERSION
 import dev.averyn.metrics.TIME_ALGORITHM_VERSION
+import dev.averyn.sensors.SynapseProblem
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -21,9 +22,10 @@ import kotlinx.serialization.json.Json
  * (why the app's process ended, Android 11+), which the report itself does not carry; v7 adds, there too, the
  * `gpxCheck` (the app wrote the GPX of the activity and read it back), so that nobody has to send their route (S1);
  * v8 adds, there too, the `distances` (what `distance-v2` could be, S59); v9 adds the reason `BAND_FILE_FULL` and
- * counts the frames of a Synapse band that could not be stored.
+ * counts the frames of a Synapse band that could not be stored; v10 adds `band`, the counts of what the band said
+ * about itself.
  */
-const val DIAGNOSTICS_FORMAT_VERSION = "diagnostics-v9"
+const val DIAGNOSTICS_FORMAT_VERSION = "diagnostics-v10"
 
 /**
  * Aggregate quality/battery report for one completed activity (TDD-0001 F8), built by [ActivityRecorder]
@@ -69,6 +71,25 @@ data class DiagnosticsReport(
     val locationGaps: SignalGaps,
     /** The strap's numbers; null when no heart-rate sample was recorded (v5). */
     val heartRate: HeartRateDiagnostics?,
+    /** How the band behaved (v10): counts only, no measured value. Null when the activity has no file of a band. */
+    val band: BandDiagnostics? = null,
+)
+
+/**
+ * The band's side of a recording, so that a tester's report shows whether the link and the electrodes held. Counts of
+ * the feature frames, and the band's own counters from its last status record (null when none arrived).
+ */
+@Serializable
+data class BandDiagnostics(
+    val frames: Int,
+    /** Frames of an unknown version or cut short: received, never read. */
+    val unreadFrames: Int,
+    val problemFrames: Map<SynapseProblem, Int>,
+    val statusRecords: Int,
+    val firmwareBuild: Long?,
+    val ringOverflow: Long?,
+    val refusedNotifications: Long?,
+    val readErrors: Long?,
 )
 
 @Serializable
@@ -207,6 +228,7 @@ internal fun diagnosticsReport(
     locationGaps: SignalGaps,
     heartRateDiagnostics: HeartRateDiagnostics?,
     heartRate: String? = null,
+    band: BandDiagnostics? = null,
 ): DiagnosticsReport {
     val hours = metrics.elapsedMs / 3_600_000.0
     val drainPerHour =
@@ -247,6 +269,7 @@ internal fun diagnosticsReport(
         events = events,
         locationGaps = locationGaps,
         heartRate = heartRateDiagnostics,
+        band = band,
     )
 }
 

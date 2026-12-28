@@ -4,6 +4,11 @@ import dev.averyn.domain.ActivityState
 import dev.averyn.domain.LocationSample
 import dev.averyn.domain.Sport
 import dev.averyn.sensors.HeartRateSample
+import dev.averyn.sensors.SYNAPSE_FEATURE_FRAME_BYTES
+import dev.averyn.sensors.SYNAPSE_FEATURE_FRAME_VERSION
+import dev.averyn.sensors.SynapseHealth
+import dev.averyn.sensors.SynapseProblem
+import dev.averyn.sensors.encodeSynapseSidecarRecord
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -158,7 +163,7 @@ class DiagnosticsTest {
         recorder.onSample(sample(10_000, 45.001))
         val diag = recorder.stop(10_000, 11_000).diagnostics
 
-        assertEquals("diagnostics-v9", diag.formatVersion)
+        assertEquals("diagnostics-v10", diag.formatVersion)
         assertEquals(AlgorithmVersions("distance-v1", "time-v1", "speed-v1", "quality-v2"), diag.algorithms)
         assertEquals(
             listOf(
@@ -205,6 +210,31 @@ class DiagnosticsTest {
 
         assertEquals(live, rebuilt) // nothing was dropped before storing, so even droppedInputs matches
         assertEquals(null, store.diagnosticsOf("missing"))
+    }
+
+    @Test
+    fun theBandsFileIsCountedInTheReport() {
+        val recorder = ActivityRecorder(store)
+        recorder.start("a1", Sport.INDOOR, 0, 1_000)
+        recorder.stop(10_000, 11_000)
+        assertEquals(null, store.diagnosticsOf("a1")!!.band) // no band, no section
+
+        val frame = ByteArray(SYNAPSE_FEATURE_FRAME_BYTES)
+        frame[0] = SYNAPSE_FEATURE_FRAME_VERSION.toByte()
+        frame[1] = 0x02 // an electrode is off
+        frame[25] = (SynapseHealth.ECG or SynapseHealth.PPG or SynapseHealth.IMU).toByte()
+        val foreign = byteArrayOf(9, 0, 0)
+        for (data in listOf(frame, frame, foreign)) {
+            store.appendSynapse("a1", SynapseSidecarKind.FEATURES, encodeSynapseSidecarRecord(1L, data))
+        }
+
+        val band = store.diagnosticsOf("a1")!!.band!!
+
+        assertEquals(2, band.frames)
+        assertEquals(1, band.unreadFrames)
+        assertEquals(mapOf(SynapseProblem.LEAD_OFF to 2), band.problemFrames)
+        assertEquals(0, band.statusRecords)
+        assertEquals(null, band.firmwareBuild)
     }
 
     @Test

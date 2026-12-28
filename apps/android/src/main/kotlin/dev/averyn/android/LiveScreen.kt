@@ -134,6 +134,11 @@ internal fun LiveScreen(
             }
             if (paused) Chip(stringResource(R.string.live_paused))
         }
+        // An electrode that came off is worth knowing now, not on the page of the finished activity.
+        if (app.sensorPrefs.chosen?.isBand == true) {
+            val status by app.sensor.status.collectAsState()
+            BandProblems(status)
+        }
         Metric(
             stringResource(if (outdoor) R.string.live_moving_time else R.string.live_recording_time),
             formatDuration(shownMovingMs(snapshot.state, snapshot.metrics, nowMs - fixAtMs)),

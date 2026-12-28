@@ -38,6 +38,7 @@ import dev.averyn.android.ble.FoundSensor
 import dev.averyn.android.ble.SensorState
 import dev.averyn.android.ble.SensorStatus
 import dev.averyn.domain.ActivityState
+import dev.averyn.sensors.SynapseProblem
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long one search lasts: a scan that never ends would drain the phone of whoever leaves the page open. */
@@ -151,6 +152,9 @@ private fun ChosenSensorCard(
     Text(sensorStateText(status), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     status.bpm?.let { Text(stringResource(R.string.sensors_bpm, it), style = MaterialTheme.typography.headlineMedium) }
     status.batteryPercent?.let { Text(stringResource(R.string.sensors_battery, it)) }
+    if (status.charging == true) Text(stringResource(R.string.sensors_charging))
+    status.temperatureCelsius?.let { Text(stringResource(R.string.sensors_temperature, it)) }
+    BandProblems(status)
     if (status.state == SensorState.LOST || status.pairingFailed) {
         Button(onClick = { app.sensor.startPreview() }) { Text(stringResource(R.string.sensors_try_again)) }
     }
@@ -162,6 +166,26 @@ private fun ChosenSensorCard(
         }
     }
     TextButton(onClick = onForget) { Text(stringResource(R.string.sensors_forget)) }
+}
+
+/** What the band says is wrong with it, one line each, said aloud when it changes. */
+@Composable
+internal fun BandProblems(status: SensorStatus) {
+    status.problems.forEach { problem ->
+        val text =
+            when (problem) {
+                SynapseProblem.LEAD_OFF -> R.string.band_problem_lead_off
+                SynapseProblem.ECG_SIGNAL_ABSENT -> R.string.band_problem_ecg_absent
+                SynapseProblem.ECG_MISSING -> R.string.band_problem_ecg_missing
+                SynapseProblem.PPG_MISSING -> R.string.band_problem_ppg_missing
+                SynapseProblem.IMU_MISSING -> R.string.band_problem_imu_missing
+            }
+        Text(
+            stringResource(text),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
 }
 
 @Composable

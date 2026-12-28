@@ -426,4 +426,11 @@
     <string name="gap_restart">la band si è riavviata</string>
     <string name="gap_reconnect">scollegata</string>
     <string name="gap_more">e altri %1$d buchi</string>
+    <string name="sensors_charging">In carica</string>
+    <string name="sensors_temperature">Temperatura della pelle: %1$.1f °C</string>
+    <string name="band_problem_lead_off">Un elettrodo non tocca la pelle</string>
+    <string name="band_problem_ecg_absent">Nessun segnale ECG: controlla gli elettrodi e il cavo</string>
+    <string name="band_problem_ecg_missing">La band non trova il sensore ECG</string>
+    <string name="band_problem_ppg_missing">La band non trova il sensore del battito</string>
+    <string name="band_problem_imu_missing">La band non trova il sensore di movimento</string>
 </resources>
