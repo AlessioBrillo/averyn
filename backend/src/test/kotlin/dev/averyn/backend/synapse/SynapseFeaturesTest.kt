@@ -1,5 +1,7 @@
 package dev.averyn.backend.synapse
 
+import dev.averyn.analysis.FeatureConsent
+import dev.averyn.analysis.buildFeatures
 import dev.averyn.sensors.SynapseConsents
 import dev.averyn.sensors.SynapseFrameResult
 import dev.averyn.sensors.SynapseStress

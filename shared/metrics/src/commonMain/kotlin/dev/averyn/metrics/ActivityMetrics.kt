@@ -57,6 +57,15 @@ class ActivityMetrics {
         lastElapsedRealtimeMs = sample.elapsedRealtimeMs
     }
 
+    /**
+     * The time of an activity with no positions (ADR-0044): called when the recording starts and with every value of
+     * its sensor. All of it is moving time. Never called for the other sports, whose clock is their accepted fixes.
+     */
+    fun onTime(elapsedRealtimeMs: Long) {
+        if (firstElapsedRealtimeMs == null) firstElapsedRealtimeMs = elapsedRealtimeMs
+        lastElapsedRealtimeMs = maxOf(lastElapsedRealtimeMs, elapsedRealtimeMs)
+    }
+
     fun onPause(elapsedRealtimeMs: Long) {
         openPauseStartMs = elapsedRealtimeMs
         lastElapsedRealtimeMs = elapsedRealtimeMs

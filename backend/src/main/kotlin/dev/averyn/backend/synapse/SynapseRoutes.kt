@@ -1,5 +1,8 @@
 package dev.averyn.backend.synapse
 
+import dev.averyn.analysis.FeatureConsent
+import dev.averyn.analysis.SynapseRecording
+import dev.averyn.analysis.buildFeatures
 import dev.averyn.api.SynapseSummaryDto
 import dev.averyn.backend.activities.DEFAULT_REQUESTS_PER_MINUTE
 import dev.averyn.backend.activities.MAX_CONCURRENT_UPLOADS

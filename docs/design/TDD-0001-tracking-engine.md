@@ -68,7 +68,7 @@ Rule: everything in `shared/` is pure Kotlin and unit-testable on the JVM agains
 
 States: `IDLE, PREPARING, RECORDING, PAUSED, STOPPING, COMPLETED, FAILED`. Implemented in `shared/domain` (`ActivityState.transitionTo`).
 
-"Gps ready" (PREPARING → RECORDING) is a fix with accuracy ≤ 50 m and age ≤ 10 s (`isUsableFirstFix`, shared by both platforms). A coarse or cached fix is still stored as a raw sample but does not start the recording; the thresholds are provisional until the campaign (S1) gives cold-start data. The diagram below is unchanged.
+"Gps ready" (PREPARING → RECORDING) is a fix with accuracy ≤ 50 m and age ≤ 10 s (`isUsableFirstFix`, shared by both platforms). A coarse or cached fix is still stored as a raw sample but does not start the recording; the thresholds are provisional until the campaign (S1) gives cold-start data. The diagram below is unchanged. An **indoor** activity ([ADR-0044](../adr/0044-indoor-activities.md)) has no such wait: it goes from PREPARING to RECORDING at once, with the reason `USER`, and its clock is moved by the state events and by its heart rate, on the phone and in the replay alike.
 
 ```mermaid
 stateDiagram-v2

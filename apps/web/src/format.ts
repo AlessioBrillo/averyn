@@ -93,9 +93,16 @@ export function formatSport(sport: string): string {
       return t('walk')
     case 'HIKE':
       return t('hike')
+    case 'INDOOR':
+      return t('indoor')
     default:
       return sport.toLowerCase()
   }
+}
+
+/** The distance of an activity, or a dash for one recorded with no location (ADR-0044): it has none, not zero. */
+export function formatActivityDistance(a: { sport: string; distanceM: number }): string {
+  return a.sport === 'INDOOR' ? '—' : formatDistance(a.distanceM)
 }
 
 /** An altitude, in metres or feet. */

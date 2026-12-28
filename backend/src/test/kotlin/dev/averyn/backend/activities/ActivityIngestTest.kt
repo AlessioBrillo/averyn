@@ -16,6 +16,7 @@ import dev.averyn.backend.privacy.PrivacyZoneStore
 import dev.averyn.domain.LocationSample
 import dev.averyn.domain.Reason
 import dev.averyn.domain.Sport
+import dev.averyn.sensors.HeartRateSample
 import dev.averyn.tracking.ActivityRecorder
 import dev.averyn.tracking.ActivityStore
 import dev.averyn.tracking.CompletedActivity
@@ -54,6 +55,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Real PostgreSQL/PostGIS and a real S3 API (SeaweedFS, as in Compose) via Testcontainers: Docker is required. */
@@ -193,6 +195,31 @@ class ActivityIngestTest {
             assertContentEquals(rec.bytes, raw.get(key)) // byte for byte (ADR-0016)
             assertEquals(sha256(rec.bytes), scalar("SELECT raw_sha256 FROM activities"))
             assertEquals(6, scalar("SELECT ST_NPoints(track) FROM activities"))
+        }
+
+    /** ADR-0044: a heart rate and a duration, no position at all. */
+    @Test
+    fun anIndoorActivityIsStoredWithItsTimeAndHeartRateAndNoTrack() =
+        app {
+            val id = UUID.randomUUID()
+            val recorder = ActivityRecorder(ActivityStore(Path(dir.toString())))
+            recorder.start(id.toString(), Sport.INDOOR, 0, 1_700_000_000_000)
+            for (t in 1_000L..60_000L step 1_000L) {
+                recorder.onHeartRate(HeartRateSample(1_700_000_000_000 + t, t, 70))
+            }
+            recorder.stop(60_000, 1_700_000_060_000)
+
+            val response = upload(id, File(dir.toFile(), "$id.jsonl").readBytes())
+
+            assertEquals(HttpStatusCode.Created, response.status)
+            val summary = response.summary()
+            assertEquals("INDOOR", summary.sport)
+            assertEquals(60_000, summary.movingMs)
+            assertEquals(0.0, summary.distanceM)
+            assertEquals(70, summary.avgHrBpm)
+            assertEquals("UNKNOWN", summary.qualityGrade)
+            assertNull(scalar("SELECT track FROM activities"))
+            assertEquals(0L, scalar("SELECT count(*) FROM activity_best_efforts"))
         }
 
     @Test

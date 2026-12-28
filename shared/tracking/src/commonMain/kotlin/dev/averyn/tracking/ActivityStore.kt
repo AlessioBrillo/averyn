@@ -71,6 +71,10 @@ data class ActivityMetadata(
     val buildId: String? = null,
     /** [ALTITUDE_WGS84], or null when `altitudeM` is above the sea. Text, so an old reader survives a new value. */
     val altitudeDatum: String? = null,
+    /** The sensor chosen when it started, as it describes itself (ADR-0042). Never its serial number, name or address. */
+    val sensorMaker: String? = null,
+    val sensorModel: String? = null,
+    val sensorFirmware: String? = null,
 )
 
 /** The value of [ActivityMetadata.altitudeDatum] of a phone that reports the height over the ellipsoid. */
@@ -84,6 +88,9 @@ data class RecordingOrigin(
     val appVersion: String?,
     val buildId: String?,
     val altitudeDatum: String?,
+    val sensorMaker: String? = null,
+    val sensorModel: String? = null,
+    val sensorFirmware: String? = null,
 )
 
 /**

@@ -108,14 +108,19 @@ export function ActivityDetail({
 
   const { activity } = loaded
   const rate = formatRate(activity.sport, activity)
-  const metrics: [string, string][] = [
+  // Recorded with no location (ADR-0044): the numbers of a track are not zero there, they do not exist.
+  const indoor = activity.sport === 'INDOOR'
+  const trackMetrics: [string, string][] = [
     [t('Distance'), formatDistance(activity.distanceM)],
-    [t('Moving time'), formatDuration(activity.movingMs)],
-    [t('Elapsed time'), formatDuration(activity.elapsedMs)],
-    [t('Paused'), formatDuration(activity.pausedMs)],
     [t('Stationary'), formatDuration(activity.stationaryMs)],
     [rate.label, rate.value],
     [t('GPS quality'), formatQuality(activity.qualityGrade)],
+  ]
+  const metrics: [string, string][] = [
+    [indoor ? t('Recording time') : t('Moving time'), formatDuration(activity.movingMs)],
+    [t('Elapsed time'), formatDuration(activity.elapsedMs)],
+    [t('Paused'), formatDuration(activity.pausedMs)],
+    ...(indoor ? [] : trackMetrics),
     [t('Unreadable records'), String(activity.droppedRecords)],
     ...(activity.avgHrBpm > 0
       ? [
@@ -142,7 +147,8 @@ export function ActivityDetail({
       {activity.finalState === 'FAILED' && (
         <p role="status">{t('Recording ended unexpectedly; this is what was captured before it stopped.')}</p>
       )}
-      {line ? <TrackMap track={loaded.track} mapStyleUrl={mapStyleUrl} /> : <p>{t('No track: fewer than two usable GPS points.')}</p>}
+      {line && <TrackMap track={loaded.track} mapStyleUrl={mapStyleUrl} />}
+      {!line && !indoor && <p>{t('No track: fewer than two usable GPS points.')}</p>}
       {start &&
         (hidingStart ? (
           <AddZone {...start} onUnauthorized={onUnauthorized} onDone={() => setHidingStart(false)} />

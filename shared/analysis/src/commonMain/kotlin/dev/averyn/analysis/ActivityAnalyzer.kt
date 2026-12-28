@@ -58,7 +58,11 @@ fun analyzeActivity(
     totals: ActivitySnapshot,
 ): ActivityAnalysis {
     val splitLength = splitLengthMeters(sport)
-    val origin = segments.firstOrNull()?.firstOrNull()?.elapsedRealtimeMs ?: 0L
+    // With no positions (an indoor activity) the series start at the first heart rate.
+    val origin =
+        segments.firstOrNull()?.firstOrNull()?.elapsedRealtimeMs
+            ?: heartRate.firstOrNull()?.elapsedRealtimeMs
+            ?: 0L
 
     // The track is built once: the splits, the elevation, the series and the best efforts all read the same
     // distance, the same time and the same samples.

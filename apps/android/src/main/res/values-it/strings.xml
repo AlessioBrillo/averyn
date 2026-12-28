@@ -385,4 +385,5 @@
     <string name="consents_withdraw_title">Smettere di registrare “%1$s”?</string>
     <string name="consents_withdraw_text">Quanto già registrato di questo tipo viene eliminato da questo telefono e, se ne hai uno, dal tuo account. Le attività restano.</string>
     <string name="consents_withdraw">Smetti ed elimina</string>
+    <string name="sport_indoor">Al chiuso</string>
 </resources>

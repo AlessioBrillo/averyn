@@ -1139,7 +1139,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         clientActivityId: { type: string, format: uuid }
-        sport: { type: string, enum: [RUN, RIDE, WALK, HIKE] }
+        sport: { type: string, enum: [RUN, RIDE, WALK, HIKE, INDOOR], description: "INDOOR is recorded from a sensor alone (ADR-0044): the distance is 0, the pace null, the GPS quality UNKNOWN, and there is no track" }
         startedAt: { type: string, format: date-time }
         finalState: { type: string, enum: [COMPLETED, FAILED] }
         distanceM: { type: number }
@@ -1250,7 +1250,7 @@ components:
       type: object
       required: [sport, targets]
       properties:
-        sport: { type: string, enum: [RUN, RIDE, WALK, HIKE] }
+        sport: { type: string, enum: [RUN, RIDE, WALK, HIKE, INDOOR], description: "INDOOR is recorded from a sensor alone (ADR-0044): the distance is 0, the pace null, the GPS quality UNKNOWN, and there is no track" }
         targets:
           type: array
           items: { $ref: "#/components/schemas/RecordTarget" }

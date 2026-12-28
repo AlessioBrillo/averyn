@@ -37,6 +37,58 @@ class ActivityRecorderTest {
         lat: Double,
     ) = LocationSample(elapsedMs, elapsedMs, lat, 0.0, 5.0)
 
+    // ADR-0044: no position ever arrives, so the sensor is what moves the clock of the activity.
+    private fun indoor(
+        recorder: ActivityRecorder,
+        untilMs: Long = 60_000,
+    ) {
+        recorder.start("in", Sport.INDOOR, 10_000, 1_000_000)
+        for (t in 1_000L..untilMs step 1_000L) {
+            recorder.onHeartRate(HeartRateSample(1_000_000 + t, 10_000 + t, 60))
+        }
+    }
+
+    @Test
+    fun anIndoorActivityRecordsAtOnceAndItsTimeComesFromTheSensor() {
+        val recorder = ActivityRecorder(store)
+        indoor(recorder)
+        assertEquals(ActivityState.RECORDING, recorder.currentState)
+        assertEquals(60_000, recorder.snapshot().metrics.elapsedMs)
+
+        recorder.pause(70_000, 1_060_000)
+        recorder.onHeartRate(HeartRateSample(1_070_000, 80_000, 60)) // stored, not counted
+        recorder.resume(90_000, 1_080_000)
+        val live = recorder.stop(100_000, 1_090_000)
+
+        assertEquals(90_000, live.metrics.elapsedMs)
+        assertEquals(20_000, live.metrics.pausedMs)
+        assertEquals(70_000, live.metrics.movingMs)
+        assertEquals(0.0, live.metrics.distanceM)
+        assertEquals(null, live.metrics.paceSecPerKm)
+        assertEquals(QualityGrade.UNKNOWN, live.quality.grade)
+        assertEquals(live.metrics, replay(store, "in").metrics.snapshot(), "the server must get the same numbers")
+    }
+
+    @Test
+    fun anIndoorActivityKilledIsRecoveredUpToItsLastHeartRate() {
+        indoor(ActivityRecorder(store), untilMs = 600_000)
+
+        val recovered = ActivityRecorder(store)
+        recovered.recover("in", nowElapsedRealtimeMs = 640_000, nowTimeMs = 1_630_000)
+
+        assertEquals(ActivityState.RECORDING, recovered.currentState)
+        assertEquals(600_000, recovered.snapshot().metrics.elapsedMs)
+        assertEquals(1_600_000, recovered.lastKnownTimeMs)
+        val done = recovered.stop(recovered.lastKnownElapsedRealtimeMs, recovered.lastKnownTimeMs)
+        assertEquals(600_000, done.metrics.elapsedMs)
+        assertEquals(
+            1_600_000,
+            done.diagnostics.recoveryGaps
+                .single()
+                .lastSampleBeforeMs,
+        )
+    }
+
     @Test
     fun theTimeSinceTheStartIgnoresTheWallClockAndGoesOnAfterAKillAndAReboot() {
         val recorder = ActivityRecorder(store)

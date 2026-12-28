@@ -1,4 +1,4 @@
-package dev.averyn.backend.synapse
+package dev.averyn.analysis
 
 import dev.averyn.api.SynapseChannelDto
 import dev.averyn.api.SynapseGapDto
@@ -11,10 +11,12 @@ import dev.averyn.sensors.SynapseRawOutcome
 import dev.averyn.sensors.SynapseRawSession
 import dev.averyn.sensors.SynapseRawStream
 import dev.averyn.sensors.SynapseStreamInfo
-import dev.averyn.sensors.readSynapseSidecar
+import dev.averyn.sensors.forEachSynapseRecord
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sqrt
 
 /**
  * A raw sidecar read once, ready to be windowed (ADR-0030, level L1R).
@@ -40,18 +42,17 @@ class SynapseRecording private constructor(
         val channels: Int,
         val rateHz: Int,
     ) {
+        /** Empty when the stream was only counted ([read]). */
         val values = IntList()
-        val samples: Int get() = values.size / channels
+        var samples = 0
         val endMs: Double get() = startMs + samples * 1000.0 / rateHz
-        private val levels = mutableListOf<Level>()
+        private val finest by lazy { Level.of(values, channels) }
 
         /** Level `k` summarises `10^k` samples per bucket; level 0 is the signal. Built when first asked for. */
-        @Synchronized
         fun level(k: Int): Level {
-            while (levels.size <= k) {
-                levels += if (levels.isEmpty()) Level.of(values, channels) else levels.last().coarser()
-            }
-            return levels[k]
+            var level = finest
+            repeat(k) { level = level.coarser }
+            return level
         }
     }
 
@@ -62,7 +63,10 @@ class SynapseRecording private constructor(
     ) {
         val buckets: Int get() = min[0].size
 
-        fun coarser(): Level {
+        /** Ten buckets in one. `lazy` because two requests of a server can ask for it at once. */
+        val coarser: Level by lazy { summarised() }
+
+        private fun summarised(): Level {
             val n = (buckets + 9) / 10
             val lo = Array(min.size) { IntArray(n) }
             val hi = Array(min.size) { IntArray(n) }
@@ -97,6 +101,7 @@ class SynapseRecording private constructor(
 
     private class StreamData(
         val info: SynapseStreamInfo,
+        val kept: Boolean,
         val segments: MutableList<Segment> = mutableListOf(),
         val gaps: MutableList<SynapseGapDto> = mutableListOf(),
         var frames: Int = 0,
@@ -140,7 +145,7 @@ class SynapseRecording private constructor(
     /**
      * The part of [stream] between [fromMs] and [toMs] (milliseconds since the recording began), at the finest level
      * that keeps each segment under [maxPoints] buckets. Values are in the contract's display unit. Null for a stream
-     * that was not recorded.
+     * that was not recorded, or was only counted.
      */
     fun window(
         stream: SynapseRawStream,
@@ -148,7 +153,7 @@ class SynapseRecording private constructor(
         toMs: Long,
         maxPoints: Int,
     ): SynapseWindowDto? {
-        val data = streams[stream] ?: return null
+        val data = streams[stream]?.takeIf { it.kept } ?: return null
         val info = data.info
         val scale = info.displayPerWire
         val segments =
@@ -185,6 +190,38 @@ class SynapseRecording private constructor(
         )
     }
 
+    /** The beats of the ECG, stretch by stretch; empty when the ECG was not recorded or only counted. */
+    fun ecgBeats(): List<BeatStretch> {
+        val ecg = streams[SynapseRawStream.ECG]?.takeIf { it.kept } ?: return emptyList()
+        return ecg.segments.map { s ->
+            val samples = DoubleArray(s.samples) { s.values[it * s.channels].toDouble() }
+            val beats = rPeaks(samples, s.rateHz)
+            BeatStretch(s.startMs, s.endMs, DoubleArray(beats.size) { s.startMs + beats[it] * 1000.0 / s.rateHz })
+        }
+    }
+
+    /** The spread of the acceleration between two instants, in mg; null when it was not recorded there. */
+    fun motionMg(
+        fromMs: Long,
+        toMs: Long,
+    ): Double? {
+        val acc = streams[SynapseRawStream.ACC]?.takeIf { it.kept } ?: return null
+        val norms = mutableListOf<Double>()
+        for (s in acc.segments) {
+            for (i in 0 until s.samples) {
+                val at = s.startMs + i * 1000.0 / s.rateHz
+                if (at < fromMs || at >= toMs) continue
+                norms +=
+                    sqrt(
+                        (0 until s.channels).sumOf { (s.values[i * s.channels + it] * acc.info.displayPerWire).pow(2) },
+                    )
+            }
+        }
+        if (norms.isEmpty()) return null
+        val mean = norms.average()
+        return sqrt(norms.sumOf { (it - mean).pow(2) } / norms.size)
+    }
+
     companion object {
         /** A value the band marked "not available": out of the buckets, and null on the way out. */
         private const val NOT_AVAILABLE = Int.MIN_VALUE
@@ -200,20 +237,25 @@ class SynapseRecording private constructor(
         /**
          * Reads a raw sidecar. Never throws on a damaged file: a cut tail is ignored, a refused frame is counted in
          * [invalidFrames], and a stream the contract does not describe for display (TEMP, SYNC) is counted but not shown.
+         *
+         * [keep] names the streams whose samples are held in memory, all of them when null. A phone keeps the one it
+         * draws, or none for the [summary] alone: five hours of ECG are 40 MB, and all the streams are much more.
          */
-        fun read(sidecar: ByteArray): SynapseRecording {
-            val file = readSynapseSidecar(sidecar)
+        fun read(
+            sidecar: ByteArray,
+            keep: Set<SynapseRawStream>? = null,
+        ): SynapseRecording {
             val session = SynapseRawSession()
             val data = linkedMapOf<SynapseRawStream, StreamData>()
             var lastMs = 0L
-            for (record in file.records) {
-                val receivedMs = record.receivedNanos / 1_000_000
+            forEachSynapseRecord(sidecar) { receivedNanos, frame ->
+                val receivedMs = receivedNanos / 1_000_000
                 lastMs = max(lastMs, receivedMs)
-                val outcome = session.onFrame(record.frame)
-                if (outcome !is SynapseRawOutcome.Accepted) continue
+                val outcome = session.onFrame(frame)
+                if (outcome !is SynapseRawOutcome.Accepted) return@forEachSynapseRecord
                 val header = outcome.header
-                val info = SYNAPSE_STREAMS[header.stream] ?: continue
-                val s = data.getOrPut(header.stream) { StreamData(info) }
+                val info = SYNAPSE_STREAMS[header.stream] ?: return@forEachSynapseRecord
+                val s = data.getOrPut(header.stream) { StreamData(info, keep == null || header.stream in keep) }
                 val samples = header.valueCount / info.channels
                 val frameMs = samples * 1000.0 / info.rateHz
                 val startMs = receivedMs - frameMs
@@ -244,8 +286,11 @@ class SynapseRecording private constructor(
                 val seg = s.segments.last()
                 // The contract sends -1 on the POWER battery channel when the rail is not a LiPo cell (USB).
                 val battery = if (header.stream == SynapseRawStream.POWER) info.channelNames.indexOf("battery") else -1
-                outcome.values.forEachIndexed { i, v ->
-                    seg.values.add(if (i % info.channels == battery && v < 0) NOT_AVAILABLE else v)
+                seg.samples += samples
+                if (s.kept) {
+                    outcome.values.forEachIndexed { i, v ->
+                        seg.values.add(if (i % info.channels == battery && v < 0) NOT_AVAILABLE else v)
+                    }
                 }
                 s.frames++
                 s.values += header.valueCount
@@ -264,7 +309,7 @@ class SynapseRecording private constructor(
 }
 
 /** A growable list of ints without boxing: a 500 Hz stream is millions of them. */
-internal class IntList {
+private class IntList {
     private var data = IntArray(1024)
     var size = 0
         private set

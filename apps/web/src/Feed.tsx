@@ -5,7 +5,7 @@ import { Avatar } from './Avatar'
 import { FindByHandle } from './FindByHandle'
 import { ReportForm } from './ReportForm'
 import { defaultTitle, drawingPath } from './feedRules'
-import { formatDateTime, formatDistance, formatDuration, formatPace } from './format'
+import { formatDateTime, formatActivityDistance, formatDuration, formatPace } from './format'
 import { t } from './i18n'
 
 /** The caller's activities and those of the people they follow, newest first (TDD-0019). */
@@ -93,7 +93,7 @@ export function Feed({ open, onUnauthorized }: { open: (to: string) => void; onU
             <h3>{link(own ? `/activities/${a.id}` : `/users/${owner.id}/activities/${a.id}`, title)}</h3>
             {a.description && <p style={{ whiteSpace: 'pre-line' }}>{a.description}</p>}
             <p>
-              {formatDistance(a.distanceM)} · {formatDuration(a.movingMs)} · {formatPace(a.paceSecPerKm)}
+              {formatActivityDistance(a)} · {formatDuration(a.movingMs)} · {formatPace(a.paceSecPerKm)}
             </p>
             {path && (
               <svg width={120} height={80} viewBox="-2 -2 124 84" aria-hidden="true">

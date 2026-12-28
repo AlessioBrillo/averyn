@@ -12,7 +12,7 @@ import {
 } from './api'
 import { Avatar } from './Avatar'
 import { ReportForm } from './ReportForm'
-import { formatDate, formatDistance, formatDuration, formatPace, formatSport } from './format'
+import { formatActivityDistance, formatDate, formatDuration, formatPace, formatSport } from './format'
 import { t } from './i18n'
 import { followAction } from './social'
 
@@ -132,7 +132,7 @@ export function UserPage({
                 >
                   {formatDate(a.startedAt)} · {formatSport(a.sport)}
                 </a>{' '}
-                · {formatDistance(a.distanceM)} ·{' '}
+                · {formatActivityDistance(a)} ·{' '}
                 {formatDuration(a.movingMs)} · {formatPace(a.paceSecPerKm)}{a.title ? ` · ${a.title}` : ''}{' '}
                 {card.relation !== 'self' && <button onClick={() => setReporting({ activityId: a.id })}>{t('Report')}</button>}
               </li>

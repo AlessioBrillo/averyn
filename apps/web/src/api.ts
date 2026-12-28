@@ -23,7 +23,7 @@ export interface ClientConfig {
 export interface ActivitySummary {
   id: string
   clientActivityId: string
-  sport: 'RUN' | 'RIDE' | 'WALK' | 'HIKE'
+  sport: 'RUN' | 'RIDE' | 'WALK' | 'HIKE' | 'INDOOR'
   startedAt: string
   finalState: 'COMPLETED' | 'FAILED'
   distanceM: number

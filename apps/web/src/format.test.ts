@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'vitest'
 import {
+  formatActivityDistance,
   formatDate,
   formatDateTime,
   formatDistance,
@@ -31,6 +32,8 @@ test('duration as h:mm:ss', () => {
 
 test('pace rounds to whole seconds without showing 60', () => {
   expect(formatPace(300)).toBe('5:00 /km')
+  expect(formatActivityDistance({ sport: 'INDOOR', distanceM: 0 })).toBe('—')
+  expect(formatActivityDistance({ sport: 'RUN', distanceM: 0 })).toBe(formatDistance(0))
   expect(formatPace(359.6)).toBe('6:00 /km')
   expect(formatPace(null)).toBe('—')
 })

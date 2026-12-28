@@ -61,7 +61,8 @@ private fun newestOf(
         if (newest.state == ActivityState.STOPPING) {
             ResumeAction.RESUME_NOW
         } else {
-            resumeAction(gapMs, hasPrecisePermission)
+            // An indoor activity does not use the location, so a phone that withholds it can still go on (ADR-0044).
+            resumeAction(gapMs, hasPrecisePermission || !newest.metadata.sport.usesLocation)
         }
     return ResumeDecision(newest.metadata, newest.state, gapMs, action)
 }

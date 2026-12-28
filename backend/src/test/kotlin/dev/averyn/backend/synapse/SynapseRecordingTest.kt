@@ -1,5 +1,6 @@
 package dev.averyn.backend.synapse
 
+import dev.averyn.analysis.SynapseRecording
 import dev.averyn.sensors.SynapseRawStream
 import dev.averyn.sensors.encodeSynapseSidecarRecord
 import dev.averyn.sensors.readSynapseSidecar
@@ -34,6 +35,20 @@ class SynapseRecordingTest {
         assertEquals(1, streams.getValue("acc").outOfOrder)
         assertEquals(mapOf("unknown_version" to 1), recording.invalidFrames)
         assertTrue(recording.durationMs in 59_000..61_000, "a minute: ${recording.durationMs}")
+    }
+
+    /** What a phone does: the same account, with the samples of the one stream it draws. */
+    @Test
+    fun aRecordingReadForOneStreamGivesTheSameSummaryAndThatStream() {
+        val bytes = resource("session_60s.synapse-raw.bin")
+        val ecg = SynapseRecording.read(bytes, keep = setOf(SynapseRawStream.ECG))
+
+        assertEquals(recording.summary(), ecg.summary())
+        assertEquals(
+            recording.window(SynapseRawStream.ECG, 0, 60_000, 500),
+            ecg.window(SynapseRawStream.ECG, 0, 60_000, 500),
+        )
+        assertNull(ecg.window(SynapseRawStream.PPG, 0, 60_000, 500), "counted, not kept")
     }
 
     @Test
