@@ -51,18 +51,19 @@ s_reboot() {
     raw | "$python" "$here/check.py" --expect "$start $back $end" --min-samples 15 --min-after 5 --kill-at "$at" --reboot
 }
 s_gpsoff() {
-  record && adb shell settings put secure location_mode 0; sleep 4; adb shell settings put secure location_mode 3; sleep 2
+  record && location off; sleep 4; location on; sleep 2
   tap Resume && sleep 10 && finish &&
     raw | "$python" "$here/check.py" --expect "$start PAUSED:PROVIDER_DISABLED RECORDING:USER $end" --min-samples 15
 }
 # Start with the location off says so and records nothing; with the location on again the same button records.
 s_gpsoffstart() {
-  adb shell settings put secure location_mode 0; sleep 2; tap Run && ui | grep -F '"Location settings"' > /dev/null || return 1
-  adb shell settings put secure location_mode 3; sleep 2
+  location off; sleep 2; tap Run && ui | grep -F '"Location settings"' > /dev/null || return 1
+  location on; sleep 2
   record && finish && raw | "$python" "$here/check.py" --expect "$start $end" --min-samples 10
 }
 s_offline() {
-  adb shell cmd connectivity airplane-mode enable; sleep 2
+  adb shell cmd connectivity airplane-mode enable; sleep 4
+  adb shell dumpsys connectivity | grep -i "active default network: none" > /dev/null || { echo "  FAIL still online (an image before API 30 has no such command)" >&2; return 1; }
   record && finish && raw | "$python" "$here/check.py" --expect "$start $end" --min-samples 10
 }
 # The browser comes back from a sign-in nobody asked for: the app must take it, not end (the log below is the check).
@@ -82,8 +83,10 @@ for name in "$@"; do
   [ "$(type -t "s_$name")" = function ] || { echo "unknown scenario: $name (${all[*]})" >&2; exit 64; }
   adb logcat -c
   if fresh && "s_$name"; then verdict=ok; else verdict=FAIL; fi
-  if adb logcat -d -s AndroidRuntime:E ActivityManager:E | grep -E "FATAL EXCEPTION|ANR in $pkg" > /dev/null; then
-    adb logcat -d -s AndroidRuntime:E ActivityManager:E | head -n 12; verdict=FAIL
+  sleep 3 # the summary draws its map after the finish: a crash there comes late
+  # The last pattern is a crash in native code, the map's for one: it leaves no Java exception.
+  if adb logcat -d -s AndroidRuntime:E ActivityManager:E DEBUG:F | grep -E "FATAL EXCEPTION|ANR in $pkg|>>> $pkg <<<" > /dev/null; then
+    adb logcat -d -s AndroidRuntime:E ActivityManager:E DEBUG:F | head -n 12; verdict=FAIL
   fi
   restore
   [ "$verdict" = ok ] || failed=1

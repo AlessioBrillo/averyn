@@ -137,10 +137,13 @@ private fun FeedList(
 }
 
 @Composable
-private fun RouteDrawing(line: List<List<List<Double>>>) {
+internal fun RouteDrawing(
+    line: List<List<List<Double>>>,
+    modifier: Modifier = Modifier.width(120.dp).height(80.dp),
+) {
     if (line.isEmpty()) return
     val color = LocalContentColor.current
-    Canvas(Modifier.width(120.dp).height(80.dp)) {
+    Canvas(modifier) {
         val path = Path()
         routeDrawing(line, size.width, size.height).forEach { points ->
             points.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(x, y) else path.lineTo(x, y) }

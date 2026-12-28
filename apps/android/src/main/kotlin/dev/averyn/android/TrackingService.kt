@@ -270,7 +270,9 @@ class TrackingService : Service() {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                 ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) ==
                 PackageManager.PERMISSION_GRANTED
-        val sensorOnly = hasBluetooth && (indoor || !hasPreciseLocation())
+        // Before Android 12 the search for the sensor is a use of the location: indoors too, where it is allowed.
+        val scanIsLocation = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+        val sensorOnly = hasBluetooth && (!hasPreciseLocation() || (indoor && !scanIsLocation))
         val location = if (sensorOnly) 0 else ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
         val device = if (hasBluetooth) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
         return location or device

@@ -353,6 +353,7 @@
     <string name="sensors_text">Averyn si collega solo alla fascia o alla band che scegli qui. Senza sensore, tutto il resto funziona lo stesso.</string>
     <string name="sensors_recording">Puoi cambiare sensore quando l’attività è finita.</string>
     <string name="sensors_need_bluetooth">Per trovare il sensore, Averyn ha bisogno del Bluetooth acceso e del permesso di usarlo.</string>
+    <string name="sensors_need_location">Su questa versione di Android, per trovare un dispositivo Bluetooth serve anche la posizione: consentila e tienila accesa. Un’attività Indoor non registra comunque la posizione.</string>
     <string name="sensors_allow">Consenti il Bluetooth</string>
     <string name="sensors_searching">Cerco i sensori… Indossa la fascia o la band: molte si accendono solo a contatto con la pelle.</string>
     <string name="sensors_none">Nessun sensore trovato. Controlla che sia indossato, carico e non collegato a un’altra app o a un orologio.</string>

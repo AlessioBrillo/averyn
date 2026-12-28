@@ -1,5 +1,6 @@
 package dev.averyn.android
 
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
@@ -17,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -50,13 +53,17 @@ private const val CAMERA_PADDING_PX = 48
 private const val OFFLINE_STYLE =
     """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#eceff1"}}]}"""
 
+/** The map library needs OpenGL ES 3 and ends the app without it; Android 8 asks a phone for version 2 only. */
+private fun canDrawMaps(context: Context): Boolean =
+    context.getSystemService(ActivityManager::class.java).deviceConfigurationInfo.reqGlEsVersion >= 0x30000
+
 /**
  * The track of an activity on a map (TDD-0012): one line per recording interval, so a pause is a break, with the
  * camera fitted to it. The map is a picture, not a tool: its gestures are off, so that it does not trap the
  * scrolling of the screen it sits in.
  *
  * [styleUrl] is the style of the server (`mapStyleUrl`): whoever serves it sees the area looked at. Null (no server)
- * draws the line on a plain background, with no request to anyone.
+ * draws the line on a plain background, with no request to anyone. A phone that cannot draw maps shows the line alone.
  */
 @Composable
 internal fun TrackMapView(
@@ -65,6 +72,13 @@ internal fun TrackMapView(
 ) {
     val context = LocalContext.current
     val description = stringResource(R.string.map_description)
+    if (!canDrawMaps(context)) {
+        RouteDrawing(
+            track.lines,
+            Modifier.fillMaxWidth().height(240.dp).semantics { contentDescription = description },
+        )
+        return
+    }
     val lifecycle = (LocalActivity.current as ComponentActivity).lifecycle
     val mapView =
         remember {
@@ -168,6 +182,7 @@ internal suspend fun trackMapPicture(
     width: Int,
     height: Int,
 ): Bitmap? {
+    if (!canDrawMaps(context)) return null
     MapLibre.getInstance(context)
     val style =
         Style

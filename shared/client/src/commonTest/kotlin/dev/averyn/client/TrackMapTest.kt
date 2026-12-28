@@ -85,6 +85,7 @@ class TrackMapTest {
         assertEquals(45.5, map.maxLatitude)
         assertEquals(9.1, map.minLongitude)
         assertEquals(9.3, map.maxLongitude)
+        assertEquals(listOf(listOf(listOf(9.1, 45.4), listOf(9.3, 45.5))), map.lines)
     }
 
     @Test
