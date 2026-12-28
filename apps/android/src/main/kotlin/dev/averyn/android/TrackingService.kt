@@ -390,6 +390,7 @@ class TrackingService : Service() {
         chosen.onSample = { sample -> mainHandler.post { app.feedHeartRate(sample) } }
         chosen.onRrInterval = { rr -> mainHandler.post { app.feedRrInterval(rr) } }
         chosen.onInvalid = { mainHandler.post { app.feedInvalidHeartRate() } }
+        chosen.onDropped = { reason -> mainHandler.post { recorder.recordDroppedInput(reason) } }
         hrScope.launch { chosen.start(recorder.currentActivityId ?: "") }
     }
 

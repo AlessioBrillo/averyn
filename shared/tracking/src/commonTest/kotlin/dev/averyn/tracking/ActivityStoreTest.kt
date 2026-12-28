@@ -352,6 +352,23 @@ class ActivityStoreTest {
     }
 
     @Test
+    fun aBandFrameThatDoesNotFitOrCannotBeWrittenIsCountedAndNeverThrows() {
+        val dropped = mutableListOf<DroppedInputReason>()
+        val features = SynapseSidecarKind.FEATURES
+        val sink = store.synapseSink("a1", features) { dropped += it }
+        assertTrue(store.appendSynapse("a1", features, ByteArray(features.maxBytes.toInt() - 1)))
+
+        sink.append(byteArrayOf(1)) // the last byte that fits
+        sink.append(byteArrayOf(2))
+        assertEquals(listOf(DroppedInputReason.BAND_FILE_FULL), dropped)
+
+        // A directory in the way: nothing can be written.
+        SystemFileSystem.createDirectories(Path(dir, "a2.synapse.bin"))
+        store.synapseSink("a2", features) { dropped += it }.append(byteArrayOf(1))
+        assertEquals(listOf(DroppedInputReason.BAND_FILE_FULL, DroppedInputReason.STORAGE_WRITE_FAILED), dropped)
+    }
+
+    @Test
     fun aSynapseSidecarIsAppendedReadAndDeletedPerKind() {
         assertFalse(store.hasSynapse("a1", SynapseSidecarKind.FEATURES))
         assertTrue(store.appendSynapse("a1", SynapseSidecarKind.FEATURES, byteArrayOf(1, 2)))

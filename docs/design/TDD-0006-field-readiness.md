@@ -129,6 +129,10 @@ Additive over v6 (`diagnostics-v7`), Android only for now. S1 asks for a valid G
 
 Additive over v7 (`diagnostics-v8`), Android only for now. `distances`, next to `report`: the metres of each candidate of [distance.md](../metrics/distance.md#candidates-for-distance-v2), the median accuracy and the share of the fixes with a speed. Computed from the file when the report is exported, never while recording, and shown nowhere: the numbers on the screens are `distance-v1`. It holds totals and no coordinate, so the walk of any tester helps to choose.
 
+### 5.5.5 Diagnostics v9: what a band sent and the phone could not store
+
+Additive over v8 (`diagnostics-v9`). `droppedInputs` also counts the frames of a Synapse band that were received and not stored: `BAND_FILE_FULL` when the sidecar has reached the size the server accepts, `STORAGE_WRITE_FAILED` when the phone could not write. Before, the first was silent and the second could end the app during a recording.
+
 A FAILED activity has no diagnostics report: `ActivityRecorder.fail` has no `CompletedActivity` to attach one to, and the counters of a failed run are only in the file (a `ponytail:` in `ActivityRecorder.fail` says so). A report for a failed run is needed only when the history view shows one.
 
 ### 5.6 History and export (R8)

@@ -8,6 +8,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Android allows one GATT operation at a time: a second descriptor or characteristic write issued before the
@@ -41,6 +42,15 @@ internal class GattStepper {
     /** To be called from the GATT callback that ends the running step. */
     fun done(success: Boolean) {
         current?.complete(success)
+    }
+}
+
+/** Runs a block the first time only, from whichever callback comes first. One per connection. */
+internal class Once {
+    private val done = AtomicBoolean(false)
+
+    fun run(block: () -> Unit) {
+        if (done.compareAndSet(false, true)) block()
     }
 }
 

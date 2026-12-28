@@ -774,11 +774,43 @@ class ActivityStore(
         return true
     }
 
-    /** Where a [dev.averyn.sensors.SynapseRecorder] writes one kind of this activity's sidecar. */
+    /** The sink of iOS, which does not count what it loses yet. An overload: Swift does not see default arguments. */
     fun synapseSink(
         activityId: String,
         kind: SynapseSidecarKind,
-    ): SynapseSidecarSink = SynapseSidecarSink { appendSynapse(activityId, kind, it) }
+    ): SynapseSidecarSink = synapseSink(activityId, kind) {}
+
+    /**
+     * Where a [dev.averyn.sensors.SynapseRecorder] writes one kind of this activity's sidecar. It never throws: it is
+     * called from a Bluetooth callback, where an exception would end the process and the recording with it. A record
+     * that is not stored is reported to [onDropped].
+     *
+     * A write that failed halfway leaves a cut record, and the next one would be read as its rest: from there on
+     * nothing more is written, and every record is counted.
+     */
+    fun synapseSink(
+        activityId: String,
+        kind: SynapseSidecarKind,
+        onDropped: (DroppedInputReason) -> Unit,
+    ): SynapseSidecarSink {
+        val path = pathForSynapse(activityId, kind)
+
+        fun size() = SystemFileSystem.metadataOrNull(path)?.size ?: 0L
+        var torn = false
+        return SynapseSidecarSink { record ->
+            val before = size()
+            try {
+                if (torn) {
+                    onDropped(DroppedInputReason.STORAGE_WRITE_FAILED)
+                } else if (!appendSynapse(activityId, kind, record)) {
+                    onDropped(DroppedInputReason.BAND_FILE_FULL)
+                }
+            } catch (_: IOException) {
+                torn = size() != before
+                onDropped(DroppedInputReason.STORAGE_WRITE_FAILED)
+            }
+        }
+    }
 
     /** Whether the activity has a non-empty sidecar of this kind. */
     fun hasSynapse(

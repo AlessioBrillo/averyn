@@ -592,7 +592,8 @@ class SocialTest {
             assertEquals(shown - gone + own, feed(bob).ids())
 
             val body = get("/v1/feed") { bearerAuth(bob) }.bodyAsText()
-            assertFalse(body.contains("HrBpm") || body.contains("hrSource") || body.contains("187"), body)
+            // As a value: the digits alone can be part of an id or of a time.
+            assertFalse(body.contains("HrBpm") || body.contains("hrSource") || body.contains(":187"), body)
 
             // Newest first, and the cursor walks the whole list once.
             val first = feed(bob, "?limit=1")
