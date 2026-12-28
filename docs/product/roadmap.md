@@ -74,7 +74,7 @@ Optional third-party sensor integration. The rules are [ADR-0010](../adr/0010-ec
 | L0 | The band as a standard HR strap (`0x180D`/`0x2A37` with RR, Battery, Device Information) | none | When the prototype arrives: matrix row S29 with the band next to the reference strap |
 | L1 | Feature frame v2.2 from the consumer service (heart rate, SQI, motion artifact, stress class; RR/RMSSD/SDNN once real) | **done:** parsers and vectors in `shared/sensors`, the consent scopes, the sidecar store, the summary endpoint and the web view; **written, never run on a band:** the phone adapters (`SynapseBleAdapter`, `SynapseBand.swift`), the sidecar writer and the upload (rows S30, S31) | MVP-L, beta, first on the cut line |
 | L2 | `synapse_*` FIT developer fields read by the FIT import as imported data | field mapping in the FIT decoder | With the FIT import if time allows, otherwise after launch |
-| L3 | Job/result plumbing to a stateless worker (HRV trends, daily stress) | queue and per-job credentials | After launch, after the DPIA covers it |
+| L3 | Job/result plumbing to a stateless worker (sleep; the heart-rate variability is computed in `shared/`, [ADR-0045](../adr/0045-hrv-computed-in-shared.md)) | queue and per-job credentials | After launch, after the DPIA covers it |
 | L1R | The research raw streams (ECG 500 Hz, PPG, IMU) shown as signals in Averyn, behind their own scope `raw_signals` ([ADR-0030](../adr/0030-synapse-contract-v2-1-and-raw-signals.md), accepted) | **done:** raw-frame decoder, session account, `<id>.synapse-raw.bin` store, min/max windows and the web viewer with zoom; **written, never run on a band:** the phone adapters; **not done:** a live screen, mobile views | After L1, with the same beta |
 
 ## MVP-0 and MVP-1 gates still open
