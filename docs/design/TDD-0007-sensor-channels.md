@@ -20,7 +20,7 @@ MVP-2's first sensor channel: BLE heart rate (standard GATT Heart Rate service `
 
 | ID | Requirement |
 |---|---|
-| R1 | A `BleHrAdapter` (Android) and a `CoreBluetooth` adapter (iOS) implement one `shared/sensors` `SensorAdapter` interface; only standard GATT is required — no vendor-specific code paths. |
+| R1 | A `BleSensor` (Android, one class for a strap and a band since 2026-12-27) and a `CoreBluetooth` adapter (iOS) implement one `shared/sensors` `SensorAdapter` interface; only standard GATT is required — no vendor-specific code paths. |
 | R2 | HR samples are written to the activity's `.jsonl` as `HR` records (formatVersion 2), flushed before use (F3), counted as `HR_RECORD` in diagnostics; unknown record kinds on old readers are losses, never crashes. |
 | R3 | RR intervals from `0x2A37`'s flag-gated field go to the sidecar `<id>.rr.jsonl` only while a valid `rr_recording` consent is cached; fail-closed (no consent → no RR), HR bpm unaffected. |
 | R4 | Revoking `rr_recording` stops RR recording immediately, cancels the pending sidecar upload, and deletes already-uploaded RR objects via a `deleted_rr` tombstone (`410` on re-upload); the activity file is untouched. |
@@ -33,7 +33,7 @@ MVP-2's first sensor channel: BLE heart rate (standard GATT Heart Rate service `
 
 - **Determinism:** same `.jsonl` bytes → same `hr-v2` for a given algorithm version; metrics computed only by `shared/` code, server-side (TDD-0002 S3).
 - **Privacy:** HR is Restricted, RR is Health — coordinates/tokens never in logs; consent record kept as audit, never deleted with the data.
-- **Battery:** HR scan/connect is bounded; no continuous scanning while not recording; reconnect backoff.
+- **Battery:** HR scan/connect is bounded; no continuous scanning while not recording (the Sensors page scans for 30 s while it is open, and tries the chosen sensor); the app connects only to the sensor the person chose; reconnect backoff.
 - **Self-hosting:** no new service; one more object prefix and one Flyway migration.
 
 ## 5. Design
@@ -97,7 +97,7 @@ Backend `consents` table + API; device cache fail-closed; adapter checks before 
 
 The channel is landed on Android, with the parts that were still missing closed:
 
-- **R1:** the Android `BleHrAdapter` and the iOS `HeartRateMonitor` (CoreBluetooth) both implement the `shared/sensors` `SensorAdapter` interface. Standard GATT only: `0x180D` / `0x2A37`, no vendor-specific code.
+- **R1:** the Android `BleSensor` and the iOS `HeartRateMonitor` (CoreBluetooth) both implement the `shared/sensors` `SensorAdapter` interface. Standard GATT only: `0x180D` / `0x2A37`, no vendor-specific code.
 - **R2:** new files are written as `formatVersion 2` and the server refuses a format version it does not know.
 - **R3:** the sidecar is created with its own META line, from the activity's own metadata, before the first interval; the device reads the server's grants and fails closed.
 - **R4:** revoking `rr_recording` deletes the stored sidecars and leaves a `deleted_rr` tombstone; the device deletes its local copy when the upload is refused.

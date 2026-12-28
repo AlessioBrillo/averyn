@@ -1,7 +1,6 @@
 package dev.averyn.android
 
 import dev.averyn.android.ble.GattStepper
-import dev.averyn.android.ble.Once
 import dev.averyn.android.ble.awaitOrFalse
 import dev.averyn.android.ble.synapseNotifyPlan
 import dev.averyn.sensors.SYNAPSE_FEATURE_CHARACTERISTIC_UUID
@@ -18,14 +17,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GattStepperTest {
-    @Test
-    fun aSecondMtuAnswerDoesNotDiscoverTheServicesAgain() {
-        val discovery = Once()
-        var discoveries = 0
-        repeat(2) { discovery.run { discoveries++ } }
-        assertEquals(1, discoveries)
-    }
-
     @Test
     fun aStepEndsWithItsCallback() =
         runBlocking {

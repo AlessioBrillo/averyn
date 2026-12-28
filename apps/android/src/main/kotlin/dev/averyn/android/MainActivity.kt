@@ -87,6 +87,7 @@ internal enum class SettingsPage(
     val title: Int,
 ) {
     HOME(R.string.settings),
+    SENSORS(R.string.sensors_title),
     STORED(R.string.stored_title),
     ADVANCED(R.string.settings_advanced),
 }
@@ -198,7 +199,7 @@ private fun MainScaffold(app: AverynApplication) {
         },
     ) { padding ->
         Box(Modifier.padding(padding)) {
-            RecordScreen(app, front = tab.takeIf { page == null })
+            RecordScreen(app, front = tab.takeIf { page == null }, onSensors = { settings = SettingsPage.SENSORS })
             if (page != null) {
                 SettingsScreen(app, page, open = { settings = it })
             } else if (tab == AppTab.PROGRESS) {

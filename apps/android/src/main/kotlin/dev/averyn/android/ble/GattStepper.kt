@@ -8,7 +8,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Android allows one GATT operation at a time: a second descriptor or characteristic write issued before the
@@ -45,15 +44,6 @@ internal class GattStepper {
     }
 }
 
-/** Runs a block the first time only, from whichever callback comes first. One per connection. */
-internal class Once {
-    private val done = AtomicBoolean(false)
-
-    fun run(block: () -> Unit) {
-        if (done.compareAndSet(false, true)) block()
-    }
-}
-
 /** The consumer service's notifications the recorder writes under `signal_quality` (ADR-0030). */
 internal val synapseFeatureCharacteristics =
     listOf(SYNAPSE_FEATURE_CHARACTERISTIC_UUID, SYNAPSE_STATUS_CHARACTERISTIC_UUID)
@@ -68,6 +58,16 @@ internal fun synapseNotifyPlan(consents: SynapseConsents): List<String> =
         if (consents.signalQuality) addAll(synapseFeatureCharacteristics)
         if (consents.rawSignals) addAll(SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS.values)
     }
+
+private const val RECONNECT_BACKOFF_FIRST_MS = 1_000L
+private const val RECONNECT_BACKOFF_MAX_MS = 30_000L
+
+/**
+ * The wait before reconnect number [attempt] (1 = the first): doubling from one second, capped. The sensor is
+ * never given up on while the activity lasts: a three-hour run has more than four drops in it (S11, S15).
+ */
+internal fun reconnectBackoffMs(attempt: Int): Long =
+    (RECONNECT_BACKOFF_FIRST_MS shl (attempt - 1).coerceIn(0, 5)).coerceAtMost(RECONNECT_BACKOFF_MAX_MS)
 
 /** How long a connection attempt may take before it is counted as failed and retried with the backoff. */
 internal const val GATT_CONNECT_TIMEOUT_MS = 20_000L

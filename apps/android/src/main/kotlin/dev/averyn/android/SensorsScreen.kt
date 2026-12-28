@@ -1,0 +1,195 @@
+package dev.averyn.android
+
+import android.bluetooth.BluetoothAdapter
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.averyn.android.ble.ChosenSensor
+import dev.averyn.android.ble.FoundSensor
+import dev.averyn.android.ble.SensorState
+import dev.averyn.android.ble.SensorStatus
+import dev.averyn.domain.ActivityState
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** How long one search lasts: a scan that never ends would drain the phone of whoever leaves the page open. */
+private const val SEARCH_MS = 30_000L
+
+/** The nearest first, one row per device; the last thing heard from each. */
+internal fun foundSoFar(
+    list: List<FoundSensor>,
+    found: FoundSensor,
+): List<FoundSensor> {
+    val known = list.firstOrNull { it.sensor.address == found.sensor.address }
+    // The name can come in the scan response only, so in one report out of two: once known it stays.
+    val sensor = if (found.sensor.name == null && known != null) known.sensor else found.sensor
+    return (list - setOfNotNull(known) + found.copy(sensor = sensor)).sortedByDescending { it.rssi }
+}
+
+/**
+ * Settings › Sensors: the person picks the strap or the band, sees its heart rate, and only then records with it.
+ * The app connects to the sensor picked here and to no other, so the strap of a stranger is never recorded.
+ */
+@Composable
+internal fun SensorsPage(app: AverynApplication) {
+    var chosen by remember { mutableStateOf(app.sensorPrefs.chosen) }
+    var ready by remember { mutableStateOf(app.sensor.canUseBluetooth) }
+    val askBluetooth =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            ready = app.sensor.canUseBluetooth
+        }
+    val askPermissions =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+            ready = app.sensor.canUseBluetooth
+            if (!ready && answers.values.all { it }) askBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+        }
+
+    Text(stringResource(R.string.sensors_text))
+    if (app.recorder.currentState.let { it != ActivityState.IDLE && !it.isTerminal }) {
+        Text(stringResource(R.string.sensors_recording))
+        return
+    }
+    if (!ready) {
+        Text(stringResource(R.string.sensors_need_bluetooth))
+        Button(onClick = { askPermissions.launch(bluetoothPermissions()) }) {
+            Text(stringResource(R.string.sensors_allow))
+        }
+        return
+    }
+    val current = chosen
+    if (current == null) {
+        SensorSearch(app) { sensor ->
+            app.sensorPrefs.chosen = sensor
+            chosen = sensor
+        }
+    } else {
+        ChosenSensorCard(app, current) {
+            app.sensorPrefs.chosen = null
+            chosen = null
+        }
+    }
+}
+
+@Composable
+private fun ChosenSensorCard(
+    app: AverynApplication,
+    sensor: ChosenSensor,
+    onForget: () -> Unit,
+) {
+    DisposableEffect(sensor) {
+        app.sensor.startPreview()
+        onDispose { app.sensor.stopPreview() }
+    }
+    val status by app.sensor.status.collectAsState()
+    Text(sensorName(sensor), style = MaterialTheme.typography.titleLarge)
+    Text(sensorStateText(status), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    status.bpm?.let { Text(stringResource(R.string.sensors_bpm, it), style = MaterialTheme.typography.headlineMedium) }
+    status.batteryPercent?.let { Text(stringResource(R.string.sensors_battery, it)) }
+    if (status.state == SensorState.LOST) {
+        Button(onClick = { app.sensor.startPreview() }) { Text(stringResource(R.string.sensors_try_again)) }
+    }
+    if (sensor.isBand) {
+        var rawOnMobile by remember { mutableStateOf(app.sensorPrefs.rawOnMobile) }
+        SwitchRow(stringResource(R.string.band_raw_on_mobile), rawOnMobile) {
+            rawOnMobile = it
+            app.sensorPrefs.rawOnMobile = it
+        }
+    }
+    TextButton(onClick = onForget) { Text(stringResource(R.string.sensors_forget)) }
+}
+
+@Composable
+private fun SensorSearch(
+    app: AverynApplication,
+    onPick: (ChosenSensor) -> Unit,
+) {
+    var search by remember { mutableStateOf(0) }
+    var searching by remember { mutableStateOf(true) }
+    var found by remember { mutableStateOf(emptyList<FoundSensor>()) }
+    LaunchedEffect(search) {
+        searching = true
+        found = emptyList()
+        withTimeoutOrNull(SEARCH_MS) { app.sensor.scan().collect { found = foundSoFar(found, it) } }
+        searching = false
+    }
+    Text(
+        stringResource(
+            when {
+                searching -> R.string.sensors_searching
+                found.isEmpty() -> R.string.sensors_none
+                else -> R.string.sensors_pick
+            },
+        ),
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+    found.forEach { (sensor, rssi) ->
+        OutlinedButton(onClick = { onPick(sensor) }, Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+            Column {
+                Text(sensorName(sensor))
+                Text(stringResource(signalText(rssi)), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+    if (!searching) Button(onClick = { search++ }) { Text(stringResource(R.string.sensors_search_again)) }
+}
+
+/** On the recording screen, before Start: which sensor the activity will use. A tap opens the Sensors page. */
+@Composable
+internal fun SensorRow(
+    app: AverynApplication,
+    onOpen: () -> Unit,
+) {
+    val chosen = app.sensorPrefs.chosen
+    val text =
+        when {
+            chosen == null -> stringResource(R.string.sensors_choose)
+            !app.sensor.canUseBluetooth -> stringResource(R.string.sensors_bluetooth_off, sensorName(chosen))
+            else -> stringResource(R.string.sensors_will_use, sensorName(chosen))
+        }
+    TextButton(onClick = onOpen) { Text(text) }
+}
+
+/** The name it advertises, and the end of its address when it has none, to tell two straps apart. */
+@Composable
+internal fun sensorName(sensor: ChosenSensor): String =
+    sensor.name ?: stringResource(R.string.sensors_unnamed, sensor.address.takeLast(5))
+
+@Composable
+private fun sensorStateText(status: SensorStatus): String =
+    stringResource(
+        when (status.state) {
+            SensorState.OFF, SensorState.SEARCHING -> R.string.sensors_state_searching
+            SensorState.CONNECTING -> R.string.sensors_state_connecting
+            SensorState.STREAMING -> R.string.sensors_state_connected
+            SensorState.LOST -> R.string.sensors_state_lost
+        },
+    )
+
+/** Near, in the room or far: a number in dBm says nothing to the person who looks for their own strap. */
+internal fun signalText(rssi: Int): Int =
+    when {
+        rssi >= -60 -> R.string.sensors_signal_near
+        rssi >= -80 -> R.string.sensors_signal_room
+        else -> R.string.sensors_signal_far
+    }

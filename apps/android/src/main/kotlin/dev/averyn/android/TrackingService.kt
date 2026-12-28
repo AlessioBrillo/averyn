@@ -25,7 +25,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import dev.averyn.android.ble.HrSensor
+import dev.averyn.android.ble.BleSensor
 import dev.averyn.client.CueLanguage
 import dev.averyn.client.UnitFormat
 import dev.averyn.client.cueSentence
@@ -80,8 +80,8 @@ class TrackingService : Service() {
     private val app: AverynApplication get() = application as AverynApplication
     private val recorder: ActivityRecorder get() = app.recorder
 
-    /** The sensor of this recording (the band or the strap), fixed when it starts so stopping reaches the same one. */
-    private var sensor: HrSensor? = null
+    /** The sensor of this recording, null while none is in use. */
+    private var sensor: BleSensor? = null
 
     /** Coroutine scope for best-effort HR sensor connection; cancelled when the service stops. */
     private val hrScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())

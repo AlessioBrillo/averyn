@@ -10,7 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -19,7 +18,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,7 +28,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -67,6 +64,7 @@ internal fun SettingsScreen(
         ) {
             when (page) {
                 SettingsPage.HOME -> SettingsHome(app, open)
+                SettingsPage.SENSORS -> SensorsPage(app)
                 SettingsPage.STORED -> StoredPage(app)
                 SettingsPage.ADVANCED -> AdvancedPage(app)
             }
@@ -211,7 +209,7 @@ private fun SettingsHome(
     if (app.auth.isSignedIn) Text(syncText)
     ProfileSection(app, signedIn)
     ZonesSection(app, signedIn)
-    BandSection(app)
+    TextButton(onClick = { open(SettingsPage.SENSORS) }) { Text(stringResource(R.string.sensors_title)) }
     VoiceSwitch(app)
     TextButton(onClick = { open(SettingsPage.STORED) }) { Text(stringResource(R.string.stored_title)) }
     TextButton(onClick = { open(SettingsPage.ADVANCED) }) { Text(stringResource(R.string.settings_advanced)) }
@@ -405,51 +403,6 @@ private fun DeleteAccountDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
-}
-
-/**
- * The SYNAPSE band (ADR-0030): use it as the sensor of a recording, let its raw signals go up over mobile data, and
- * forget the one found. The consents for what it records are managed with the account, not here. The choices live
- * on this phone only.
- */
-@Composable
-private fun BandSection(app: AverynApplication) {
-    val prefs = app.bandPrefs
-    var useBand by remember { mutableStateOf(prefs.useBand) }
-    var rawOnMobile by remember { mutableStateOf(prefs.rawOnMobile) }
-    var address by remember { mutableStateOf(prefs.address) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.band))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(
-                checked = useBand,
-                onCheckedChange = {
-                    useBand = it
-                    prefs.useBand = it
-                },
-            )
-            Text(stringResource(R.string.band_use), modifier = Modifier.padding(start = 8.dp))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(
-                checked = rawOnMobile,
-                enabled = useBand,
-                onCheckedChange = {
-                    rawOnMobile = it
-                    prefs.rawOnMobile = it
-                },
-            )
-            Text(stringResource(R.string.band_raw_on_mobile), modifier = Modifier.padding(start = 8.dp))
-        }
-        if (address != null) {
-            TextButton(
-                onClick = {
-                    prefs.address = null
-                    address = null
-                },
-            ) { Text(stringResource(R.string.band_forget)) }
-        }
-    }
 }
 
 /**
