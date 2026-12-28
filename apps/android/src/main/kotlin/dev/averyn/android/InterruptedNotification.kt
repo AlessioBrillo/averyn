@@ -53,8 +53,14 @@ internal fun postInterruptedNotification(context: Context) {
 
 internal const val GPS_LOST_NOTIFICATION_ID = 3
 
-/** "No GPS for 5 minutes": the recording goes on; tapping opens the app. Silent if notifications are not allowed. */
-internal fun postGpsLostNotification(context: Context) {
+/**
+ * "No GPS for 5 minutes", or no sensor for an [indoor] activity: the recording goes on; tapping opens the app. Silent if
+ * notifications are not allowed.
+ */
+internal fun postSignalLostNotification(
+    context: Context,
+    indoor: Boolean,
+) {
     val allowed =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
@@ -74,12 +80,14 @@ internal fun postGpsLostNotification(context: Context) {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+    val title = if (indoor) R.string.notif_sensor_lost_title else R.string.notif_gps_lost_title
+    val text = if (indoor) R.string.notif_sensor_lost_text else R.string.notif_gps_lost_text
     manager.notify(
         GPS_LOST_NOTIFICATION_ID,
         NotificationCompat
             .Builder(context, CHANNEL_ID)
-            .setContentTitle(context.getString(R.string.notif_gps_lost_title))
-            .setContentText(context.getString(R.string.notif_gps_lost_text))
+            .setContentTitle(context.getString(title))
+            .setContentText(context.getString(text))
             .setSmallIcon(R.drawable.ic_stat_averyn)
             .setContentIntent(open)
             .setAutoCancel(true)

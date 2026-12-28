@@ -12,7 +12,7 @@ set -uo pipefail
 apk="${1:?usage: band.sh <apk> <device repository> [scenario...]}"
 band_repo="${2:?usage: band.sh <apk> <device repository> [scenario...]}"
 shift 2
-all=(clean noconsent disconnect restart cp_error)
+all=(clean noconsent disconnect restart cp_error indoor indoorkill)
 [ $# -gt 0 ] || set -- "${all[@]}"
 
 . "$(dirname "$0")/lib.sh"
@@ -60,6 +60,12 @@ allow() { local scope; for scope in "$@"; do on_page "$scope"; tap "$scope" || r
 run() {
   local scenario=$1 log="$out/$1.jsonl" flags=() play=$1
   fresh || return 1
+  case "$scenario" in indoor*)
+    play=clean
+    local p
+    for p in ACCESS_BACKGROUND_LOCATION ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm revoke "$pkg" "android.permission.$p"; done
+    launch ;; # taking a permission away ends the process
+  esac
   tap Settings || return 1
   if [ "$scenario" = noconsent ]; then
     play=clean flags=(--no-signal-quality --no-raw-signals)
@@ -73,14 +79,32 @@ run() {
   back && back
   stop_band
   start_band "$play" "$log" || return 1
-  gps 150
-  tap Run && wait_log "$log" '"connect"' 60 || return 1
-  sleep 66 # the minute of the band, and the last frames
+  local sport=Run
+  case "$scenario" in indoor*) sport=Indoor ;; *) gps 150 ;; esac
+  tap "$sport" && wait_log "$log" '"connect"' 60 || return 1
+  if [ "$scenario" = indoorkill ]; then
+    sleep 20
+    kill9
+    sleep 12 # the system starts the service again by itself
+    launch
+    sleep 34
+  else
+    sleep 66 # the minute of the band, and the last frames
+  fi
   finish || return 1
   stop_band
   stored .synapse.bin > "$out/$scenario.features.bin"
   stored .synapse-raw.bin > "$out/$scenario.raw.bin"
   raw > "$out/$scenario.jsonl.activity"
+  case "$scenario" in indoor*)
+    grep -q '^SAMPLE' "$out/$scenario.jsonl.activity" && { echo "  FAIL an indoor recording holds a position" >&2; return 1; } ;;
+  esac
+  if [ "$scenario" = indoorkill ]; then
+    # What the band sent while the process was dead is lost, and the checker only knows contiguous recordings.
+    grep '"RECOVERED"' "$out/$scenario.jsonl.activity" > /dev/null || { echo "  FAIL not recovered" >&2; return 1; }
+    [ "$(sed '1,/RECOVERED/d' "$out/$scenario.jsonl.activity" | grep -c '^HR ')" -ge 5 ]
+    return
+  fi
   [ "$(grep -c '^HR ' "$out/$scenario.jsonl.activity")" -ge 40 ] || { echo "  FAIL fewer than 40 heart rates in the recording" >&2; return 1; }
   "$band_python" "$band_repo/scripts/check_phone_capture.py" check --band-log "$log" \
     --features "$out/$scenario.features.bin" --raw "$out/$scenario.raw.bin" "${flags[@]}" > "$out/$scenario.report"

@@ -114,6 +114,9 @@ class TrackingService : Service() {
     // its cost.
     private var wakeLock: PowerManager.WakeLock? = null
 
+    /** The activity is recorded from its sensor alone (ADR-0044): no location is asked for, started or waited for. */
+    private val indoor: Boolean get() = recorder.currentMetadata()?.sport?.usesLocation == false
+
     private val seaLevel by lazy { SeaLevel(this) }
     private val barometer by lazy { Barometer(this) }
 
@@ -129,7 +132,7 @@ class TrackingService : Service() {
             // A silence is surfaced, never ended: a tunnel or a gym must not cost the rest of the run. The
             // gap is in the stored samples (diagnostics); the user sees the notice and can open the app.
             if (noFixForTooLong(recorder.currentState, SystemClock.elapsedRealtime(), lastFixMs)) {
-                postGpsLostNotification(this@TrackingService)
+                postSignalLostNotification(this@TrackingService, indoor)
                 gpsLostPosted = true
             }
             // The consent is the server's answer: ask again while recording, so a consent withdrawn in the
@@ -141,8 +144,12 @@ class TrackingService : Service() {
             }
             // A strap that was switched on after the start, or was out of range for the first scan, is looked for
             // again: start() does nothing while a strap is connected, and scans for a few seconds otherwise.
-            if (hrActive && recorder.currentState == ActivityState.RECORDING) {
-                sensor?.let { s -> hrScope.launch { s.start(recorder.currentActivityId ?: "") } }
+            if (recorder.currentState == ActivityState.RECORDING) {
+                if (hrActive) {
+                    sensor?.let { s -> hrScope.launch { s.start(recorder.currentActivityId ?: "") } }
+                } else if (indoor) {
+                    startHr() // Bluetooth was off: outdoors the next fix does this
+                }
             }
             watchdogHandler.postDelayed(watchdogRunnable, WATCHDOG_CHECK_INTERVAL_MS)
         }
@@ -181,11 +188,7 @@ class TrackingService : Service() {
                         return
                     }
                 recorder.onSample(sample)
-                lastFixMs = SystemClock.elapsedRealtime()
-                if (gpsLostPosted) {
-                    cancelGpsLostNotification(this@TrackingService)
-                    gpsLostPosted = false
-                }
+                signalSeen()
             }
 
             @Deprecated("Deprecated in Java") // required override pre-API 29; no-op, no status info to act on
@@ -208,6 +211,14 @@ class TrackingService : Service() {
                 if (recorder.currentState == ActivityState.PAUSED) postInterruptedNotification(this@TrackingService)
             }
         }
+
+    /** The source of the recording is alive: a fix, or indoors a heart rate. */
+    private fun signalSeen() {
+        lastFixMs = SystemClock.elapsedRealtime()
+        if (!gpsLostPosted) return
+        cancelGpsLostNotification(this)
+        gpsLostPosted = false
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -247,8 +258,10 @@ class TrackingService : Service() {
     }
 
     /**
-     * The foreground service types this run needs: location always, connected device when the app may talk
-     * to a Bluetooth device (Android 14+ refuses a connectedDevice service without that permission).
+     * The foreground service types this run needs: location unless the activity is known to be indoor, connected device
+     * when the app may talk to a Bluetooth device (Android 14+ refuses a type whose permission is missing). After a
+     * kill the activity is not known yet, so without the location permission the sensor alone starts the service: the
+     * recovery then asks the user if the activity needs the location.
      * The types do not exist before Android 10, where the service has no type at all.
      */
     private fun foregroundServiceType(): Int {
@@ -257,11 +270,10 @@ class TrackingService : Service() {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                 ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) ==
                 PackageManager.PERMISSION_GRANTED
-        return if (hasBluetooth) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-        } else {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-        }
+        val sensorOnly = hasBluetooth && (indoor || !hasPreciseLocation())
+        val location = if (sensorOnly) 0 else ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        val device = if (hasBluetooth) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
+        return location or device
     }
 
     override fun onStartCommand(
@@ -388,9 +400,15 @@ class TrackingService : Service() {
     private fun startHr() {
         val chosen = app.sensor
         if (hrActive || !chosen.isAvailable) return
+        val signal = indoor
         hrActive = true
         sensor = chosen
-        chosen.onSample = { sample -> mainHandler.post { app.feedHeartRate(sample) } }
+        chosen.onSample = { sample ->
+            mainHandler.post {
+                app.feedHeartRate(sample)
+                if (signal) signalSeen()
+            }
+        }
         chosen.onRrInterval = { rr -> mainHandler.post { app.feedRrInterval(rr) } }
         chosen.onInvalid = { mainHandler.post { app.feedInvalidHeartRate() } }
         chosen.onDropped = { reason -> mainHandler.post { recorder.recordDroppedInput(reason) } }
@@ -407,7 +425,7 @@ class TrackingService : Service() {
 
     private fun updateWakeLock(state: ActivityState) {
         val wanted = state == ActivityState.PREPARING || state == ActivityState.RECORDING
-        if (wanted) barometer.start() else barometer.stop()
+        if (wanted && !indoor) barometer.start() else barometer.stop()
         val held = wakeLock
         if (wanted && held == null) {
             wakeLock =
@@ -425,6 +443,11 @@ class TrackingService : Service() {
             PackageManager.PERMISSION_GRANTED
 
     private fun startLocationUpdates() {
+        if (indoor) {
+            startHr()
+            startWatchdog()
+            return
+        }
         // Checked inline (not through hasPreciseLocation()) so lint sees the guard on requestLocationUpdates below.
         val granted =
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -445,8 +468,14 @@ class TrackingService : Service() {
             interruptAndStop(Reason.PERMISSION_REVOKED)
             return
         }
-        // Start watching for a silent loss of fixes while recording (F1.7 / S5). The clock starts now, so a restart
-        // that never gets a fix (no background location on Android 11-13) is told apart from a quiet start.
+        startWatchdog()
+    }
+
+    /**
+     * Watches for a silent loss of fixes, or of the sensor indoors, while recording (F1.7 / S5). The clock starts
+     * now, so a restart that never gets a fix (no background location on Android 11-13) is told apart from a quiet start.
+     */
+    private fun startWatchdog() {
         lastFixMs = SystemClock.elapsedRealtime()
         watchdogHandler.removeCallbacks(watchdogRunnable) // one chain, however many times the service starts
         watchdogHandler.postDelayed(watchdogRunnable, WATCHDOG_CHECK_INTERVAL_MS)
@@ -516,11 +545,17 @@ class TrackingService : Service() {
             )
         val paused = snapshot.state == ActivityState.PAUSED
         val title = if (paused) R.string.notif_paused_title else R.string.notif_recording_title
-        val distance = UnitFormat(app.units).distance(snapshot.metrics.distanceM)
+        val first =
+            if (indoor) {
+                snapshot.heartRate?.let { getString(R.string.sensors_bpm, it.bpm) }
+                    ?: getString(R.string.live_sensor_off)
+            } else {
+                UnitFormat(app.units).distance(snapshot.metrics.distanceM)
+            }
         return NotificationCompat
             .Builder(this, NOTIFICATION_CHANNEL_ID)
             .setContentTitle(getString(title))
-            .setContentText("$distance · ${formatDuration(snapshot.metrics.movingMs)}")
+            .setContentText("$first · ${formatDuration(snapshot.metrics.movingMs)}")
             .setSmallIcon(R.drawable.ic_stat_averyn)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

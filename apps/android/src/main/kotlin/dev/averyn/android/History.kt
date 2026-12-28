@@ -48,6 +48,7 @@ import dev.averyn.client.UnitFormat
 import dev.averyn.client.finishedSummaryOf
 import dev.averyn.client.formatDuration
 import dev.averyn.domain.ActivityState
+import dev.averyn.domain.Sport
 import dev.averyn.tracking.workoutExport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -350,6 +351,18 @@ internal fun HistorySection(
     }
 }
 
+/** "5.02 km — 25:10", or the time alone for an indoor activity, which has no distance (ADR-0044). */
+internal fun distanceAndTime(
+    format: UnitFormat,
+    sport: String,
+    distanceM: Double,
+    elapsedMs: Long,
+): String =
+    listOfNotNull(
+        format.distance(distanceM).takeIf { sport != Sport.INDOOR.name },
+        formatDuration(elapsedMs),
+    ).joinToString(" — ")
+
 /** One row of the list: the numbers of the activity and where they come from. */
 @Composable
 private fun HistoryRowView(
@@ -370,7 +383,7 @@ private fun HistoryRowView(
             "${item.sport} ${formatDate(item.startedAtMs)}" +
                 if (selected) " (${stringResource(R.string.row_open)})" else "",
         )
-        Text("${format.distance(item.distanceM)} — ${formatDuration(item.elapsedMs)}")
+        Text(distanceAndTime(format, item.sport, item.distanceM, item.elapsedMs))
         val pace = item.paceSecPerKm?.let { format.pace(it) }
         val hr = if (item.avgHrBpm > 0) stringResource(R.string.hr_range, item.avgHrBpm, item.maxHrBpm) else null
         val badges =
@@ -404,17 +417,21 @@ private fun ActivityDetailView(
             return@Column
         }
         summary?.let {
-            Text("${format.distance(it.distanceM)} — ${formatDuration(it.elapsedMs)}")
+            Text(distanceAndTime(format, it.sport, it.distanceM, it.elapsedMs))
             Text(stringResource(R.string.moving_paused, formatDuration(it.movingMs), formatDuration(it.pausedMs)))
             it.paceSecPerKm?.let { pace -> Text(stringResource(R.string.pace_value, format.pace(pace))) }
             if (it.avgHrBpm > 0) Text(stringResource(R.string.hr_range_source, it.avgHrBpm, it.maxHrBpm, it.hrSource))
-            Text(stringResource(R.string.quality_value, it.qualityGrade, it.metricsAlgorithmVersion))
+            if (it.sport != Sport.INDOOR.name) {
+                Text(stringResource(R.string.quality_value, it.qualityGrade, it.metricsAlgorithmVersion))
+            }
         }
         // Who can see it (TDD-0018): only for an activity the server holds.
         summary?.let {
             DetailsEditor(app, it)
             if (app.auth.social) VisibilityControl(app, it)
         }
+        // From the files of this phone: an activity recorded elsewhere has none here, and shows nothing.
+        BandSection(app, detail.clientActivityId)
         // The track on a map (TDD-0012): from the copy of the server, so it is there offline too.
         detail.track?.let { track ->
             if (mapStyleUrl != null) {
@@ -575,12 +592,13 @@ private fun DeviceRowView(
     ) {
         Text("${item.sport} ${formatDate(item.startedAtMs)} — ${syncLabel(item.syncState, signedIn)}")
         item.summary?.let {
-            Text("${format.distance(it.distanceM)} — ${formatDuration(it.elapsedMs)}")
+            Text(distanceAndTime(format, item.sport, it.distanceM, it.elapsedMs))
         }
+        val hasTrack = item.sport != Sport.INDOOR.name
         if (item.deletedOnServer) Text(stringResource(R.string.server_lacks_it))
         Text(stringResource(R.string.kb_on_device, item.localBytes / 1024))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onExport(ExportKind.GPX) }) { Text("GPX") }
+            if (hasTrack) Button(onClick = { onExport(ExportKind.GPX) }) { Text("GPX") }
             Button(onClick = { onExport(ExportKind.DIAGNOSTICS) }) { Text(stringResource(R.string.export_diagnostics)) }
             Button(onClick = onShareReport) { Text(stringResource(R.string.share_diagnostics)) }
             Button(onClick = { onExport(ExportKind.RAW) }) { Text(stringResource(R.string.export_raw)) }
@@ -592,7 +610,7 @@ private fun DeviceRowView(
         // A finished activity can be saved to the health platform of the phone, at the user's request.
         if (item.summary != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCard) { Text(stringResource(R.string.card_title)) }
+                if (hasTrack) Button(onClick = onCard) { Text(stringResource(R.string.card_title)) }
                 Button(onClick = onHealth) { Text(stringResource(R.string.save_to_health)) }
             }
         }

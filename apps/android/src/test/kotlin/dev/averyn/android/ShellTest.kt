@@ -9,6 +9,7 @@ class ShellTest {
     fun backLeavesASettingsPageOneStepAtATime() {
         assertEquals(SettingsPage.HOME, settingsBack(SettingsPage.ADVANCED))
         assertEquals(SettingsPage.HOME, settingsBack(SettingsPage.STORED))
+        assertEquals(SettingsPage.SENSORS, settingsBack(SettingsPage.SIGNALS))
         assertEquals(null, settingsBack(SettingsPage.HOME))
     }
 

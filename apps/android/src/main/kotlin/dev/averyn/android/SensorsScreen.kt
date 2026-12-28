@@ -2,6 +2,8 @@ package dev.averyn.android
 
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -26,6 +28,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import dev.averyn.android.ble.ChosenSensor
 import dev.averyn.android.ble.FoundSensor
 import dev.averyn.android.ble.SensorState
@@ -52,7 +56,10 @@ internal fun foundSoFar(
  * The app connects to the sensor picked here and to no other, so the strap of a stranger is never recorded.
  */
 @Composable
-internal fun SensorsPage(app: AverynApplication) {
+internal fun SensorsPage(
+    app: AverynApplication,
+    onSignals: () -> Unit,
+) {
     var chosen by remember { mutableStateOf(app.sensorPrefs.chosen) }
     var ready by remember { mutableStateOf(app.sensor.canUseBluetooth) }
     val askBluetooth =
@@ -84,9 +91,34 @@ internal fun SensorsPage(app: AverynApplication) {
             chosen = sensor
         }
     } else {
+        if (current.isBand) TextButton(onClick = onSignals) { Text(stringResource(R.string.live_signals_title)) }
         ChosenSensorCard(app, current) {
             app.sensorPrefs.chosen = null
             chosen = null
+        }
+    }
+}
+
+/**
+ * Connected to the chosen sensor while the page is on the screen, and no longer: neither under another page nor with the
+ * app in the background, where a connection would drain the battery of the sensor and keep others away from it.
+ */
+@Composable
+internal fun PreviewWhileVisible(
+    app: AverynApplication,
+    signals: Boolean,
+) {
+    val lifecycle = (LocalActivity.current as ComponentActivity).lifecycle
+    DisposableEffect(lifecycle, signals) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_START) app.sensor.startPreview(signals)
+                if (event == Lifecycle.Event.ON_STOP) app.sensor.stopPreview()
+            }
+        lifecycle.addObserver(observer) // told ON_START at once when the page opens
+        onDispose {
+            lifecycle.removeObserver(observer)
+            app.sensor.stopPreview()
         }
     }
 }
@@ -97,10 +129,7 @@ private fun ChosenSensorCard(
     sensor: ChosenSensor,
     onForget: () -> Unit,
 ) {
-    DisposableEffect(sensor) {
-        app.sensor.startPreview()
-        onDispose { app.sensor.stopPreview() }
-    }
+    PreviewWhileVisible(app, signals = false)
     val status by app.sensor.status.collectAsState()
     Text(sensorName(sensor), style = MaterialTheme.typography.titleLarge)
     Text(sensorStateText(status), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -176,7 +205,7 @@ internal fun sensorName(sensor: ChosenSensor): String =
     sensor.name ?: stringResource(R.string.sensors_unnamed, sensor.address.takeLast(5))
 
 @Composable
-private fun sensorStateText(status: SensorStatus): String =
+internal fun sensorStateText(status: SensorStatus): String =
     stringResource(
         when (status.state) {
             SensorState.OFF, SensorState.SEARCHING -> R.string.sensors_state_searching

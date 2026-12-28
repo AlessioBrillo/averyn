@@ -209,7 +209,7 @@ internal fun RecordScreen(
 
     /** Starts the recording, or says why it could not (a full disk refuses the file: nothing was started). */
     fun startNow() {
-        locationOff = !gpsEnabled(context)
+        locationOff = pendingSport.usesLocation && !gpsEnabled(context)
         if (locationOff) return
         try {
             startRecording(context, app, pendingSport)
@@ -320,7 +320,7 @@ internal fun RecordScreen(
                     }
                     // Without precise location the service pauses the activity again at once: ask now, and the
                     // user resumes from the activity's own controls once it is granted.
-                    if (!hasPreciseLocation(context)) requestPermissions()
+                    if (metadata.sport.usesLocation && !hasPreciseLocation(context)) requestPermissions()
                 }
             },
             onFinish = {
@@ -386,7 +386,11 @@ internal fun RecordScreen(
                             return@Controls
                         }
                         pendingSport = sport
-                        if (hasPreciseLocation(context)) {
+                        if (!sport.usesLocation) {
+                            // Its sensor is all it records (ADR-0044): without one there is nothing to start.
+                            permissionMessage = null
+                            if (app.sensor.isAvailable) startNow() else onSensors()
+                        } else if (hasPreciseLocation(context)) {
                             permissionMessage = null
                             val missing =
                                 if (optionalAsked) {
@@ -418,8 +422,9 @@ internal fun RecordScreen(
                         }
                     },
                     onResume = {
-                        if (hasPreciseLocation(context)) {
-                            locationOff = !gpsEnabled(context)
+                        val usesLocation = recorder.currentMetadata()?.sport?.usesLocation != false
+                        if (!usesLocation || hasPreciseLocation(context)) {
+                            locationOff = usesLocation && !gpsEnabled(context)
                             if (locationOff) return@Controls // resumed now, it would be paused again at once
                             val (e, t) = now()
                             try {
@@ -493,7 +498,7 @@ private fun Controls(
         ActivityState.IDLE, ActivityState.FAILED, ActivityState.COMPLETED ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Sport.entries.filter { it.usesLocation }.forEach { sport ->
+                    Sport.entries.forEach { sport ->
                         Button(onClick = { onStart(sport) }, modifier = Modifier.heightIn(min = 72.dp)) {
                             Text(sportName(sport), style = MaterialTheme.typography.titleLarge)
                         }
