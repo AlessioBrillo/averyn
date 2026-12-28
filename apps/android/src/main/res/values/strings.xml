@@ -265,7 +265,7 @@
     <string name="stored_zones">Private zones: %1$d</string>
     <string name="stored_no_copy">No copy of the server is kept on this phone.</string>
     <string name="stored_copy">Activities in the offline copy of the server: %1$d (%2$s)</string>
-    <string name="stored_consents">Health data you allowed, as the server last said:</string>
+    <string name="stored_consents">Health data you allowed on this phone:</string>
     <string name="stored_no_consent">None</string>
     <string name="consent_rr">Intervals between heartbeats</string>
     <string name="consent_hrv">Heart rate variability</string>
@@ -372,4 +372,16 @@
     <string name="sensors_choose">No sensor chosen. Choose one</string>
     <string name="sensors_bluetooth_off">%1$s: Bluetooth is off or not allowed</string>
     <string name="sensors_will_use">Sensor: %1$s</string>
+    <string name="consents_title">Health data from sensors</string>
+    <string name="consents_text">A strap or a band can measure more than the heart rate. It is health data, so nothing below is recorded unless you allow it, one kind at a time. It stays on this phone, with or without an account. A deleted recording cannot be recovered.</string>
+    <string name="consent_quality_text">How good the band’s signal is, how much you move, and its battery.</string>
+    <string name="consent_rr_text">The time between one beat and the next, from a strap or a band.</string>
+    <string name="consent_hrv_text">How much the time between beats varies. Not a diagnosis.</string>
+    <string name="consent_raw_text">The band’s electrical and optical heart signals and its motion. The most personal data a band has, and large files. Not a medical recording.</string>
+    <string name="consents_on_account">Also kept on your account.</string>
+    <string name="consents_allow_upload">Keep it on my account too</string>
+    <string name="consents_upload_refused">Your server did not accept this. The data stays on this phone.</string>
+    <string name="consents_withdraw_title">Stop recording “%1$s”?</string>
+    <string name="consents_withdraw_text">What was already recorded of this kind is deleted from this phone and, if you have one, from your account. Your activities stay.</string>
+    <string name="consents_withdraw">Stop and delete</string>
 </resources>

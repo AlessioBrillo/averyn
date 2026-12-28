@@ -25,7 +25,7 @@ const DELETE_WORD = 'delete'
  * The scopes the user can grant here, one by one (ADR-0021, ADR-0030): what a sensor may record. Granting one never
  * implies another; the raw signals are the most identifying data a band has and have their own.
  */
-const GRANTABLE_SCOPES = ['rr_recording', 'signal_quality', 'stress_monitoring', 'hrv_analysis', 'raw_signals']
+const GRANTABLE_SCOPES = ['rr_recording', 'signal_quality', 'hrv_analysis', 'raw_signals']
 
 /** The scopes to offer: those of this page that the instance asks for and the person has not answered yet. */
 export function scopesToOffer(offered: string[] | null | undefined, answered: { scope: string }[]): string[] {

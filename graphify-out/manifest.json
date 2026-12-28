@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/AverynApplication.kt": {
-    "mtime": 1798428026.5396836,
-    "seen": 1798428052.7971287,
-    "ast_hash": "64d9dae534124e07f0e632272cc52c3b",
+    "mtime": 1798428557.9231877,
+    "seen": 1798428581.3000214,
+    "ast_hash": "8ac2c6c5ff2d5c9eb6699ebf94f1b728",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/BootReceiver.kt": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/MainActivity.kt": {
-    "mtime": 1798428026.5475006,
-    "seen": 1798428052.8088758,
-    "ast_hash": "e1a12a0e1565f8e884623ce3b0c1b12c",
+    "mtime": 1798428557.933441,
+    "seen": 1798428581.3048396,
+    "ast_hash": "5e4b1bf4327d7a3b2ff6ff1ae684de5a",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/OptionalPermissions.kt": {
@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/SyncWorker.kt": {
-    "mtime": 1798428026.5659733,
-    "seen": 1798428052.8143587,
-    "ast_hash": "1395e7c1fc96a2935716d6d21db2b296",
+    "mtime": 1798428557.949068,
+    "seen": 1798428581.3111486,
+    "ast_hash": "3a125d1465235e411c94dbcf41a05891",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/TrackMapView.kt": {
@@ -126,9 +126,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/TrackingService.kt": {
-    "mtime": 1798428026.5710886,
-    "seen": 1798428052.8159835,
-    "ast_hash": "8036f8365f5e86b95f028d134b4bc297",
+    "mtime": 1798428557.9538872,
+    "seen": 1798428581.3126588,
+    "ast_hash": "91dfac5b1c79f3928cd3348326e143ca",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/auth/AuthManager.kt": {
@@ -166,12 +166,6 @@
     "seen": 1798426923.6480007,
     "ast_hash": "d88ce067273eee1312c03b679f5639ed",
     "semantic_hash": "d88ce067273eee1312c03b679f5639ed"
-  },
-  "apps/android/src/test/kotlin/dev/averyn/android/ConsentScopesTest.kt": {
-    "mtime": 1798426891.3299742,
-    "seen": 1798426923.6480007,
-    "ast_hash": "d2f766ff468620d96da1ff8396ce0d6d",
-    "semantic_hash": "d2f766ff468620d96da1ff8396ce0d6d"
   },
   "apps/android/src/test/kotlin/dev/averyn/android/GattStepperTest.kt": {
     "mtime": 1798428026.6015217,
@@ -312,9 +306,9 @@
     "semantic_hash": ""
   },
   "apps/web/src/Account.tsx": {
-    "mtime": 1798426891.5264347,
-    "seen": 1798426923.6480007,
-    "ast_hash": "f6bc7e1c6a396ab80bdc4196fa29c3d5",
+    "mtime": 1798428557.972684,
+    "seen": 1798428581.3391137,
+    "ast_hash": "7f3279e70ebb95eb21f79b87336a90ca",
     "semantic_hash": ""
   },
   "apps/web/src/ActivityDetail.tsx": {
@@ -1368,9 +1362,9 @@
     "semantic_hash": "58e6cdcaaa91656191326a185a7f7f02"
   },
   "shared/client/src/commonMain/kotlin/dev/averyn/client/AverynClient.kt": {
-    "mtime": 1798426893.0791085,
-    "seen": 1798426923.6490152,
-    "ast_hash": "5a782dde3ae813edec80d3720391cc90",
+    "mtime": 1798428557.9782186,
+    "seen": 1798428581.4238575,
+    "ast_hash": "d166c92bda0f494abe848e9b0b34f8ef",
     "semantic_hash": ""
   },
   "shared/client/src/commonMain/kotlin/dev/averyn/client/Clock.kt": {
@@ -1776,9 +1770,9 @@
     "semantic_hash": "d89323b6f9ee0b72b5baf1f5a2c72e2b"
   },
   "shared/sync/src/commonMain/kotlin/dev/averyn/sync/ActivitySync.kt": {
-    "mtime": 1798426893.743495,
-    "seen": 1798426923.6490152,
-    "ast_hash": "52809e4d94a2dfd33b2e8b0a7299ba4f",
+    "mtime": 1798428557.9931693,
+    "seen": 1798428581.4700484,
+    "ast_hash": "b6959454f1d75b3449b2a9b7bc1b7434",
     "semantic_hash": ""
   },
   "shared/sync/src/commonMain/kotlin/dev/averyn/sync/SyncStatus.kt": {
@@ -1788,9 +1782,9 @@
     "semantic_hash": ""
   },
   "shared/sync/src/commonTest/kotlin/dev/averyn/sync/ActivitySyncTest.kt": {
-    "mtime": 1798426893.7660108,
-    "seen": 1798426923.6490152,
-    "ast_hash": "d32279729cfe9c18a9169aba46265d68",
+    "mtime": 1798428557.998219,
+    "seen": 1798428581.470586,
+    "ast_hash": "69dc85d3be8e6b795505a34879cb8acc",
     "semantic_hash": ""
   },
   "shared/sync/src/commonTest/kotlin/dev/averyn/sync/TestDirs.kt": {
@@ -1818,9 +1812,9 @@
     "semantic_hash": ""
   },
   "shared/tracking/src/commonMain/kotlin/dev/averyn/tracking/ActivityStore.kt": {
-    "mtime": 1798426895.714534,
-    "seen": 1798426923.6490152,
-    "ast_hash": "4a768829248081c426d342d3840d5bd3",
+    "mtime": 1798428558.0048685,
+    "seen": 1798428581.4726622,
+    "ast_hash": "4ea5df9b2ed45c20b701094aaf002617",
     "semantic_hash": ""
   },
   "shared/tracking/src/commonMain/kotlin/dev/averyn/tracking/Diagnostics.kt": {
@@ -1902,9 +1896,9 @@
     "semantic_hash": ""
   },
   "shared/tracking/src/commonTest/kotlin/dev/averyn/tracking/ActivityStoreTest.kt": {
-    "mtime": 1798426895.7231586,
-    "seen": 1798426923.6490152,
-    "ast_hash": "e7f85f65f0a53425038c25d02cc0e3cd",
+    "mtime": 1798428558.0103893,
+    "seen": 1798428581.4804757,
+    "ast_hash": "5af2196020dff2d2edc7c5662d940be7",
     "semantic_hash": ""
   },
   "shared/tracking/src/commonTest/kotlin/dev/averyn/tracking/DiagnosticsTest.kt": {
@@ -2796,9 +2790,9 @@
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/SettingsScreen.kt": {
-    "mtime": 1798428026.5619998,
-    "seen": 1798428052.811525,
-    "ast_hash": "a0e0f3178cf029c063a6e7e7fb902bca",
+    "mtime": 1798428557.9440846,
+    "seen": 1798428581.3091335,
+    "ast_hash": "d983728c4a923520ed6605332e90a471",
     "semantic_hash": ""
   },
   "apps/web/src/PrivateZones.tsx": {
@@ -3144,9 +3138,9 @@
     "semantic_hash": ""
   },
   "apps/web/src/Account.test.ts": {
-    "mtime": 1798426891.5242589,
-    "seen": 1798426923.6480007,
-    "ast_hash": "156da8c79da6a557c1f53598ffb37a5b",
+    "mtime": 1798428557.9681866,
+    "seen": 1798428581.3391137,
+    "ast_hash": "68db4fc70c39a13ea96fdc59aff15a6f",
     "semantic_hash": ""
   },
   "apps/android/src/main/kotlin/dev/averyn/android/Invitation.kt": {
@@ -3279,6 +3273,30 @@
     "mtime": 1798428026.6035047,
     "seen": 1798428052.8400128,
     "ast_hash": "75db12b2c231568273a50051249e3467",
+    "semantic_hash": ""
+  },
+  "apps/android/src/main/kotlin/dev/averyn/android/ConsentsScreen.kt": {
+    "mtime": 1798428557.9272144,
+    "seen": 1798428581.3000214,
+    "ast_hash": "b8cdea3405f10bf964434a25d3b0ad6c",
+    "semantic_hash": ""
+  },
+  "apps/android/src/main/kotlin/dev/averyn/android/PhoneConsentStore.kt": {
+    "mtime": 1798428557.9384518,
+    "seen": 1798428581.305982,
+    "ast_hash": "7eb250e93765df27c3316afa105567ce",
+    "semantic_hash": ""
+  },
+  "shared/client/src/commonMain/kotlin/dev/averyn/client/PhoneConsents.kt": {
+    "mtime": 1798428557.982252,
+    "seen": 1798428581.4279933,
+    "ast_hash": "5b60dc5e3c8b9171864bac188d6afbb7",
+    "semantic_hash": ""
+  },
+  "shared/client/src/commonTest/kotlin/dev/averyn/client/PhoneConsentsTest.kt": {
+    "mtime": 1798428557.9881852,
+    "seen": 1798428581.43288,
+    "ast_hash": "b4f35e674bd2a23416582ea197d293d3",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

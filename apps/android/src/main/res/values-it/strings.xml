@@ -265,7 +265,7 @@
     <string name="stored_zones">Zone private: %1$d</string>
     <string name="stored_no_copy">Su questo telefono non c\'è una copia del server.</string>
     <string name="stored_copy">Attività nella copia offline del server: %1$d (%2$s)</string>
-    <string name="stored_consents">Dati sanitari che hai consentito, secondo l\'ultima risposta del server:</string>
+    <string name="stored_consents">Dati sanitari che hai consentito su questo telefono:</string>
     <string name="stored_no_consent">Nessuno</string>
     <string name="consent_rr">Intervalli tra i battiti</string>
     <string name="consent_hrv">Variabilità della frequenza cardiaca</string>
@@ -373,4 +373,16 @@
     <string name="sensors_choose">Nessun sensore scelto. Scegline uno</string>
     <string name="sensors_bluetooth_off">%1$s: Bluetooth spento o non consentito</string>
     <string name="sensors_will_use">Sensore: %1$s</string>
+    <string name="consents_title">Dati sanitari dai sensori</string>
+    <string name="consents_text">Una fascia o una band può misurare più del battito. Sono dati sanitari: niente di quanto segue viene registrato se non lo consenti, un tipo alla volta. Restano su questo telefono, con o senza account. Una registrazione eliminata non si può recuperare.</string>
+    <string name="consent_quality_text">Quanto è buono il segnale della band, quanto ti muovi e la sua batteria.</string>
+    <string name="consent_rr_text">Il tempo tra un battito e il successivo, da una fascia o da una band.</string>
+    <string name="consent_hrv_text">Quanto varia il tempo tra i battiti. Non è una diagnosi.</string>
+    <string name="consent_raw_text">I segnali elettrici e ottici del cuore e il movimento misurati dalla band. Sono i dati più personali che una band ha, in file grandi. Non è un esame medico.</string>
+    <string name="consents_on_account">Conservato anche sul tuo account.</string>
+    <string name="consents_allow_upload">Conserva anche sul mio account</string>
+    <string name="consents_upload_refused">Il tuo server non lo ha accettato. I dati restano su questo telefono.</string>
+    <string name="consents_withdraw_title">Smettere di registrare “%1$s”?</string>
+    <string name="consents_withdraw_text">Quanto già registrato di questo tipo viene eliminato da questo telefono e, se ne hai uno, dal tuo account. Le attività restano.</string>
+    <string name="consents_withdraw">Smetti ed elimina</string>
 </resources>

@@ -89,7 +89,7 @@ class SyncWorker(
             }
         if (!app.syncAllowed()) return Result.success() // another account: the user's answer starts it again
         val sync = ActivitySync.create(app.store, serverUrl)
-        sync.consentScopes = app.consentScopes
+        sync.consentScopes = app.consents.uploadable
         sync.retryRefused = inputData.getBoolean(BY_USER, false)
         // The raw band signals are big: on mobile data only if the user said so (ADR-0030).
         sync.rawUploads = app.sensorPrefs.rawOnMobile || !isNetworkMetered(applicationContext)

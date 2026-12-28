@@ -7,6 +7,9 @@ import dev.averyn.domain.Sport
 import dev.averyn.domain.StateEvent
 import dev.averyn.sensors.HeartRateSample
 import dev.averyn.sensors.RrInterval
+import dev.averyn.sensors.SYNAPSE_FEATURE_FRAME_BYTES
+import dev.averyn.sensors.encodeSynapseSidecarRecord
+import dev.averyn.sensors.readSynapseSidecar
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -366,6 +369,40 @@ class ActivityStoreTest {
         SystemFileSystem.createDirectories(Path(dir, "a2.synapse.bin"))
         store.synapseSink("a2", features) { dropped += it }.append(byteArrayOf(1))
         assertEquals(listOf(DroppedInputReason.BAND_FILE_FULL, DroppedInputReason.STORAGE_WRITE_FAILED), dropped)
+    }
+
+    /** A version-2 feature frame with every byte set, so that a masked field shows. */
+    private fun bandRecord() =
+        encodeSynapseSidecarRecord(1_000, ByteArray(SYNAPSE_FEATURE_FRAME_BYTES) { 1 }.also { it[0] = 2 })
+
+    @Test
+    fun aWithdrawnConsentDeletesItsFilesAndMasksItsFieldsOfTheLiveActivityLater() {
+        for (id in listOf("done", "live")) {
+            store.create(ActivityMetadata(id, Sport.RUN, 0))
+            for (kind in SynapseSidecarKind.entries) store.appendSynapse(id, kind, bandRecord())
+        }
+
+        assertFalse(store.eraseWithdrawn(setOf("raw_signals"), liveId = "live"))
+        assertFalse(store.hasSynapse("done", SynapseSidecarKind.RAW))
+        assertFalse(store.hasSynapse("live", SynapseSidecarKind.RAW))
+
+        fun rmssdOf(id: String) =
+            readSynapseSidecar(store.readSynapse(id, SynapseSidecarKind.FEATURES))
+                .records
+                .single()
+                .frame
+                .copyOfRange(20, 24)
+        val measured = ByteArray(4) { 1 }
+        val notAvailable = ByteArray(4) { -1 }
+        assertTrue(store.eraseWithdrawn(setOf("hrv_analysis"), liveId = "live"), "the band is still writing it")
+        assertContentEquals(notAvailable, rmssdOf("done"))
+        assertContentEquals(measured, rmssdOf("live"))
+        store.maskSynapse("live", setOf("hrv_analysis"))
+        assertContentEquals(notAvailable, rmssdOf("live"))
+
+        store.eraseWithdrawn(setOf("signal_quality"), liveId = null)
+        assertFalse(store.hasSynapse("done", SynapseSidecarKind.FEATURES))
+        assertEquals(setOf("done", "live"), store.activityIds().toSet(), "the activities stay")
     }
 
     @Test

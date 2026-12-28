@@ -65,6 +65,7 @@ internal fun SettingsScreen(
             when (page) {
                 SettingsPage.HOME -> SettingsHome(app, open)
                 SettingsPage.SENSORS -> SensorsPage(app)
+                SettingsPage.CONSENTS -> ConsentsPage(app)
                 SettingsPage.STORED -> StoredPage(app)
                 SettingsPage.ADVANCED -> AdvancedPage(app)
             }
@@ -210,6 +211,7 @@ private fun SettingsHome(
     ProfileSection(app, signedIn)
     ZonesSection(app, signedIn)
     TextButton(onClick = { open(SettingsPage.SENSORS) }) { Text(stringResource(R.string.sensors_title)) }
+    TextButton(onClick = { open(SettingsPage.CONSENTS) }) { Text(stringResource(R.string.consents_title)) }
     VoiceSwitch(app)
     TextButton(onClick = { open(SettingsPage.STORED) }) { Text(stringResource(R.string.stored_title)) }
     TextButton(onClick = { open(SettingsPage.ADVANCED) }) { Text(stringResource(R.string.settings_advanced)) }
@@ -347,18 +349,10 @@ private fun StoredPage(app: AverynApplication) {
             }
         }) { Text(stringResource(R.string.delete_offline_copy)) }
     }
-    val consents = app.synapseConsents
-    val granted =
-        listOfNotNull(
-            R.string.consent_rr.takeIf { app.hasRrConsent },
-            R.string.consent_hrv.takeIf { consents.hrvAnalysis },
-            R.string.consent_quality.takeIf { consents.signalQuality },
-            R.string.consent_stress.takeIf { consents.stressMonitoring },
-            R.string.consent_raw.takeIf { consents.rawSignals },
-        )
+    val granted = app.consents.granted
     Text(stringResource(R.string.stored_consents))
     if (granted.isEmpty()) Text(stringResource(R.string.stored_no_consent))
-    granted.forEach { Text("• " + stringResource(it)) }
+    granted.sorted().forEach { Text("• " + stringResource(scopeName(it))) }
     Text(stringResource(R.string.stored_where))
 }
 

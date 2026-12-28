@@ -10,16 +10,16 @@ import androidx.compose.runtime.setValue
 import dev.averyn.android.auth.AuthManager
 import dev.averyn.android.ble.BleSensor
 import dev.averyn.android.ble.SensorPrefs
-import dev.averyn.api.ConsentGrant
 import dev.averyn.api.UnitSystem
 import dev.averyn.client.ApiFailureKind
-import dev.averyn.client.ApiResult
 import dev.averyn.client.AverynClient
 import dev.averyn.client.HistoryRepository
 import dev.averyn.client.METERS_PER_MILE
+import dev.averyn.client.PhoneConsents
 import dev.averyn.domain.ActivityState
 import dev.averyn.sensors.HeartRateSample
 import dev.averyn.sensors.RrInterval
+import dev.averyn.sensors.SynapseConsents
 import dev.averyn.sync.SyncStatusStore
 import dev.averyn.tracking.ActivityRecorder
 import dev.averyn.tracking.ActivityStore
@@ -30,6 +30,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.io.IOException
 import kotlinx.io.files.Path
 import java.io.File
@@ -40,7 +42,7 @@ class AverynApplication : Application() {
     val auth: AuthManager by lazy {
         AuthManager(this) {
             clearServerCache()
-            consentCache.edit().clear().apply()
+            appScope.launch { consentLock.withLock { applyConsents(consents.signedOut()) } }
             uploadQuestion = null
             cancelSync(this) // an upload of the old session must not mark an activity for the next one
         }
@@ -91,9 +93,6 @@ class AverynApplication : Application() {
     /** The activity being recorded now, if any. */
     internal fun liveActivityId(): String? =
         recorder.takeIf { it.currentState != ActivityState.IDLE && !it.currentState.isTerminal }?.currentActivityId
-
-    /** The consents this account has given, as last known. */
-    val consentScopes: Set<String> get() = consentCache.getStringSet(CONSENT_SCOPES_KEY, null).orEmpty()
 
     /** More than one reader of the recorder's state (the screen, the service): a single slot made one erase the other. */
     private val recorderListeners = CopyOnWriteArrayList<(LiveSnapshot) -> Unit>()
@@ -148,7 +147,7 @@ class AverynApplication : Application() {
         return created
     }
 
-    /** The social calls (TDD-0018): a client of the server in use, rebuilt when the server changes. */
+    /** The calls of the social part and of the consents: a client of the server in use, rebuilt when it changes. */
     private var socialClient: AverynClient? = null
     private var socialServerUrl: String? = null
 
@@ -204,28 +203,23 @@ class AverynApplication : Application() {
     val sensor: BleSensor by lazy {
         BleSensor(this, store, sensorPrefs) { recorder.sinceStartMs(SystemClock.elapsedRealtime()) }
             .also {
-                it.consents = synapseConsents
+                it.consents = bandConsents()
                 it.recordRrIntervals = hasRrConsent
             }
     }
 
-    /** The consents of the band's signals as the server last said (ADR-0021); none until the first answer. */
-    @Volatile
-    var synapseConsents: dev.averyn.sensors.SynapseConsents = dev.averyn.sensors.SynapseConsents.NONE
+    /** What the person allowed, on this phone and on the account (ADR-0043). Changed only under [consentLock]. */
+    var consents: PhoneConsents by mutableStateOf(PhoneConsents())
         private set
 
-    /** Whether RR intervals (Health class) may be recorded right now. Consent is server-authoritative
-     *  (ADR-0021); this cache is populated from GET /v1/consents and failed closed (false) until then. */
-    var hasRrConsent = false
-        private set
+    private val consentStore by lazy { PhoneConsentStore(this) }
+    private val consentLock = Mutex()
 
-    fun setRrConsent(granted: Boolean) {
-        hasRrConsent = granted
-        sensor.recordRrIntervals = granted
-    }
+    /** Whether the intervals between heartbeats may be recorded right now. */
+    val hasRrConsent: Boolean get() = "rr_recording" in consents.granted
 
-    /** The scope the heart-rate sidecar needs: without it the raw intervals are never recorded. */
-    private val rrConsentScope = "rr_recording"
+    /** Of the consents, those the band is asked for: its stress class is not good enough to be recorded (ADR-0042). */
+    private fun bandConsents() = SynapseConsents.fromScopes(consents.granted - "stress_monitoring")
 
     /** Work that outlives an activity: the consent refresh runs here. */
     private val appScope =
@@ -240,39 +234,87 @@ class AverynApplication : Application() {
                 },
         )
 
-    /** The last consents the server confirmed for the signed-in account; emptied when the session ends. */
-    private val consentCache by lazy { getSharedPreferences("averyn_consents", MODE_PRIVATE) }
-
-    /**
-     * Asks the server which consents the user has and caches them (ADR-0021). The server is authoritative:
-     * a revocation there stops the recording here at the next refresh. Uses the shared client so the
-     * consent read path is implemented once, not per platform. Offline, the last answer holds (ADR-0021: the device
-     * caches the grant): a short outage no longer turns every consent off and stops the band in the middle of a run.
-     */
-    fun refreshConsents() {
-        appScope.launch {
-            val result: ApiResult<List<ConsentGrant>>? =
-                try {
-                    // freshAccessToken() throws on transient trouble (no network): inside the try, like the call
-                    // below, so a signed-in phone that is offline keeps recording instead of dying here.
-                    val token = auth.freshAccessToken() ?: return@launch
-                    history().client.consents(token)
-                } catch (e: Exception) {
-                    null
-                }
-            val cached = consentScopes
-            val scopes = consentScopesAfterRead(result, cached)
-            if (scopes != cached) consentCache.edit().putStringSet(CONSENT_SCOPES_KEY, scopes).apply()
-            setRrConsent(scopes.contains(rrConsentScope))
-            synapseConsents =
-                dev.averyn.sensors.SynapseConsents
-                    .fromScopes(scopes)
-            sensor.consents = synapseConsents
+    /** The new state is on the disk and in the sensor before anything of what it withdraws is erased. */
+    private fun applyConsents(
+        next: PhoneConsents,
+        withdrawn: Set<String> = emptySet(),
+    ) {
+        if (next != consents) {
+            consentStore.write(next)
+            consents = next
+        }
+        sensor.recordRrIntervals = hasRrConsent
+        sensor.consents = bandConsents()
+        val liveId = liveActivityId()
+        consentStore.pendingMask?.takeIf { it.activityId != liveId }?.let {
+            store.maskSynapse(it.activityId, it.scopes)
+            consentStore.pendingMask = null
+        }
+        if (withdrawn.isNotEmpty() && store.eraseWithdrawn(withdrawn, liveId) && liveId != null) {
+            val before = consentStore.pendingMask?.scopes.orEmpty()
+            consentStore.pendingMask = PendingMask(liveId, before + withdrawn)
         }
     }
 
+    /** Allows or withdraws one scope on this phone. A withdrawal deletes what it covers, here and on the server. */
+    fun setConsent(
+        scope: String,
+        allowed: Boolean,
+    ) {
+        appScope.launch {
+            consentLock.withLock {
+                if (allowed) {
+                    applyConsents(consents.grant(scope))
+                } else {
+                    applyConsents(consents.revoke(scope), setOf(scope))
+                }
+            }
+            refreshConsents()
+        }
+    }
+
+    /** Lets the files of [scope] go up to the account too. False when the server did not take it. */
+    suspend fun allowUpload(scope: String): Boolean {
+        val token = runCatching { auth.freshAccessToken() }.getOrNull() ?: return false
+        if (social().grantConsent(token, scope).failure != null) return false
+        readConsents()
+        enqueueSync(this)
+        return scope in consents.uploadable
+    }
+
+    /** Brings the consents of the phone and of the account in step, in the background (ADR-0021, ADR-0043). */
+    fun refreshConsents() {
+        appScope.launch { readConsents() }
+    }
+
+    /**
+     * Sends the withdrawals that wait, then reads what the account allows. Offline nothing changes: what the phone may
+     * record is known here, and a short outage does not stop the band in the middle of a run.
+     */
+    private suspend fun readConsents() =
+        consentLock.withLock {
+            applyConsents(consents) // also what waited for the end of an activity
+            val account = auth.accountKey ?: return@withLock
+            // It throws on transient trouble (no network): a signed-in phone that is offline goes on recording.
+            val token = runCatching { auth.freshAccessToken() }.getOrNull() ?: return@withLock
+            applyConsents(consents.signedIn(account))
+            val client = social()
+            for (scope in consents.toRevoke) {
+                if (client.revokeConsent(token, scope).failure == null) applyConsents(consents.revocationSent(scope))
+            }
+            val answer = client.consentRecords(token)
+            val records = answer.value
+            if (records != null) {
+                val read = consents.afterRead(records)
+                applyConsents(read.consents, read.withdrawn)
+            } else if (answer.failure?.kind != ApiFailureKind.TRANSIENT) {
+                applyConsents(consents.signedOut()) // refused: nothing goes up until it answers
+            }
+        }
+
     override fun onCreate() {
         super.onCreate()
+        consents = consentStore.read() // before anything records: the phone knows them without asking anyone
         // The first start of a build that writes whose the states are: they are of who is signed in.
         if (auth.syncOwner == null) auth.accountKey?.let { auth.syncOwner = it }
         // Anything finished earlier and not uploaded yet (offline, killed, signed out) goes up now.
@@ -326,24 +368,5 @@ fun AverynApplication.feedRrInterval(rr: RrInterval) {
     }
 }
 
-private const val CONSENT_SCOPES_KEY = "scopes"
-
 /** An owner no account is equal to. */
 private const val UNKNOWN_OWNER = "unknown"
-
-/**
- * The consent scopes in force after a read of `GET /v1/consents` ([result] null when the call threw). The server's
- * answer when there is one; the [cached] one when the server could not be reached (ADR-0021: offline-safe within a
- * session); nothing when the server refused (signed out, account gone: fail closed).
- */
-internal fun consentScopesAfterRead(
-    result: ApiResult<List<ConsentGrant>>?,
-    cached: Set<String>,
-): Set<String> {
-    val grants = result?.value
-    return when {
-        grants != null -> grants.map { it.scope }.toSet()
-        result == null || result.failure?.kind == ApiFailureKind.TRANSIENT -> cached
-        else -> emptySet()
-    }
-}

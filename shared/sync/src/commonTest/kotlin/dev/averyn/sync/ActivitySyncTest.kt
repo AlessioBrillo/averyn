@@ -478,6 +478,25 @@ class ActivitySyncTest {
             assertEquals(SyncRunResult(uploaded = 1, retryable = 0, permanent = 0, needsLogin = false), result)
         }
 
+    /** ADR-0043: allowed on the phone alone. It must not even be offered: a refusal would delete it. */
+    @Test
+    fun aSidecarTheServerHasNoConsentForStaysOnThePhoneAndGoesUpOnceItHas() =
+        runTest {
+            withSynapse("a1", SynapseSidecarKind.FEATURES)
+            store.createRrMetadata(store.metadataOf("a1")!!)
+            val refusing = synapseAnswer(HttpStatusCode.Forbidden, """{"error":"signal_quality consent not granted"}""")
+
+            sync(refusing).apply { consentScopes = emptySet() }.syncPending("tok")
+            assertTrue(requests.none { "/synapse/" in it.url.encodedPath || it.url.encodedPath.endsWith("/rr") })
+            assertTrue(store.hasSynapse("a1", SynapseSidecarKind.FEATURES))
+
+            sync(synapseAnswer(HttpStatusCode.NoContent))
+                .apply { consentScopes = setOf("signal_quality") }
+                .syncPending("tok")
+            assertEquals(SyncState.READY, statuses.readSynapse("a1", SynapseSidecarKind.FEATURES)?.state)
+            assertTrue(requests.none { it.url.encodedPath.endsWith("/rr") }, "that consent was not given")
+        }
+
     @Test
     fun theRawSidecarStaysOnTheDeviceUntilRawUploadsAreAllowed() =
         runTest {

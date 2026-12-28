@@ -88,6 +88,7 @@ internal enum class SettingsPage(
 ) {
     HOME(R.string.settings),
     SENSORS(R.string.sensors_title),
+    CONSENTS(R.string.consents_title),
     STORED(R.string.stored_title),
     ADVANCED(R.string.settings_advanced),
 }
