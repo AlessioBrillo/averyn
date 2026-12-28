@@ -51,7 +51,7 @@ Synapse link.
 cd infrastructure/compose && sh init-env.sh && docker compose --env-file .env up -d --build
 ```
 
-iOS cannot be built on Windows: build it on macOS following
+iOS cannot be built on Windows: the `iOS` workflow builds it on a hosted runner (ADR-0046), or build it on macOS following
 `apps/ios/README.md`. The Docker backend build sets `AVERYN_BACKEND_ONLY=1` so
 Gradle skips Android/iOS modules.
 

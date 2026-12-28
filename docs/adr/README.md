@@ -49,5 +49,6 @@ Format: [MADR](https://adr.github.io/madr/)-style, see [template](template.md). 
 | [0043](0043-consent-on-the-phone.md) | A consent can be given on the phone, for data that stays on the phone | accepted |
 | [0044](0044-indoor-activities.md) | An indoor activity is recorded from a sensor, with no location | accepted |
 | [0045](0045-hrv-computed-in-shared.md) | The heart-rate variability is computed in `shared/`, not by a worker | accepted |
+| [0046](0046-ios-on-the-developer-phone.md) | The iOS app is built on a hosted runner and installed on the developer's own iPhone | accepted |
 
 Open decisions still without an ADR are tracked in [product/roadmap.md](../product/roadmap.md#open-decisions).
