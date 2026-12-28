@@ -52,8 +52,12 @@ class ActivitySync internal constructor(
      */
     var rawUploads: Boolean = false
 
-    /** The consents this account has given, as last known: a sidecar [SyncStatus.inherited] waits for its own. */
-    var consentScopes: Set<String> = emptySet()
+    /**
+     * The scopes that may leave the phone: allowed on the phone and confirmed by the server (ADR-0043). A sidecar of
+     * any other stays where it is and is never offered, so a refusal cannot delete it. Null on an app that has no
+     * consents of its own (iOS): then only a sidecar [SyncStatus.inherited] waits.
+     */
+    var consentScopes: Set<String>? = null
 
     /** The user asked: what the server refused with a bare HTTP code (a wrong address, a proxy) is tried again. */
     var retryRefused: Boolean = false
@@ -347,8 +351,8 @@ class ActivitySync internal constructor(
         scope: String,
     ): Boolean =
         when {
+            consentScopes?.let { scope !in it } ?: (status?.inherited == true) -> false
             status == null -> true
-            status.inherited && scope !in consentScopes -> false
             status.state == SyncState.FAILED_PERMANENT -> triedAgain(status)
             else -> status.state != SyncState.READY
         }

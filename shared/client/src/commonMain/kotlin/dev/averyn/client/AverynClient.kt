@@ -106,19 +106,29 @@ class AverynClient(
      *  offer any more, they are dropped here so no adapter reads a revoked scope as a grant. Fail-closed: an empty list when the server cannot
      *  be reached or answers unsuccessfully, so the adapter never self-grants RR recording. */
     override suspend fun consents(accessToken: String): ApiResult<List<ConsentGrant>> =
-        get(
-            path = "/v1/consents",
-            token = accessToken,
-        ) { body ->
-            val element = json.decodeFromString(JsonElement.serializer(), body)
-            when (element) {
-                is JsonArray ->
-                    element
-                        .map { json.decodeFromString(ConsentGrant.serializer(), it.toString()) }
-                        .filter { it.revokedAt == null && it.offered }
+        consentRecords(accessToken).let { all ->
+            ApiResult(all.value?.filter { it.revokedAt == null && it.offered }, all.failure)
+        }
+
+    /** Every consent the server has a record of, the revoked ones and the ones it does not offer any more too. */
+    suspend fun consentRecords(accessToken: String): ApiResult<List<ConsentGrant>> =
+        get(path = "/v1/consents", token = accessToken) { body ->
+            when (val element = json.decodeFromString(JsonElement.serializer(), body)) {
+                is JsonArray -> element.map { json.decodeFromString(ConsentGrant.serializer(), it.toString()) }
                 else -> emptyList()
             }
         }
+
+    suspend fun grantConsent(
+        accessToken: String,
+        scope: String,
+    ): ApiResult<Unit> = get(path = "/v1/consents/$scope", token = accessToken, method = HttpMethod.Post) { }
+
+    /** Also deletes what the server holds for [scope]; revoking what was never given is not an error. */
+    suspend fun revokeConsent(
+        accessToken: String,
+        scope: String,
+    ): ApiResult<Unit> = get(path = "/v1/consents/$scope", token = accessToken, method = HttpMethod.Delete) { }
 
     /** The profile of the account (TDD-0012). */
     override suspend fun profile(accessToken: String): ApiResult<UserProfile> =

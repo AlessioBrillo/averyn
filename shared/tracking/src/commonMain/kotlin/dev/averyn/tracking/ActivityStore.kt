@@ -8,7 +8,11 @@ import dev.averyn.domain.StateEvent
 import dev.averyn.metrics.METRICS_ALGORITHM_VERSION
 import dev.averyn.sensors.HeartRateSample
 import dev.averyn.sensors.RrInterval
+import dev.averyn.sensors.SynapseConsents
 import dev.averyn.sensors.SynapseSidecarSink
+import dev.averyn.sensors.encodeSynapseSidecarRecord
+import dev.averyn.sensors.maskSynapseFeatureFrame
+import dev.averyn.sensors.readSynapseSidecar
 import kotlinx.io.IOException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -145,6 +149,9 @@ enum class SynapseSidecarKind(
     FEATURES(".synapse.bin", 4L * 1024 * 1024, "features"),
     RAW(".synapse-raw.bin", 48L * 1024 * 1024, "raw"),
 }
+
+/** The scopes that cover some fields of a band's frame, not a file of their own. */
+private val FIELD_SCOPES = setOf("rr_recording", "hrv_analysis", "stress_monitoring")
 
 /** The file name suffix of the local summary sidecar (TDD-0011): the numbers of an activity on this device. */
 private const val SUMMARY_FILE_SUFFIX = ".summary.json"
@@ -830,5 +837,53 @@ class ActivityStore(
     ) {
         val path = pathForSynapse(activityId, kind)
         if (SystemFileSystem.exists(path)) SystemFileSystem.delete(path)
+    }
+
+    /**
+     * Deletes what the withdrawn [scopes] cover on this phone (ADR-0021, ADR-0043): the whole file of a scope that has
+     * one, and only the fields of a scope that covers some of the band's frames ([maskSynapse]). The activity being
+     * recorded, [liveId], keeps its frames for now, because the band is still writing them: true when it has some to
+     * mask, and the caller does it when the activity ends.
+     */
+    fun eraseWithdrawn(
+        scopes: Set<String>,
+        liveId: String?,
+    ): Boolean {
+        var liveWaits = false
+        for (id in activityIds()) {
+            if ("rr_recording" in scopes) deleteRr(id)
+            if ("signal_quality" in scopes) deleteSynapse(id, SynapseSidecarKind.FEATURES)
+            if ("raw_signals" in scopes) deleteSynapse(id, SynapseSidecarKind.RAW)
+            if (scopes.none { it in FIELD_SCOPES } || !hasSynapse(id, SynapseSidecarKind.FEATURES)) continue
+            if (id == liveId) liveWaits = true else maskSynapse(id, scopes)
+        }
+        return liveWaits
+    }
+
+    /**
+     * Sets the fields the withdrawn [scopes] cover to "not available" in every stored frame, as the server does.
+     * Atomic: a kill leaves the old file, and the caller has not forgotten the withdrawal yet.
+     */
+    fun maskSynapse(
+        activityId: String,
+        scopes: Set<String>,
+    ) {
+        val kind = SynapseSidecarKind.FEATURES
+        if (!hasSynapse(activityId, kind)) return
+        val kept =
+            SynapseConsents(
+                rrRecording = "rr_recording" !in scopes,
+                hrvAnalysis = "hrv_analysis" !in scopes,
+                stressMonitoring = "stress_monitoring" !in scopes,
+            )
+        val records = readSynapseSidecar(readSynapse(activityId, kind)).records
+        val temp = Path(directory, "$activityId${kind.fileSuffix}.tmp")
+        SystemFileSystem.sink(temp, append = false).buffered().use { sink ->
+            for (record in records) {
+                val frame = maskSynapseFeatureFrame(record.frame, kept)
+                sink.write(encodeSynapseSidecarRecord(record.receivedNanos, frame))
+            }
+        }
+        SystemFileSystem.atomicMove(temp, pathForSynapse(activityId, kind))
     }
 }

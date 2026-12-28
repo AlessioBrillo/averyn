@@ -236,7 +236,10 @@ class TrackingService : Service() {
 
     private fun onRecorderState(state: ActivityState) {
         // Stop the HR sensor when the activity reaches a terminal state (stop/fail initiated from the UI).
-        if (state.isTerminal) stopHr()
+        if (state.isTerminal) {
+            stopHr()
+            app.refreshConsents() // a withdrawal made while recording may still have fields to blank
+        }
         updateWakeLock(state)
         // A FAILED activity (the provider lost before the first fix, a full disk) has nothing left to feed: the
         // service ends instead of sitting in the foreground with a notification and no recording.
