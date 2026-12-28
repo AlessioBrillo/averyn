@@ -54,7 +54,8 @@ final class SyncService: ObservableObject {
                                 state: .failedRetryable,
                                 attempts: current.attempts,
                                 lastError: "AUTH",
-                                serverActivityId: current.serverActivityId
+                                serverActivityId: current.serverActivityId,
+                                inherited: current.inherited
                             )
                         )
                     }

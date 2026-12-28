@@ -281,6 +281,36 @@
         }
       }
     },
+    "Still no GPS fix. Move to open sky, or cancel and start again.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessun segnale GPS. Spostati all'aperto, oppure annulla e riprova."
+          }
+        }
+      }
+    },
+    "Stop this activity?": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermare l'attività?"
+          }
+        }
+      }
+    },
+    "It will be saved and cannot be continued.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrà salvata e non potrà essere ripresa."
+          }
+        }
+      }
+    },
     "Waiting for GPS…": {
       "localizations": {
         "it": {
@@ -1117,6 +1147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il permesso di posizione è stato rimosso: l'attività è in pausa."
+          }
+        }
+      }
+    },
+    "The phone could not write to its storage (full?). Free some space and try again.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il telefono non riesce a scrivere in memoria (piena?). Libera spazio e riprova."
           }
         }
       }

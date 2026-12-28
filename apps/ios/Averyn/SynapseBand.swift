@@ -58,20 +58,25 @@ final class SynapseBand: NSObject, @unchecked Sendable, CBCentralManagerDelegate
     var onRrInterval: ((RrInterval) -> Void)? = nil
     var onInvalid: (() -> Void)? = nil
 
-    /// The consents in force. The recorder reads them before every write; a raw consent withdrawn mid-recording also
-    /// stops the band's raw streams. One granted mid-recording takes effect on the next connection.
+    /// The consents in force. The recorder reads them before every write. Nothing is subscribed without its grant
+    /// (ADR-0026): `signal_quality` turns the feature and status notifications on or off on the running connection;
+    /// a raw consent withdrawn mid-recording also stops the band's raw streams.
     var consents: SynapseConsents {
         get { lock.withLock { _consents } }
         set {
-            let change: (revoked: Bool, granted: Bool) = lock.withLock {
-                let before = _consents.rawSignals
+            let change: (revoked: Bool, granted: Bool, quality: Bool?) = lock.withLock {
+                let before = _consents
                 _consents = newValue
-                return (before && !newValue.rawSignals, !before && newValue.rawSignals)
+                return (before.rawSignals && !newValue.rawSignals, !before.rawSignals && newValue.rawSignals,
+                        before.signalQuality == newValue.signalQuality ? nil : newValue.signalQuality)
             }
             queue.async {
                 // `consents` of the recorder is volatile: safe to set from here while the write queue reads it.
                 self.recorder?.consents = newValue
                 if change.revoked { self.writeControl(SynapseControl.shared.stop()) }
+                if let quality = change.quality, let peripheral = self.peripheral, self.controlPoint != nil {
+                    self.subscribe(peripheral, to: [self.featureUUID, self.statusUUID], enable: quality)
+                }
                 // Granted while connected (or the first answer of the server came after the connection): the raw
                 // characteristics are subscribed and the streams started now, not at the next connection.
                 if change.granted, let peripheral = self.peripheral, self.controlPoint != nil {
@@ -122,6 +127,7 @@ final class SynapseBand: NSObject, @unchecked Sendable, CBCentralManagerDelegate
         "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c74", // GYRO
         "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c75", // MAG
         "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c79", // POWER
+        "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c7a", // PPG_GREEN
     ].map { CBUUID(string: $0) }
     private let hrService = CBUUID(string: "180D")
     private let hrMeasurement = CBUUID(string: "2A37")
@@ -323,8 +329,11 @@ final class SynapseBand: NSObject, @unchecked Sendable, CBCentralManagerDelegate
     /// Subscribes, then gives the band its clock and starts or stops the raw streams. CoreBluetooth runs the
     /// operations in the order they are issued.
     private func setUp(_ peripheral: CBPeripheral) {
-        let rawAllowed = consents.rawSignals
-        var wanted: Set<CBUUID> = [featureUUID, statusUUID, hrMeasurement]
+        let granted = consents
+        let rawAllowed = granted.rawSignals
+        // The standard heart rate needs no consent; the band's own streams only under theirs (ADR-0026).
+        var wanted: Set<CBUUID> = [hrMeasurement]
+        if granted.signalQuality { wanted.formUnion([featureUUID, statusUUID]) }
         if rawAllowed { wanted.formUnion(rawUUIDs) }
         for service in peripheral.services ?? [] {
             for characteristic in service.characteristics ?? [] where characteristic.uuid == controlUUID {
@@ -336,10 +345,10 @@ final class SynapseBand: NSObject, @unchecked Sendable, CBCentralManagerDelegate
         writeControl(rawAllowed ? SynapseControl.shared.start() : SynapseControl.shared.stop())
     }
 
-    private func subscribe(_ peripheral: CBPeripheral, to wanted: Set<CBUUID>) {
+    private func subscribe(_ peripheral: CBPeripheral, to wanted: Set<CBUUID>, enable: Bool = true) {
         for service in peripheral.services ?? [] {
             for characteristic in service.characteristics ?? [] where wanted.contains(characteristic.uuid) {
-                peripheral.setNotifyValue(true, for: characteristic)
+                peripheral.setNotifyValue(enable, for: characteristic)
             }
         }
     }
