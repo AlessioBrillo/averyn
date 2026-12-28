@@ -1,6 +1,6 @@
 # Device test matrix
 
-Status: ready for the first campaign — protocol below; **no row has been run yet** (0 of 63 scenarios). Results are filled in as devices are tested; a feature is `verified` only when its row is green ([ADR-0028](../adr/0028-consumer-launch-target.md)). Emulators are **not** valid evidence for background, battery or recovery behavior ([TDD-0001 §6](../design/TDD-0001-tracking-engine.md)). Builds under test come from a signed pre-release, later from the store tracks ([ADR-0039](../adr/0039-tester-builds-on-github.md)); a tester with no computer follows the [tester kit](tester-kit.md); every result row names the build.
+Status: ready for the first campaign — protocol below; **no row has been run yet** (0 of 64 scenarios). Results are filled in as devices are tested; a feature is `verified` only when its row is green ([ADR-0028](../adr/0028-consumer-launch-target.md)). Emulators are **not** valid evidence for background, battery or recovery behavior ([TDD-0001 §6](../design/TDD-0001-tracking-engine.md)). Builds under test come from a signed pre-release, later from the store tracks ([ADR-0039](../adr/0039-tester-builds-on-github.md)); a tester with no computer follows the [tester kit](tester-kit.md); every result row names the build.
 
 ## Dimensions ([report §6.4](../product/reference-report-v0.1.md))
 
@@ -24,7 +24,7 @@ The public launch ([roadmap](../product/roadmap.md#mvp-l-launch), Android and we
 |---|---|---|
 | **P0** (23 rows) | S1–S8, S11–S15, S37, S42, S43, S45–S48, S53, S56, S59 | Green on ≥ 2 Android devices, S15 with a reference strap. **Blocks the launch**: the recording and its recovery, the distance, the sync, deletion, what other people can see, the three moments |
 | **P1** (30 rows) | S9, S10, S16–S28, S32–S36, S38, S40, S44, S51, S52, S54, S55, S57, S60, S61 | One Android device is enough, and the row may be run after the launch. A P1 row that was run and is **red** is a bug to fix or a feature to switch off before the launch |
-| **Not in the launch** (10 rows) | S29–S31, S49, S50, S62, S63 (Synapse beta), S39, S41 (iPhone), S58 (likes and comments) | Exit rows of their own milestone |
+| **Not in the launch** (11 rows) | S29–S31, S49, S50, S62–S64 (Synapse beta), S39, S41 (iPhone), S58 (likes and comments) | Exit rows of their own milestone |
 
 The priority changes what blocks the launch, not what is proved: a feature is still `verified` only when its row is green, and one that ships with its P1 row empty is named as not verified on a device in the release notes. The social rows are run with the [social session](social-session.md). On iPhone, S1–S28 and the launch rows stay the exit of the iOS milestone.
 
@@ -103,6 +103,7 @@ Setup common to all: fully charged unless the scenario says otherwise, precise l
 | S61 | Indoor activity ([ADR-0044](../adr/0044-indoor-activities.md)) | With the location permission refused (Android 12+; before it the search for the strap needs the permission and the location on, and the Sensors page says so), record ≥ 10 min indoors with a strap, screen locked; kill the process once (as S5) | It starts at once and asks for no location; the duration is right within 2 s; it resumes by itself after the kill; no distance, pace or map anywhere; no `SAMPLE` in the raw file |
 | S62 | Consent on the phone ([ADR-0043](../adr/0043-consent-on-the-phone.md)) | With no account allow "Signal quality" and "Raw signals", record 5 min with a band; sign in; then withdraw "Raw signals" during a second recording | Recorded with no account; nothing uploaded by the sign-in alone; after the withdrawal the raw files are gone from the phone and from the server, and the stream stops at once |
 | S63 | Signals of the band on the phone | Open "See the signals of the band" while wearing it, move an electrode; then open the recorded signals of an activity of ≥ 1 h and zoom to one beat | ECG and pulse wave move within a second; the line breaks when the link drops; the page of the hour opens without the app being closed, and the peaks match the web view |
+| S64 | Pairing with a band (contract 2.6) | Pick a band with no consent; then allow "Signal quality" and open Sensors again; record 5 min; record again the next day; then hold BOOT on the band for 5 s and record once more; try a second phone | Nothing is asked before the consent; one request of the system, once; the next day it connects without asking; after BOOT the heart rate goes on, the page says what to do, and pairing again brings the signals back; the second phone gets the heart rate only |
 
 ### Recovery loss (S5/S6)
 

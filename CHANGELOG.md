@@ -20,6 +20,8 @@ a commit on `main`; the upgrade runbook uses commit ids.
   ([ADR-0043](docs/adr/0043-consent-on-the-phone.md)). Keeping the data on the account is a second choice.
 - Android: what a Synapse band recorded, on the phone and offline: a summary, the recorded signals with zoom, and a live
   view that stores nothing. The raw file names the maker, model and firmware of the sensor.
+- Android: the phone pairs with a Synapse band and reads its signals over an encrypted link (contract 2.6). Without a
+  consent nothing is asked, and the band is a heart-rate strap.
 - `hrv-v1`, the heart-rate variability from an ECG or from a strap's intervals. Computed and tested, shown nowhere: it
   does not pass the limit it was given ([hrv.md](docs/metrics/hrv.md)).
 - `tools/emulator/band.sh`: a recording with a virtual Synapse band on an Android emulator, compared byte for byte.

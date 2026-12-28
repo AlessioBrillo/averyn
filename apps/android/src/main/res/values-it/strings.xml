@@ -369,6 +369,8 @@
     <string name="sensors_signal_far">Lontano</string>
     <string name="sensors_state_searching">Lo cerco…</string>
     <string name="sensors_state_connecting">Mi collego…</string>
+    <string name="sensors_state_pairing">Associazione con la band… Accetta se il telefono lo chiede.</string>
+    <string name="sensors_pairing_failed">La band invia solo il battito: l’associazione non è riuscita. Dimentica la band nelle impostazioni Bluetooth del telefono, tieni premuto il suo pulsante BOOT per 5 secondi, poi riprova.</string>
     <string name="sensors_state_connected">Collegato</string>
     <string name="sensors_state_lost">Non collegato</string>
     <string name="sensors_choose">Nessun sensore scelto. Scegline uno</string>

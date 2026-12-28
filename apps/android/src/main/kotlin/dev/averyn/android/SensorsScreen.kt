@@ -151,7 +151,7 @@ private fun ChosenSensorCard(
     Text(sensorStateText(status), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     status.bpm?.let { Text(stringResource(R.string.sensors_bpm, it), style = MaterialTheme.typography.headlineMedium) }
     status.batteryPercent?.let { Text(stringResource(R.string.sensors_battery, it)) }
-    if (status.state == SensorState.LOST) {
+    if (status.state == SensorState.LOST || status.pairingFailed) {
         Button(onClick = { app.sensor.startPreview() }) { Text(stringResource(R.string.sensors_try_again)) }
     }
     if (sensor.isBand) {
@@ -223,11 +223,13 @@ internal fun sensorName(sensor: ChosenSensor): String =
 @Composable
 internal fun sensorStateText(status: SensorStatus): String =
     stringResource(
-        when (status.state) {
-            SensorState.OFF, SensorState.SEARCHING -> R.string.sensors_state_searching
-            SensorState.CONNECTING -> R.string.sensors_state_connecting
-            SensorState.STREAMING -> R.string.sensors_state_connected
-            SensorState.LOST -> R.string.sensors_state_lost
+        when {
+            status.pairing -> R.string.sensors_state_pairing
+            status.pairingFailed -> R.string.sensors_pairing_failed
+            status.state == SensorState.CONNECTING -> R.string.sensors_state_connecting
+            status.state == SensorState.STREAMING -> R.string.sensors_state_connected
+            status.state == SensorState.LOST -> R.string.sensors_state_lost
+            else -> R.string.sensors_state_searching
         },
     )
 

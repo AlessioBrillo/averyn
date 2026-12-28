@@ -12,7 +12,7 @@ set -uo pipefail
 apk="${1:?usage: band.sh <apk> <device repository> [scenario...]}"
 band_repo="${2:?usage: band.sh <apk> <device repository> [scenario...]}"
 shift 2
-all=(clean noconsent disconnect restart cp_error indoor indoorkill)
+all=(clean noconsent disconnect restart cp_error indoor indoorkill forgotten)
 [ $# -gt 0 ] || set -- "${all[@]}"
 
 . "$(dirname "$0")/lib.sh"
@@ -21,10 +21,14 @@ band_python="${BAND_PYTHON:-python3}"
 out="${BAND_OUT:-$(mktemp -d)}"
 command -v cygpath > /dev/null && { band_repo=$(cygpath -m "$band_repo"); out=$(cygpath -m "$out"); }
 
+# What the band remembers of this emulator, which remembers the band too: the two go together from run to run.
+keys="${BAND_KEYS:-$HOME/.averyn-band-$ANDROID_SERIAL.json}"
+command -v cygpath > /dev/null && keys=$(cygpath -m "$keys")
+
 band_pid=
 # start_band <scenario> <log>: the band starts its minute at the first connection.
 start_band() {
-  "$band_python" -u "$band_repo/scripts/virtual_band.py" --scenario "$1" --transport android-netsim --log "$2" > "$2.out" 2>&1 &
+  "$band_python" -u "$band_repo/scripts/virtual_band.py" --scenario "$1" --transport android-netsim --keys "$keys" --log "$2" > "$2.out" 2>&1 &
   band_pid=$!
   wait_log "$2" '"advertising"' 30
 }
@@ -53,6 +57,18 @@ stored() {
   [ -z "$name" ] || as_app cat "$dir/$name"
 }
 
+# encrypted <log>: the link of the picked band; the first time the system asks the person, who accepts.
+encrypted() {
+  local _
+  for _ in $(seq 1 15); do
+    grep '"encryption", "on": true' "$1" > /dev/null && return 0
+    ui | grep -F '"Pair"' > /dev/null && tap Pair
+    sleep 1
+  done
+  echo "  FAIL the link is not encrypted" >&2
+  return 1
+}
+
 # on_page <text>: scrolls until the text is on the screen; a row half under the bar is not tapped by mistake.
 on_page() { local _; for _ in 1 2 3 4; do ui | grep -F "\"$1\"" > /dev/null && return 0; down; done; }
 allow() { local scope; for scope in "$@"; do on_page "$scope"; tap "$scope" || return 1; done; }
@@ -75,9 +91,12 @@ run() {
   # The person picks the band. Its minute starts with this connection, so the one that is recorded is a new band.
   on_page Sensors
   start_band clean "$out/$scenario.pick.jsonl" && tap Sensors && tap "Synapse virtual" &&
-    wait_log "$out/$scenario.pick.jsonl" '"set_time"' 30 || return 1
+    wait_log "$out/$scenario.pick.jsonl" '"subscribe"' 30 || return 1
+  [ "$scenario" = noconsent ] || encrypted "$out/$scenario.pick.jsonl" || return 1
   back && back
   stop_band
+  # As after BOOT was held: the phone still knows the band, the band does not know the phone.
+  [ "$scenario" != forgotten ] || { play=clean; mv "$keys" "$keys.old"; }
   start_band "$play" "$log" || return 1
   local sport=Run
   case "$scenario" in indoor*) sport=Indoor ;; *) gps 150 ;; esac
@@ -96,6 +115,12 @@ run() {
   stored .synapse.bin > "$out/$scenario.features.bin"
   stored .synapse-raw.bin > "$out/$scenario.raw.bin"
   raw > "$out/$scenario.jsonl.activity"
+  if [ "$scenario" = forgotten ]; then
+    # Nobody paired again: the two still go together for the next scenario.
+    if [ -s "$keys" ]; then rm -f "$keys.old"; else mv "$keys.old" "$keys"; fi
+    [ "$(grep -c '^HR ' "$out/$scenario.jsonl.activity")" -ge 20 ] || { echo "  FAIL the heart rate was lost with the pairing" >&2; return 1; }
+    return 0
+  fi
   case "$scenario" in indoor*)
     grep -q '^SAMPLE' "$out/$scenario.jsonl.activity" && { echo "  FAIL an indoor recording holds a position" >&2; return 1; } ;;
   esac
@@ -105,6 +130,7 @@ run() {
     [ "$(sed '1,/RECOVERED/d' "$out/$scenario.jsonl.activity" | grep -c '^HR ')" -ge 5 ]
     return
   fi
+  [ "$scenario" = noconsent ] || grep '"encryption", "on": true' "$log" > /dev/null || { echo "  FAIL the link is not encrypted" >&2; return 1; }
   [ "$(grep -c '^HR ' "$out/$scenario.jsonl.activity")" -ge 40 ] || { echo "  FAIL fewer than 40 heart rates in the recording" >&2; return 1; }
   "$band_python" "$band_repo/scripts/check_phone_capture.py" check --band-log "$log" \
     --features "$out/$scenario.features.bin" --raw "$out/$scenario.raw.bin" "${flags[@]}" > "$out/$scenario.report"

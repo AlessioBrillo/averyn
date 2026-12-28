@@ -368,6 +368,8 @@
     <string name="sensors_signal_far">Far away</string>
     <string name="sensors_state_searching">Looking for it…</string>
     <string name="sensors_state_connecting">Connecting…</string>
+    <string name="sensors_state_pairing">Pairing with the band… Accept if the phone asks.</string>
+    <string name="sensors_pairing_failed">The band gives its heart rate only: the pairing did not work. Forget the band in the Bluetooth settings of the phone, hold its BOOT button for 5 seconds, then try again.</string>
     <string name="sensors_state_connected">Connected</string>
     <string name="sensors_state_lost">Not connected</string>
     <string name="sensors_choose">No sensor chosen. Choose one</string>

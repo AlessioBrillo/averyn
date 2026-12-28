@@ -76,6 +76,12 @@ private val RESEARCH_SERVICE = UUID.fromString(SYNAPSE_RESEARCH_SERVICE_UUID)
 private const val SCAN_TIMEOUT_MS = 15_000L
 private const val STEP_TIMEOUT_MS = 5_000L
 private const val SERVICES_TIMEOUT_MS = 15_000L
+
+/** Long enough for a person to read the request of the system and answer it. */
+private const val PAIRING_TIMEOUT_MS = 45_000L
+
+/** After this many failed connections in a row the heart rate alone is better than another try. */
+private const val ATTEMPTS_FOR_THE_BAND = 2
 private const val LOG_TAG = "BleSensor"
 
 /** A sensor seen by a scan: what the list of the Sensors screen shows. */
@@ -91,6 +97,10 @@ data class SensorStatus(
     /** The last heart rate received on this connection. */
     val bpm: Int? = null,
     val batteryPercent: Int? = null,
+    /** The phone is asking the band for the encrypted link its own signals need. */
+    val pairing: Boolean = false,
+    /** The band gives its heart rate only: it is not paired, or one of the two has forgotten the other. */
+    val pairingFailed: Boolean = false,
 )
 
 /**
@@ -102,6 +112,9 @@ data class SensorStatus(
  *   streams, go to a [SynapseRecorder], which writes the two sidecars of the activity under the person's consents
  *   (masking before the disk, ADR-0030);
  * - on every connection a band gets its wall clock and its raw streams are started or stopped to match the consent.
+ *
+ * What a band adds needs an encrypted link (contract 2.6): the phone pairs with it once, and only when the person has
+ * given a consent for its signals. Without one, or when the pairing fails, the band is a strap.
  *
  * It connects to the device in [prefs] and to no other: with nothing chosen it does nothing, so the strap of a
  * stranger is never recorded. The device is looked for with a scan before each first connection: the address alone
@@ -413,7 +426,7 @@ class BleSensor(
             val ready =
                 gatt != null &&
                     link.services.awaitOrFalse(GATT_CONNECT_TIMEOUT_MS + SERVICES_TIMEOUT_MS) &&
-                    setUp(gatt, link)
+                    setUp(gatt, link, attempt)
             if (ready) {
                 attempt = 0 // the waits grow for failures in a row, not for the whole activity
                 mutableStatus.update { it.copy(state = SensorState.STREAMING) }
@@ -444,6 +457,7 @@ class BleSensor(
     private suspend fun setUp(
         gatt: BluetoothGatt,
         link: Link,
+        attempt: Int,
     ): Boolean {
         val steps = link.steps
         val isBand = gatt.getService(CONSUMER_SERVICE) != null
@@ -457,7 +471,9 @@ class BleSensor(
             }
         read(gatt, steps, BATTERY_SERVICE, BATTERY_LEVEL)
         for (uuid in listOf(MAKER_NAME, MODEL_NUMBER, FIRMWARE_REVISION)) read(gatt, steps, DEVICE_INFORMATION, uuid)
-        if (!isBand) return heartRate
+        // In a preview too: the request of the system comes with the Sensors page open, not in the middle of a run.
+        if (!isBand || !consents.anyOfTheBand || !paired(gatt.device)) return heartRate
+        if (!granted.anyOfTheBand) return heartRate
         var featuresOk = true
         for (uuid in synapseNotifyPlan(granted)) {
             val ok = steps.step(STEP_TIMEOUT_MS) { enableNotifications(gatt, bandCharacteristic(gatt, uuid)) }
@@ -472,7 +488,25 @@ class BleSensor(
             control(steps, gatt, "stop", SynapseControl.stop())
         }
         // Under `signal_quality` the features are what the band is worn for; without it, it is a heart-rate sensor.
-        return if (granted.signalQuality) featuresOk else heartRate
+        if (!granted.signalQuality) return heartRate
+        if (featuresOk) return true
+        // Paired for the phone and refused by the band: it may have forgotten this phone.
+        mutableStatus.update { it.copy(pairingFailed = true) }
+        return heartRate && attempt >= ATTEMPTS_FOR_THE_BAND
+    }
+
+    /** Pairs with the band if the phone has not done it yet. The band never asks for it (contract 2.6). */
+    private suspend fun paired(device: BluetoothDevice): Boolean {
+        if (device.bondState == BluetoothDevice.BOND_BONDED) return true
+        mutableStatus.update { it.copy(pairing = true) }
+        val ok =
+            device.createBond() &&
+                withTimeoutOrNull(PAIRING_TIMEOUT_MS) {
+                    do delay(1_000) while (device.bondState == BluetoothDevice.BOND_BONDING)
+                    device.bondState == BluetoothDevice.BOND_BONDED
+                } == true
+        mutableStatus.update { it.copy(pairing = false, pairingFailed = !ok) }
+        return ok
     }
 
     /** A value the sensor may not have: what it answers goes to [onRead], and a failure is nothing to act on. */
@@ -517,6 +551,7 @@ class BleSensor(
         val gatt = currentGatt ?: return
         val steps = stepper
         scope.launch {
+            if (enable && !paired(gatt.device)) return@launch
             for (uuid in synapseFeatureCharacteristics) {
                 steps.step(STEP_TIMEOUT_MS) { enableNotifications(gatt, bandCharacteristic(gatt, uuid), enable) }
             }
