@@ -12,12 +12,18 @@ export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5554}"
 case "$ANDROID_SERIAL" in emulator-*) ;; *) echo "not an emulator: $ANDROID_SERIAL" >&2; exit 64 ;; esac
 # adb reads stdin: without this it eats the rest of the script.
 adb() { command adb "$@" < /dev/null; }
-[ "$(adb shell getprop ro.boot.qemu | tr -d '\r')" = 1 ] || { echo "$ANDROID_SERIAL is not an emulator, or is not up" >&2; exit 64; }
+# The old images know the second name only.
+[ "$(adb shell "getprop ro.boot.qemu; getprop ro.kernel.qemu" | grep -c 1)" -gt 0 ] || { echo "$ANDROID_SERIAL is not an emulator, or is not up" >&2; exit 64; }
 
 gps_pid=
 gps() { "$python" "$here/gps.py" "$@" & gps_pid=$!; }
 stop_gps() { [ -z "$gps_pid" ] || kill "$gps_pid" 2>/dev/null; gps_pid=; }
-restore() { stop_gps; adb shell cmd connectivity airplane-mode disable; adb shell settings put secure location_mode 3; }
+# location on|off: the second setting is the one that counts before API 29, and later ones ignore it.
+location() {
+  local mode=3 sign=+; [ "$1" = on ] || { mode=0; sign=-; }
+  adb shell "settings put secure location_mode $mode; settings put secure location_providers_allowed ${sign}gps" 2> /dev/null
+}
+restore() { stop_gps; adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1; location on; }
 trap restore EXIT
 
 ui() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 && adb exec-out cat /sdcard/ui.xml | tr '>' '\n'; }

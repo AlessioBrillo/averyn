@@ -3,13 +3,20 @@ package dev.averyn.android
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.os.Build
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import dev.averyn.tracking.ALTITUDE_WGS84
 import dev.averyn.tracking.DeviceInfo
 import dev.averyn.tracking.RecordingOrigin
 import java.util.TimeZone
+
+/** Before Android 12 a Bluetooth scan finds nothing while the location of the phone is off. */
+internal fun scanNeedsLocationOn(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
+        !LocationManagerCompat.isLocationEnabled(context.getSystemService(LocationManager::class.java))
 
 /** Precise location is what recording needs; `ACCESS_COARSE_LOCATION` alone (the "approximate" grant) is not enough. */
 internal fun hasPreciseLocation(context: Context) =

@@ -1,6 +1,5 @@
 package dev.averyn.android.ble
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
@@ -20,6 +19,8 @@ import android.os.ParcelUuid
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import dev.averyn.android.bluetoothPermissions
+import dev.averyn.android.scanNeedsLocationOn
 import dev.averyn.sensors.HeartRateSample
 import dev.averyn.sensors.ParseResult
 import dev.averyn.sensors.RrInterval
@@ -126,7 +127,8 @@ class BleSensor(
     /** A sensor is chosen, the radio is on and the app may use it. */
     override val isAvailable: Boolean get() = prefs.chosen != null && canUseBluetooth
 
-    val canUseBluetooth: Boolean get() = bluetoothAdapter?.isEnabled == true && hasBluetoothPermission()
+    val canUseBluetooth: Boolean
+        get() = bluetoothAdapter?.isEnabled == true && hasBluetoothPermission() && !scanNeedsLocationOn(context)
 
     override var onSample: ((HeartRateSample) -> Unit)? = null
     override var onRrInterval: ((RrInterval) -> Unit)? = null
@@ -305,10 +307,9 @@ class BleSensor(
         }
 
     private fun hasBluetoothPermission(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT).all {
-                ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-            }
+        bluetoothPermissions().all {
+            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        }
 
     // --- The connection ---
 

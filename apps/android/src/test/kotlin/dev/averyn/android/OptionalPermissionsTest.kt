@@ -29,4 +29,15 @@ class OptionalPermissionsTest {
         assertEquals(true, backgroundLocationWanted(29, hasPreciseLocation = true, backgroundGranted = false))
         assertEquals(true, backgroundLocationWanted(34, hasPreciseLocation = true, backgroundGranted = false))
     }
+
+    @Test
+    fun beforeAndroid12TheSearchForASensorNeedsTheLocation() {
+        val location = listOf("android.permission.ACCESS_FINE_LOCATION")
+        assertEquals(location, bluetoothPermissions(26).toList())
+        assertEquals(location, bluetoothPermissions(30).toList())
+        assertEquals(
+            listOf("android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT"),
+            bluetoothPermissions(31).toList(),
+        )
+    }
 }

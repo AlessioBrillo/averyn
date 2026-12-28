@@ -2,6 +2,8 @@ package dev.averyn.android
 
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -23,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -62,13 +65,25 @@ internal fun SensorsPage(
 ) {
     var chosen by remember { mutableStateOf(app.sensorPrefs.chosen) }
     var ready by remember { mutableStateOf(app.sensor.canUseBluetooth) }
-    val askBluetooth =
+    val context = LocalContext.current
+    val askLocationOn =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             ready = app.sensor.canUseBluetooth
         }
+
+    // One thing at a time: the radio first, then, before Android 12, the location of the phone.
+    fun askWhatIsOff() {
+        ready = app.sensor.canUseBluetooth
+        if (!ready && scanNeedsLocationOn(context)) {
+            askLocationOn.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        }
+    }
+    val askBluetooth =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { askWhatIsOff() }
     val askPermissions =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
             ready = app.sensor.canUseBluetooth
+            // With the radio already on this answers at once, without a dialog.
             if (!ready && answers.values.all { it }) askBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
         }
 
@@ -79,6 +94,7 @@ internal fun SensorsPage(
     }
     if (!ready) {
         Text(stringResource(R.string.sensors_need_bluetooth))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) Text(stringResource(R.string.sensors_need_location))
         Button(onClick = { askPermissions.launch(bluetoothPermissions()) }) {
             Text(stringResource(R.string.sensors_allow))
         }

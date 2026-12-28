@@ -352,6 +352,7 @@
     <string name="sensors_text">Averyn connects only to the strap or band you pick here. Without one, everything else works the same.</string>
     <string name="sensors_recording">You can change the sensor when the activity is over.</string>
     <string name="sensors_need_bluetooth">To find your sensor, Averyn needs Bluetooth on and the permission to use it.</string>
+    <string name="sensors_need_location">On this version of Android, finding a Bluetooth device also needs the location: allow it and keep it on. An indoor activity still records no position.</string>
     <string name="sensors_allow">Allow Bluetooth</string>
     <string name="sensors_searching">Looking for sensors… Wear the strap or band: many switch on only against the skin.</string>
     <string name="sensors_none">No sensor found. Check that it is worn, charged and not connected to another app or watch.</string>

@@ -19,7 +19,7 @@ tools/emulator/rehearse.sh apps/android/build/outputs/apk/campaign/android-campa
 | `reboot` | the phone restarts, then the app is opened | S6 |
 | `gpsoff` | the location is switched off and on again | S7 |
 | `gpsoffstart` | Start with the location off: the app says why and records nothing | S7 |
-| `offline` | airplane mode for the whole recording | S9 |
+| `offline` | airplane mode for the whole recording (API 30+) | S9 |
 | `signinreturn` | the browser comes back from a sign-in: the app takes it and does not end | S12 |
 | `update` | the APK is installed over the running recording | S10 |
 
@@ -48,7 +48,7 @@ Both scripts run in Git Bash too, with `PYTHON=python`. `ANDROID_SERIAL` names t
 
 ## The emulator
 
-Any image with API 34 or later, no Google services needed, in English. A **debug** build is read with `run-as`; the **campaign** build, the release code a phone runs, needs an image that allows `adb root` (`default` or `google_apis`, not `google_apis_playstore`). Python 3 and `adb` on the `PATH`. The script clears the data of the app before each scenario and refuses to run on a real phone.
+Any image from API 26 (Android 8.0, the oldest supported), no Google services needed, in English; a change to the map or to what a permission allows is worth a run on 26 too: it has no Vulkan, no OpenGL ES 3 (unless started with `-feature GLESDynamicVersion`) and no Bluetooth. `band.sh` needs API 34. A **debug** build is read with `run-as`; the **campaign** build, the release code a phone runs, needs an image that allows `adb root` (`default` or `google_apis`, not `google_apis_playstore`). Python 3 and `adb` on the `PATH`. The script clears the data of the app before each scenario and refuses to run on a real phone.
 
 ```sh
 emulator -avd <name> -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048

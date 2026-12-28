@@ -70,6 +70,10 @@ a commit on `main`; the upgrade runbook uses commit ids.
 
 ### Fixed
 
+- Android: the app no longer ends when it shows a map on a phone without Vulkan. The map
+  is drawn with OpenGL ES 3; a phone without it shows the line of the route alone.
+- Android 8 to 11: the search for a strap or band found nothing, and did not say why, without the location permission or
+  with the location off. The Sensors page now asks for both there; an indoor activity still records no position.
 - Android: the height above the sea is no longer computed with the correction of another place after a long jump of the
   position (a flight): those fixes have none until the right one is known.
 - Android: an activity that ended while another was uploading was not uploaded until the next launch; "Sync now" had no

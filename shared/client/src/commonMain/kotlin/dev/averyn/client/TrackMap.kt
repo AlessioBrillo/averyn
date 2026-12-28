@@ -16,6 +16,8 @@ import kotlin.math.cos
 class TrackMap(
     /** A GeoJSON Feature with a MultiLineString geometry. */
     val geoJson: String,
+    /** The same lines as `[longitude, latitude]` pairs, for [routeDrawing] where no map can be drawn. */
+    val lines: List<List<List<Double>>>,
     val minLatitude: Double,
     val minLongitude: Double,
     val maxLatitude: Double,
@@ -61,6 +63,7 @@ fun trackMapOf(track: Track?): TrackMap? {
     if (valid.isEmpty()) return null
     return TrackMap(
         geoJson = trackJson.encodeToString(Track.serializer(), Track(geometry = TrackGeometry(coordinates = valid))),
+        lines = valid,
         minLatitude = minLat,
         minLongitude = minLon,
         maxLatitude = maxLat,
