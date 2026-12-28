@@ -1,4 +1,4 @@
-package dev.averyn.backend.synapse
+package dev.averyn.analysis
 
 import dev.averyn.api.SynapseFeaturesDto
 import dev.averyn.api.SynapseGapDto

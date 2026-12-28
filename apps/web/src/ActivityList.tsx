@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, listActivities } from './api'
 import type { ActivitySummary } from './api'
-import { formatDateTime, formatDistance, formatDuration, formatQuality, formatRate, formatSport } from './format'
+import { formatDateTime, formatActivityDistance, formatDuration, formatQuality, formatRate, formatSport } from './format'
 import { t } from './i18n'
 
 export function ActivityList({
@@ -96,10 +96,10 @@ export function ActivityList({
                 {a.finalState === 'FAILED' && ` (${t('interrupted')})`}
               </td>
               <td>{formatSport(a.sport)}</td>
-              <td>{formatDistance(a.distanceM)}</td>
+              <td>{formatActivityDistance(a)}</td>
               <td>{formatDuration(a.movingMs)}</td>
               <td>{formatRate(a.sport, a).value}</td>
-              <td>{formatQuality(a.qualityGrade)}</td>
+              <td>{a.sport === 'INDOOR' ? '—' : formatQuality(a.qualityGrade)}</td>
             </tr>
           ))}
         </tbody>

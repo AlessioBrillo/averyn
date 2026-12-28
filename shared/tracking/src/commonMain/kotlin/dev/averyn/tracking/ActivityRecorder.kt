@@ -263,6 +263,9 @@ class ActivityRecorder(
                     appVersion = from?.appVersion,
                     buildId = from?.buildId,
                     altitudeDatum = from?.altitudeDatum,
+                    sensorMaker = from?.sensorMaker,
+                    sensorModel = from?.sensorModel,
+                    sensorFirmware = from?.sensorFirmware,
                 ),
             )
             logEvent(elapsedRealtimeMs, timeMs, ActivityState.PREPARING, Reason.USER)
@@ -272,6 +275,20 @@ class ActivityRecorder(
             throw e
         }
         state = next
+        if (!sport.usesLocation) begin(elapsedRealtimeMs, timeMs, Reason.USER) else emit()
+    }
+
+    /** PREPARING -> RECORDING. Event first, state after, as pause() does: a full disk leaves it PREPARING. */
+    private fun begin(
+        elapsedRealtimeMs: Long,
+        timeMs: Long,
+        reason: Reason,
+    ) {
+        val next = state.transitionTo(ActivityState.RECORDING)
+        logEvent(elapsedRealtimeMs, timeMs, ActivityState.RECORDING, reason)
+        state = next
+        if (sport?.usesLocation == false) metrics.onTime(effective(elapsedRealtimeMs))
+        trackLastKnown(elapsedRealtimeMs, timeMs)
         emit()
     }
 
@@ -290,14 +307,7 @@ class ActivityRecorder(
     fun gpsReady(
         elapsedRealtimeMs: Long,
         timeMs: Long,
-    ) {
-        // Event first, state after (as pause() does): a full disk leaves the recorder PREPARING, as the file says.
-        val next = state.transitionTo(ActivityState.RECORDING)
-        logEvent(elapsedRealtimeMs, timeMs, ActivityState.RECORDING, Reason.GPS_READY)
-        state = next
-        trackLastKnown(elapsedRealtimeMs, timeMs)
-        emit()
-    }
+    ) = begin(elapsedRealtimeMs, timeMs, Reason.GPS_READY)
 
     /**
      * Every raw sample, in every non-terminal state (PREPARING/RECORDING/PAUSED/STOPPING) — stored durably
@@ -361,6 +371,12 @@ class ActivityRecorder(
             heartRateMetrics.onSample(sample.bpm)
             splits.onHeartRate(sample.bpm)
             heartRateGaps.onSample(effective(sample.elapsedRealtimeMs), sample.timeMs)
+            if (sport?.usesLocation == false) metrics.onTime(effective(sample.elapsedRealtimeMs))
+        }
+        if (sport?.usesLocation == false) {
+            // Nothing else says how far an indoor activity got: a recovery and its report start from here.
+            recoveryGaps.onSample(sample.timeMs)
+            trackLastKnown(sample.elapsedRealtimeMs, sample.timeMs)
         }
         hrRecorded = true
         lastHeartRate = sample

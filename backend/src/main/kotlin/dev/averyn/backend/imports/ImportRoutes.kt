@@ -62,6 +62,9 @@ data class ImportResponse(
     val `import`: ImportReport,
 )
 
+/** A file to import is a track: an indoor activity has none (ADR-0044). */
+private val IMPORT_SPORTS = Sport.entries.filter { it.usesLocation }
+
 /**
  * `POST /v1/imports/gpx` (TDD-0008) and `POST /v1/imports/fit` (TDD-0013): import a file as an activity, owner-only.
  *
@@ -91,7 +94,7 @@ fun Application.imports(
                 for (format in ImportFormat.entries) {
                     post("/v1/imports/${format.source}") {
                         val sportName = call.request.queryParameters["sport"]
-                        val sport = Sport.entries.firstOrNull { it.name == sportName }
+                        val sport = IMPORT_SPORTS.firstOrNull { it.name == sportName }
                         // GPX needs the sport from the user; a FIT file brings its own, so the parameter is optional
                         // there, but a value that is not a sport is still refused.
                         val sportRequired = format == ImportFormat.GPX
@@ -100,7 +103,7 @@ fun Application.imports(
                                 HttpStatusCode.BadRequest,
                                 mapOf(
                                     "error" to "invalid_sport",
-                                    "message" to "the sport must be one of ${Sport.entries.joinToString(",")}",
+                                    "message" to "the sport must be one of $IMPORT_SPORTS",
                                 ),
                             )
                         }
@@ -171,13 +174,13 @@ fun Application.imports(
 
                 post("/v1/imports/archive") {
                     val sportName = call.request.queryParameters["sport"]
-                    val sport = Sport.entries.firstOrNull { it.name == sportName }
+                    val sport = IMPORT_SPORTS.firstOrNull { it.name == sportName }
                     if (sport == null && sportName != null) {
                         return@post call.respond(
                             HttpStatusCode.BadRequest,
                             mapOf(
                                 "error" to "invalid_sport",
-                                "message" to "the sport must be one of ${Sport.entries.joinToString(",")}",
+                                "message" to "the sport must be one of $IMPORT_SPORTS",
                             ),
                         )
                     }

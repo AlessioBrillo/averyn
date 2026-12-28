@@ -153,6 +153,7 @@ internal object HealthConnectExporter {
             Sport.RIDE -> ExerciseSessionRecord.EXERCISE_TYPE_BIKING
             Sport.WALK -> ExerciseSessionRecord.EXERCISE_TYPE_WALKING
             Sport.HIKE -> ExerciseSessionRecord.EXERCISE_TYPE_HIKING
+            Sport.INDOOR -> ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT
         }
 
     private fun titleOf(sport: Sport): String =
@@ -161,5 +162,6 @@ internal object HealthConnectExporter {
             Sport.RIDE -> "Ride"
             Sport.WALK -> "Walk"
             Sport.HIKE -> "Hike"
+            Sport.INDOOR -> "Indoor"
         }
 }

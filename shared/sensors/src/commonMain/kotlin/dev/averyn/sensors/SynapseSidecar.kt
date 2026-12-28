@@ -49,6 +49,18 @@ class SynapseSidecar(
 /** Reads a sidecar. Never throws: a cut tail is [SynapseSidecar.trailingBytes]. */
 fun readSynapseSidecar(blob: ByteArray): SynapseSidecar {
     val records = ArrayList<SynapseSidecarRecord>()
+    val trailing = forEachSynapseRecord(blob) { nanos, frame -> records += SynapseSidecarRecord(nanos, frame) }
+    return SynapseSidecar(records, trailing)
+}
+
+/**
+ * [readSynapseSidecar] one record at a time, for a raw file of tens of megabytes on a phone. Returns the bytes after the
+ * last whole record.
+ */
+fun forEachSynapseRecord(
+    blob: ByteArray,
+    onRecord: (receivedNanos: Long, frame: ByteArray) -> Unit,
+): Int {
     var at = 0
     while (blob.size - at >= SYNAPSE_SIDECAR_RECORD_HEADER_BYTES) {
         val length = (blob[at].toInt() and 0xFF) or ((blob[at + 1].toInt() and 0xFF) shl 8)
@@ -56,8 +68,8 @@ fun readSynapseSidecar(blob: ByteArray): SynapseSidecar {
         var nanos = 0L
         for (i in 0 until 8) nanos = nanos or ((blob[at + 2 + i].toLong() and 0xFF) shl (8 * i))
         val from = at + SYNAPSE_SIDECAR_RECORD_HEADER_BYTES
-        records += SynapseSidecarRecord(nanos, blob.copyOfRange(from, from + length))
+        onRecord(nanos, blob.copyOfRange(from, from + length))
         at = from + length
     }
-    return SynapseSidecar(records, blob.size - at)
+    return blob.size - at
 }

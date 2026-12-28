@@ -176,7 +176,12 @@ fun replay(
                     }
                     when (event.state) {
                         ActivityState.PAUSED -> metrics.onPause(elapsedMs)
-                        ActivityState.RECORDING -> if (lastState == ActivityState.PAUSED) metrics.onResume(elapsedMs)
+                        ActivityState.RECORDING ->
+                            if (lastState == ActivityState.PAUSED) {
+                                metrics.onResume(elapsedMs)
+                            } else if (!metadata.sport.usesLocation) {
+                                metrics.onTime(elapsedMs)
+                            }
                         else -> {}
                     }
                     lastElapsedMs = elapsedMs
@@ -195,6 +200,12 @@ fun replay(
                     heartRate.onSample(record.sample.bpm)
                     splits?.onHeartRate(record.sample.bpm)
                     heartRateGaps.onSample(hrSample.elapsedRealtimeMs, hrSample.timeMs)
+                    if (!metadata.sport.usesLocation) metrics.onTime(hrSample.elapsedRealtimeMs)
+                }
+                if (!metadata.sport.usesLocation) { // as ActivityRecorder.onHeartRate
+                    gaps.onSample(hrSample.timeMs)
+                    lastElapsedMs = hrSample.elapsedRealtimeMs
+                    lastTimeMs = hrSample.timeMs
                 }
                 hasHeartRate = true
             }

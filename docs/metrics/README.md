@@ -25,6 +25,7 @@ Existing versions are immutable.
 | [GPS quality](gps-quality.md) | implemented | `quality-v2` | pending |
 | [Heart rate](heart-rate.md) | implemented | `hr-v2` | pending row S15 |
 | [Heart-rate zones](hr-zones.md) | implemented | `hr-zones-v1` | pending row S33 |
+| [Heart-rate variability](hrv.md) | draft, not shown | `hrv-v1` | below its own limit on MIT-BIH; no device |
 | [Moving, paused and stationary time](moving-time.md) | implemented | `time-v1` | pending |
 | [RR interval quality](rr-quality.md) | draft (not implemented) | `rr-quality-v1` | not in launch scope |
 | [Speed and pace](speed-and-pace.md) | implemented | `speed-v1` | pending |

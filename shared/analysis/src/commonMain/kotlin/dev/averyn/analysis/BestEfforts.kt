@@ -31,6 +31,7 @@ fun bestEffortDistancesM(sport: Sport): List<Double> =
         Sport.RIDE -> listOf(5_000.0, 10_000.0, 20_000.0, 40_000.0, 50_000.0, 100_000.0)
         Sport.WALK -> listOf(1_000.0, 5_000.0, 10_000.0)
         Sport.HIKE -> listOf(1_000.0, 5_000.0, 10_000.0)
+        Sport.INDOOR -> emptyList()
     }
 
 /**
@@ -45,6 +46,7 @@ fun maxPlausibleSpeedMps(sport: Sport): Double =
         Sport.RIDE -> 35.0
         Sport.WALK -> 6.0
         Sport.HIKE -> 5.0
+        Sport.INDOOR -> 0.0
     }
 
 /**

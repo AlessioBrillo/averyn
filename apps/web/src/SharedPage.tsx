@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { PublicActivity, Track } from './api'
 import { ApiError, getShared, getSharedTrack, getUserActivity, getUserTrack } from './api'
-import { formatDate, formatDistance, formatDuration, formatPace, formatSport } from './format'
+import { formatActivityDistance, formatDate, formatDuration, formatPace, formatSport } from './format'
 import { t } from './i18n'
 import { TrackMap } from './TrackMap'
 
@@ -107,7 +107,7 @@ function PublicActivityView({
       <dl className="metrics">
         <div>
           <dt>{t('Distance')}</dt>
-          <dd>{formatDistance(activity.distanceM)}</dd>
+          <dd>{formatActivityDistance(activity)}</dd>
         </div>
         <div>
           <dt>{t('Moving time')}</dt>

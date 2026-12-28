@@ -478,6 +478,20 @@ class ActivitySyncTest {
             assertEquals(SyncRunResult(uploaded = 1, retryable = 0, permanent = 0, needsLogin = false), result)
         }
 
+    @Test
+    fun anIndoorActivityAnOldServerRefusesIsKeptAndTriedAgainWhenAsked() =
+        runTest {
+            ActivityRecorder(store).apply {
+                start("in", Sport.INDOOR, 0, 0)
+                stop(1_000, 1_000)
+            }
+            sync(failing(HttpStatusCode.UnprocessableEntity)).syncPending("tok")
+            assertEquals(SyncState.FAILED_PERMANENT, statuses.statusOf("in").state)
+
+            sync(created).apply { retryRefused = true }.syncPending("tok")
+            assertEquals(SyncState.READY, statuses.statusOf("in").state)
+        }
+
     /** ADR-0043: allowed on the phone alone. It must not even be offered: a refusal would delete it. */
     @Test
     fun aSidecarTheServerHasNoConsentForStaysOnThePhoneAndGoesUpOnceItHas() =

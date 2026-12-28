@@ -136,6 +136,9 @@ class ActivitySync internal constructor(
                     410 -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, "DELETED_ON_SERVER")
                     // The server holds another recording under this id: a reason of its own, not an "HTTP_409".
                     409 -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, "CONFLICT")
+                    // A server older than ADR-0044 does not know the sport: "Sync now" tries again.
+                    422 if store.metadataOf(id)?.sport?.usesLocation == false ->
+                        SyncStatus(SyncState.FAILED_PERMANENT, attempts, "HTTP_422_INDOOR")
                     // 404: no Averyn answers there (yet). The API has no such answer to an upload.
                     404, 408, 429, in 500..599 -> SyncStatus(SyncState.FAILED_RETRYABLE, attempts, "HTTP_$code")
                     else -> SyncStatus(SyncState.FAILED_PERMANENT, attempts, "HTTP_$code")

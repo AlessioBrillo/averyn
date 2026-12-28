@@ -160,6 +160,7 @@ internal fun defaultTitle(
             "RUN" -> stringResource(R.string.sport_run)
             "RIDE" -> stringResource(R.string.sport_ride)
             "WALK" -> stringResource(R.string.sport_walk)
+            "INDOOR" -> stringResource(R.string.sport_indoor)
             "HIKE" -> stringResource(R.string.sport_hike)
             else -> sport
         }

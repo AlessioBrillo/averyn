@@ -46,6 +46,7 @@ export const it: Record<string, string> = {
   'Could not load this activity.': "Impossibile caricare l'attività.",
   Distance: 'Distanza',
   'Moving time': 'Tempo in movimento',
+  'Recording time': 'Tempo di registrazione',
   'Elapsed time': 'Tempo trascorso',
   Paused: 'In pausa',
   Stationary: 'Fermo',
@@ -174,6 +175,7 @@ export const it: Record<string, string> = {
   ride: 'bici',
   walk: 'camminata',
   hike: 'escursione',
+  indoor: 'al chiuso',
   'The file has a point without a usable time. Every point of a track needs one.':
     'Il file ha un punto senza un orario utilizzabile. Ogni punto di un percorso ne ha bisogno.',
   'The file has a point that is not on the globe.': 'Il file ha un punto che non si trova sul globo.',

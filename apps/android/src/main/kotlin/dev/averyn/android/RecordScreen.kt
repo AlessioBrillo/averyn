@@ -493,7 +493,7 @@ private fun Controls(
         ActivityState.IDLE, ActivityState.FAILED, ActivityState.COMPLETED ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Sport.entries.forEach { sport ->
+                    Sport.entries.filter { it.usesLocation }.forEach { sport ->
                         Button(onClick = { onStart(sport) }, modifier = Modifier.heightIn(min = 72.dp)) {
                             Text(sportName(sport), style = MaterialTheme.typography.titleLarge)
                         }
@@ -534,6 +534,7 @@ internal fun sportName(sport: Sport): String =
             Sport.RIDE -> R.string.sport_ride
             Sport.WALK -> R.string.sport_walk
             Sport.HIKE -> R.string.sport_hike
+            Sport.INDOOR -> R.string.sport_indoor
         },
     )
 

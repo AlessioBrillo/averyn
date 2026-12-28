@@ -176,7 +176,8 @@ class ActivityReplayTest {
         assertEquals(10_000L, fresh.lastKnownElapsedRealtimeMs)
     }
 
-    private val origin = RecordingOrigin("Europe/Rome", "Pixel 8", "16", "0.1.0", "abc", ALTITUDE_WGS84)
+    private val origin =
+        RecordingOrigin("Europe/Rome", "Pixel 8", "16", "0.1.0", "abc", ALTITUDE_WGS84, "Maker", "Strap", "1.2")
 
     /** The height above the sea comes late: the first fix has only the one over the ellipsoid, 47 m higher. */
     private fun recordWithLateSeaLevel(from: RecordingOrigin?) {
@@ -196,7 +197,19 @@ class ActivityReplayTest {
         val metadata = checkNotNull(store.metadataOf("sea"))
         assertEquals(
             origin,
-            with(metadata) { RecordingOrigin(timeZone, deviceModel, osVersion, appVersion, buildId, altitudeDatum) },
+            with(metadata) {
+                RecordingOrigin(
+                    timeZone,
+                    deviceModel,
+                    osVersion,
+                    appVersion,
+                    buildId,
+                    altitudeDatum,
+                    sensorMaker,
+                    sensorModel,
+                    sensorFirmware,
+                )
+            },
         )
         val samples = mutableListOf<LocationSample>()
         store.forEachRecord("sea") { if (it is ActivityRecord.Sample) samples += it.sample }

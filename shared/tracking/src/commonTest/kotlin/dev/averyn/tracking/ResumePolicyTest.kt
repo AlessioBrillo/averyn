@@ -5,6 +5,7 @@ import dev.averyn.domain.LocationSample
 import dev.averyn.domain.Reason
 import dev.averyn.domain.Sport
 import dev.averyn.domain.StateEvent
+import dev.averyn.sensors.HeartRateSample
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlin.test.AfterTest
@@ -51,6 +52,18 @@ class ResumePolicyTest {
     fun aLongInterruptionOrMissingPermissionAsksTheUser() {
         assertEquals(ResumeAction.ASK_USER, resumeAction(AUTO_RESUME_MAX_GAP_MS + 1, hasPrecisePermission = true))
         assertEquals(ResumeAction.ASK_USER, resumeAction(gapMs = 1_000, hasPrecisePermission = false))
+    }
+
+    @Test
+    fun anIndoorActivityIsResumedWithoutTheLocationPermission() {
+        val recorder = ActivityRecorder(store)
+        recorder.start("in", Sport.INDOOR, 0, wallBase)
+        recorder.onHeartRate(HeartRateSample(wallBase + 5_000, 5_000, 60))
+
+        val decision = store.resumeDecision(wallBase + 60_000, hasPrecisePermission = false)
+
+        assertEquals(ResumeAction.RESUME_NOW, decision?.action)
+        assertEquals(55_000, decision?.gapMs, "from its last heart rate")
     }
 
     @Test
