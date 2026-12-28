@@ -119,13 +119,11 @@ secrets. See `CONTRIBUTING.md` and `SECURITY.md`.
 
 ## Knowledge graph
 
-`graphify-out/graph.json` is a graph of the code and the docs. **Query it before reading the repo**:
-`graphify query "<question>"`, or `graphify def|callers|callees|importers|tests|outline NAME`, then read only the
-files and lines it points to. Plain search stays fine for literal strings and config values. The graph can be
-stale or have wrong `INFERRED` edges: trust the source over the graph.
-
-Keep it current: `.githooks/pre-commit` runs `graphify update .` (code only, no LLM) and stages the graph in the
-same commit. After larger doc changes run `/graphify . --update`. Only `graph.json` and `manifest.json` are tracked.
+If `graphify-out/graph.json` exists (a local graph of the code and the docs, not tracked), **query it before reading
+the repo**: `graphify query "<question>"`, or `graphify def|callers|callees|importers|tests|outline NAME`, then read
+only the files and lines it points to. Plain search stays fine for literal strings and config values. The graph can be
+stale or have wrong `INFERRED` edges: trust the source over the graph. `.githooks/pre-commit` keeps it current; make a
+first one with `/graphify .`.
 
 ## Working on a change (agents)
 
