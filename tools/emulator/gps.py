@@ -4,6 +4,7 @@
 The place (45.0 N 9.0 E) and the route are made up: never put a real trace here.
 """
 import math
+import os
 import pathlib
 import socket
 import sys
@@ -12,7 +13,8 @@ import time
 seconds = int(sys.argv[1])
 offset = int(sys.argv[2]) if len(sys.argv) > 2 else 0
 
-console = socket.create_connection(("127.0.0.1", 5554))
+port = int(os.environ.get("ANDROID_SERIAL", "emulator-5554").rsplit("-", 1)[1])
+console = socket.create_connection(("127.0.0.1", port))
 console.recv(4096)
 token = (pathlib.Path.home() / ".emulator_console_auth_token").read_text().strip()
 console.sendall(f"auth {token}\n".encode())

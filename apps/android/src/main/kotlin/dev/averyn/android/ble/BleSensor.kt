@@ -435,7 +435,9 @@ class BleSensor(
             val ok = steps.step(STEP_TIMEOUT_MS) { enableNotifications(gatt, bandCharacteristic(gatt, uuid)) }
             if (uuid == SYNAPSE_FEATURE_CHARACTERISTIC_UUID) featuresOk = ok
         }
-        control(steps, gatt, "set_time", SynapseControl.setTime(System.currentTimeMillis()))
+        // Twice at most: without it the band has no clock until the next connection.
+        control(steps, gatt, "set_time", SynapseControl.setTime(System.currentTimeMillis())) ||
+            control(steps, gatt, "set_time", SynapseControl.setTime(System.currentTimeMillis()))
         if (granted.rawSignals) {
             control(steps, gatt, "start", SynapseControl.start())
         } else {
@@ -495,7 +497,7 @@ class BleSensor(
         gatt: BluetoothGatt,
         what: String,
         bytes: ByteArray,
-    ) {
+    ): Boolean {
         val ok =
             steps.step(STEP_TIMEOUT_MS) {
                 val point = bandCharacteristic(gatt, SYNAPSE_CONTROL_POINT_CHARACTERISTIC_UUID) ?: return@step false
@@ -504,6 +506,7 @@ class BleSensor(
                 gatt.writeCharacteristic(point)
             }
         if (!ok) Log.w(LOG_TAG, "the band refused or did not complete the $what control write")
+        return ok
     }
 
     // --- What arrives ---
