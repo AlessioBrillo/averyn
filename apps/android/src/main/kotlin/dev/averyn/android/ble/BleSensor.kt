@@ -44,6 +44,7 @@ import dev.averyn.sensors.synapseFeatureCharacteristics
 import dev.averyn.sensors.synapseNotifyPlan
 import dev.averyn.tracking.ActivityStore
 import dev.averyn.tracking.DroppedInputReason
+import dev.averyn.tracking.SIMULATED_HARDWARE_REVISION
 import dev.averyn.tracking.SynapseSidecarKind
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -73,6 +74,8 @@ private val DEVICE_INFORMATION = UUID.fromString("0000180a-0000-1000-8000-00805f
 private val MAKER_NAME = UUID.fromString("00002a29-0000-1000-8000-00805f9b34fb")
 private val MODEL_NUMBER = UUID.fromString("00002a24-0000-1000-8000-00805f9b34fb")
 private val FIRMWARE_REVISION = UUID.fromString("00002a26-0000-1000-8000-00805f9b34fb")
+private val HARDWARE_REVISION = UUID.fromString("00002a27-0000-1000-8000-00805f9b34fb")
+private val ABOUT_CHARACTERISTICS = listOf(MAKER_NAME, MODEL_NUMBER, FIRMWARE_REVISION, HARDWARE_REVISION)
 
 /** Longer than any name a sensor gives; what it sends ends up in a file, so it is cut. */
 private const val ABOUT_MAX_CHARS = 40
@@ -197,6 +200,8 @@ class BleSensor(
     /** Null while the Sensors screen only tries the sensor: nothing of it is stored. */
     @Volatile
     private var recorder: SynapseRecorder? = null
+
+    @Volatile
     private var sessionId: String? = null
 
     @Volatile
@@ -483,7 +488,7 @@ class BleSensor(
                 hr != null && steps.step(STEP_TIMEOUT_MS) { enableNotifications(gatt, hr) }
             }
         read(gatt, steps, BATTERY_SERVICE, BATTERY_LEVEL)
-        for (uuid in listOf(MAKER_NAME, MODEL_NUMBER, FIRMWARE_REVISION)) read(gatt, steps, DEVICE_INFORMATION, uuid)
+        for (uuid in ABOUT_CHARACTERISTICS) read(gatt, steps, DEVICE_INFORMATION, uuid)
         // In a preview too: the request of the system comes with the Sensors page open, not in the middle of a run.
         if (!isBand || !consents.anyOfTheBand || !paired(gatt.device)) return heartRate
         if (!granted.anyOfTheBand) return heartRate
@@ -631,6 +636,7 @@ class BleSensor(
             MAKER_NAME -> prefs.about = about.copy(maker = text)
             MODEL_NUMBER -> prefs.about = about.copy(model = text)
             FIRMWARE_REVISION -> prefs.about = about.copy(firmware = text)
+            HARDWARE_REVISION -> if (text == SIMULATED_HARDWARE_REVISION) sessionId?.let { store.markSimulated(it) }
         }
     }
 

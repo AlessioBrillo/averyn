@@ -38,6 +38,7 @@ fun forEachExportFile(
         }
         add("raw/$id.jsonl") { store.readRaw(id) }
         add("gpx/$id.gpx") { Buffer().also { writeGpx(store, id, it) }.readByteArray() }
+        if (store.isSimulated(id)) add("synapse/$id.simulated") { SIMULATED_HARDWARE_REVISION.encodeToByteArray() }
         if (store.hasRr(id)) add("rr/$id.rr.jsonl") { store.readRrRaw(id) }
         for (kind in SynapseSidecarKind.entries) {
             if (store.hasSynapse(id, kind)) add("synapse/$id${kind.fileSuffix}") { store.readSynapse(id, kind) }

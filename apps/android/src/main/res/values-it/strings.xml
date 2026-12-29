@@ -3,7 +3,7 @@
     <string name="export_failed">Esportazione non riuscita</string>
     <string name="exported">Esportato</string>
     <string name="exported_skipped">Esportato; %1$d record danneggiati sono stati esclusi</string>
-    <string name="health_cannot_save">Questa attività non può essere salvata in Health Connect: non è conclusa o non ha un percorso.</string>
+    <string name="health_cannot_save">Questa attività non si può salvare in Health Connect: non è terminata, non ha un percorso o i suoi dati sono simulati.</string>
     <string name="health_saved">Salvato in Health Connect</string>
     <string name="health_save_failed">Impossibile salvare in Health Connect</string>
     <string name="health_no_permissions">Health Connect non ha ricevuto i permessi di cui ha bisogno.</string>
@@ -279,6 +279,7 @@
     <string name="export_all_incomplete">Attività esportate: %1$d. Danneggiate, nel file solo in parte: %2$d</string>
     <string name="stored_where">Esporta o elimina un\'attività dall\'elenco in Attività. Elimina l\'account in Impostazioni, dopo l\'accesso.</string>
     <string name="summary_done">Fatto</string>
+    <string name="summary_simulated">Dati simulati da una scheda di prova: questi numeri non sono misure.</string>
     <string name="summary_unreadable">Non è stato possibile leggere il file di questa attività. È ancora su questo telefono: puoi esportarlo da Attività.</string>
     <string name="summary_heart_rate">Frequenza cardiaca media %1$d bpm</string>
     <string name="summary_route_hidden">Una zona privata nasconde parte del percorso.</string>

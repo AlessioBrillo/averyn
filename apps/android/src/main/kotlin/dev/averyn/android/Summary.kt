@@ -61,6 +61,7 @@ internal fun SummaryScreen(
     }
     BackHandler(onBack = onDone)
 
+    if (summary != null && app.store.isSimulated(activityId)) Text(stringResource(R.string.summary_simulated))
     summary?.let { SummaryNumbers(it, format, place, app.auth.mapStyleUrl) }
     if (unreadable) Text(stringResource(R.string.summary_unreadable))
     summary?.let { BandSection(app, it.activityId) }

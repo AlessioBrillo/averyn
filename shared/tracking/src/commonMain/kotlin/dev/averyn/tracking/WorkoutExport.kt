@@ -55,6 +55,7 @@ class WorkoutExport(
  */
 fun ActivityStore.workoutExport(activityId: String): WorkoutExport? {
     val metadata = metadataOf(activityId) ?: return null
+    if (isSimulated(activityId)) return null // made-up numbers never go into a health record
     val assessor = QualityAssessor()
     val route = mutableListOf<WorkoutPoint>()
     val heartRate = mutableListOf<WorkoutHeartRate>()

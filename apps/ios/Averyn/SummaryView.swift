@@ -45,6 +45,9 @@ struct SummaryView: View {
     @ViewBuilder
     private func content(_ summary: FinishedSummary) -> some View {
         Text("\(sportName(summary.sport)) · \(formatDate(summary.startedAtMs))").font(.headline)
+        if viewModel.store.isSimulated(activityId: activityId) {
+            Text("Simulated data from a test board: these numbers are not measurements.").foregroundStyle(.red)
+        }
         HStack {
             if summary.sport.usesLocation {
                 BigNumber(label: tr("Distance"), value: format.distance(meters: summary.distanceM))

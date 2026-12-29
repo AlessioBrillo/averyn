@@ -102,6 +102,7 @@ final class BleSensor: NSObject, @unchecked Sendable, SensorAdapter, CBCentralMa
     private let makerName = CBUUID(string: "2A29")
     private let modelNumber = CBUUID(string: "2A24")
     private let firmwareRevision = CBUUID(string: "2A26")
+    private let hardwareRevision = CBUUID(string: "2A27")
     // The UUIDs of `contracts/gatt_v2.json` (`SynapseContract.kt` in `shared/sensors`).
     private let consumerService = CBUUID(string: "f9e08ffd-3d34-441f-97a6-1bf0958123f1")
     private let controlUUID = CBUUID(string: "bc560345-f1e9-4bbf-98a7-e545c88c02a1")
@@ -333,7 +334,7 @@ final class BleSensor: NSObject, @unchecked Sendable, SensorAdapter, CBCentralMa
             case hrMeasurement:
                 peripheral.setNotifyValue(true, for: characteristic)
                 report { $0.state = .streaming }
-            case batteryLevel, makerName, modelNumber, firmwareRevision:
+            case batteryLevel, makerName, modelNumber, firmwareRevision, hardwareRevision:
                 peripheral.readValue(for: characteristic)
             case let uuid where wanted.contains(uuid):
                 peripheral.setNotifyValue(true, for: characteristic)
@@ -422,6 +423,10 @@ final class BleSensor: NSObject, @unchecked Sendable, SensorAdapter, CBCentralMa
         case makerName: SensorPrefs.maker = text(data)
         case modelNumber: SensorPrefs.model = text(data)
         case firmwareRevision: SensorPrefs.firmware = text(data)
+        case hardwareRevision:
+            if let sessionId, text(data) == ActivityStoreKt.SIMULATED_HARDWARE_REVISION {
+                store.markSimulated(activityId: sessionId)
+            }
         default:
             let bytes = KotlinByteArray(size: Int32(data.count))
             for (index, byte) in data.enumerated() { bytes.set(index: Int32(index), value: Int8(bitPattern: byte)) }

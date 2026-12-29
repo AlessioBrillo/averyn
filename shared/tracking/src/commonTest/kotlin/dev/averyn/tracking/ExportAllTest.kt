@@ -8,7 +8,10 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ExportAllTest {
     private val dir = createTestDir("export-all")
@@ -51,6 +54,22 @@ class ExportAllTest {
                 }.sorted(),
         )
         assertContentEquals(store.readRaw("a1"), Path(out, "raw", "a1.jsonl").readBytes())
+    }
+
+    @Test
+    fun aSimulatedActivityIsMarkedInTheExportIsNoWorkoutAndItsMarkGoesWithIt() {
+        recording("sim").stop(3_000, 3_000)
+        assertNotNull(store.workoutExport("sim"))
+        store.markSimulated("sim")
+        val names = mutableListOf<String>()
+
+        forEachExportFile(store, null) { name, _ -> names += name }
+
+        assertTrue("synapse/sim.simulated" in names)
+        assertNull(store.workoutExport("sim"))
+        assertEquals(listOf("sim"), store.activityIds())
+        store.delete("sim")
+        assertFalse(store.isSimulated("sim"))
     }
 
     @Test

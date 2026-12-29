@@ -142,6 +142,11 @@ private const val HR_PREFIX = "HR "
 /** The file name suffix of the heart-rate sidecar: it ends in `.jsonl` but it is not an activity file. */
 private const val RR_FILE_SUFFIX = ".rr.jsonl"
 
+/** The hardware revision (0x2A27) of a SYNAPSE test board that makes its signals up (its `band-sim` firmware). */
+const val SIMULATED_HARDWARE_REVISION = "band-sim"
+
+private const val SIMULATED_FILE_SUFFIX = ".simulated"
+
 /**
  * The sidecars a Synapse band adds to an activity (ADR-0030): `<id>.synapse.bin` (feature and status records) and
  * `<id>.synapse-raw.bin` (raw frames). Own lifecycle like the heart-rate sidecar, and the same caps as the server
@@ -558,6 +563,8 @@ class ActivityStore(
         val path = pathFor(activityId)
         if (SystemFileSystem.exists(path)) SystemFileSystem.delete(path)
         deleteLocalSummary(activityId)
+        val marker = pathForSimulated(activityId)
+        if (SystemFileSystem.exists(marker)) SystemFileSystem.delete(marker)
         val drops = pathForDrops(activityId)
         if (SystemFileSystem.exists(drops)) SystemFileSystem.delete(drops)
     }
@@ -766,6 +773,26 @@ class ActivityStore(
         val path = pathForRr(activityId)
         if (SystemFileSystem.exists(path)) SystemFileSystem.delete(path)
     }
+
+    // --- Simulated data: `<id>.simulated`. A file of its own, because the sensor says it only once it is connected.
+
+    private fun pathForSimulated(activityId: String) = Path(directory, "$activityId$SIMULATED_FILE_SUFFIX")
+
+    /**
+     * Marks an activity whose sensor makes its signals up: its numbers are not measurements. It never throws: it is
+     * called from a Bluetooth callback.
+     */
+    fun markSimulated(activityId: String) {
+        try {
+            SystemFileSystem.sink(pathForSimulated(activityId)).buffered().use {
+                it.writeString(SIMULATED_HARDWARE_REVISION)
+            }
+        } catch (_: IOException) {
+            // A full disk refuses the samples too: the recording already reports it.
+        }
+    }
+
+    fun isSimulated(activityId: String): Boolean = SystemFileSystem.exists(pathForSimulated(activityId))
 
     // --- Synapse band sidecars (ADR-0030): `<id>.synapse.bin`, `<id>.synapse-raw.bin`; own lifecycle, consent-gated.
 

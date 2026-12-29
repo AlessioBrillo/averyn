@@ -12,7 +12,7 @@ set -uo pipefail
 apk="${1:?usage: band.sh <apk> <device repository> [scenario...]}"
 band_repo="${2:?usage: band.sh <apk> <device repository> [scenario...]}"
 shift 2
-all=(clean noconsent disconnect restart cp_error indoor indoorkill forgotten)
+all=(clean noconsent disconnect restart cp_error indoor indoorkill forgotten simulated)
 [ $# -gt 0 ] || set -- "${all[@]}"
 
 . "$(dirname "$0")/lib.sh"
@@ -122,6 +122,12 @@ run() {
   stored .synapse.bin > "$out/$scenario.features.bin"
   stored .synapse-raw.bin > "$out/$scenario.raw.bin"
   raw > "$out/$scenario.jsonl.activity"
+  # Only a band that says it is a `band-sim` board leaves its mark on what was recorded.
+  if [ "$scenario" = simulated ]; then
+    [ -n "$(stored .simulated)" ] || { echo "  FAIL a simulated recording is not marked" >&2; return 1; }
+  elif [ -n "$(stored .simulated)" ]; then
+    echo "  FAIL a recording is marked as simulated" >&2; return 1
+  fi
   if [ "$scenario" = forgotten ]; then
     # Nobody paired again: the two still go together for the next scenario.
     if [ -s "$keys" ]; then rm -f "$keys.old"; else mv "$keys.old" "$keys"; fi
