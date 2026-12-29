@@ -9,6 +9,11 @@ struct PreparedExport {
     let raw: URL
 }
 
+/// An activity that ended, as something a sheet can be opened for.
+struct FinishedActivity: Identifiable {
+    let id: String
+}
+
 @MainActor
 final class RecorderViewModel: ObservableObject {
     let store: ActivityStore
@@ -18,9 +23,8 @@ final class RecorderViewModel: ObservableObject {
 
     @Published var snapshot: LiveSnapshot
     @Published var pendingRecovery: ActivityMetadata?
-    @Published var exportURL: URL?
-    @Published var diagnostics: DiagnosticsReport?
-    @Published var diagnosticsURL: URL?
+    /// The activity that has just ended, for its summary.
+    @Published var finished: FinishedActivity?
     /// F5: a recovery that lost store lines is surfaced, never silent — see RecoveryResult.droppedRecordCount.
     @Published var recoveryWarning: String?
     /// Something the user should know right now: an automatic resume, a lost permission.
@@ -193,10 +197,10 @@ final class RecorderViewModel: ObservableObject {
     @Published var healthMessage: String?
 
     /// Saves an activity recorded on this phone to Health (TDD-0014), at the user's request.
-    func saveToHealth(_ item: DeviceActivityItem) async {
+    func saveToHealth(activityId: String) async {
         healthMessage = nil
         do {
-            switch try await HealthKitExporter().save(store: store, activityId: item.activityId) {
+            switch try await HealthKitExporter().save(store: store, activityId: activityId) {
             case .saved: healthMessage = tr("Saved to Health")
             case .alreadySaved: healthMessage = tr("This activity is already in Health.")
             }
@@ -301,7 +305,7 @@ final class RecorderViewModel: ObservableObject {
             return
         }
         tracker.stop()
-        export(activityId: completed.activityId, diagnostics: completed.diagnostics)
+        ended(activityId: completed.activityId)
     }
 
     /// The user gave up while waiting for the first fix: nothing was recorded, so nothing is kept.
@@ -337,7 +341,7 @@ final class RecorderViewModel: ObservableObject {
                 tracker.start()
             } else if let completed = result as? RecoveryResult.Completed {
                 recoveryWarning = droppedRecordWarning(completed.droppedRecordCount)
-                export(activityId: completed.activity.activityId, diagnostics: completed.activity.diagnostics)
+                ended(activityId: completed.activity.activityId)
             }
         }
     }
@@ -365,37 +369,20 @@ final class RecorderViewModel: ObservableObject {
                 storageFailed()
             } else if let completed = closed, let resumed = result as? RecoveryResult.Resumed {
                 recoveryWarning = droppedRecordWarning(resumed.droppedRecordCount)
-                export(activityId: completed.activityId, diagnostics: completed.diagnostics)
+                ended(activityId: completed.activityId)
             } else if let completed = result as? RecoveryResult.Completed {
                 recoveryWarning = droppedRecordWarning(completed.droppedRecordCount)
-                export(activityId: completed.activity.activityId, diagnostics: completed.activity.diagnostics)
+                ended(activityId: completed.activity.activityId)
             } else {
                 storageFailed() // recovered, but the closing events could not be written: it stays resumable
             }
         }
     }
 
-    /// Called whenever an activity ends (stop, or finishing a recovered one): export it and queue its upload.
-    private func export(activityId: String, diagnostics: DiagnosticsReport) {
+    /// Called whenever an activity ends (stop, or finishing a recovered one): queue its upload and show it.
+    private func ended(activityId: String) {
         Task { await AppModel.shared.sync.syncNow() }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(activityId).gpx")
-        let store = self.store
-        // Streams and re-serializes every stored sample: real I/O, kept off the main thread.
-        DispatchQueue.global(qos: .utility).async {
-            store.exportGpxToFile(activityId: activityId, filePath: url.path, content: .raw)
-            DispatchQueue.main.async { [weak self] in
-                self?.exportURL = url
-            }
-        }
-        self.diagnostics = diagnostics
-        writeDiagnosticsJson(activityId: activityId, diagnostics: diagnostics)
-    }
-
-    private func writeDiagnosticsJson(activityId: String, diagnostics: DiagnosticsReport) {
-        let json = diagnostics.toJson(device: currentDeviceInfo())
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(activityId)-diagnostics.json")
-        try? json.write(to: url, atomically: true, encoding: .utf8)
-        diagnosticsURL = url
+        finished = FinishedActivity(id: activityId)
     }
 
     /// No device identifiers (docs/privacy/data-classification.md) — just what a device-matrix row needs.

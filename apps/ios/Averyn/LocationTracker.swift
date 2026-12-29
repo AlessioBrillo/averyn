@@ -1,6 +1,6 @@
 import CoreLocation
 import Foundation
-import Shared
+@preconcurrency import Shared
 
 /// Thin native adapter (TDD-0001 §5.1): converts CoreLocation callbacks into `LocationSample`s and drives
 /// the shared `ActivityRecorder`. All tracking logic — state machine, quality, metrics, storage — lives in

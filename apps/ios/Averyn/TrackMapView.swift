@@ -1,6 +1,6 @@
 import CoreLocation
 import MapLibre
-import Shared
+@preconcurrency import Shared
 import SwiftUI
 import UIKit
 
@@ -104,7 +104,23 @@ struct ActivityMapSection: View {
                 Text("The base map is not available offline; the track is.")
             }
         } else {
-            Text("The map needs the map style of the server: it is read when the app reaches the server.")
+            // With no server there is no base map: the route alone, drawn to its shape.
+            Canvas { context, size in
+                let lines = TrackMapKt.routeDrawing(
+                    lines: track.lines, width: Float(size.width), height: Float(size.height)
+                )
+                var path = Path()
+                for line in lines {
+                    for (index, point) in line.enumerated() {
+                        guard let x = point.first?.floatValue, let y = point.second?.floatValue else { continue }
+                        let next = CGPoint(x: CGFloat(x), y: CGFloat(y))
+                        if index == 0 { path.move(to: next) } else { path.addLine(to: next) }
+                    }
+                }
+                context.stroke(path, with: .color(.orange), lineWidth: 3)
+            }
+            .frame(height: 240)
+            .accessibilityLabel(Text("The shape of the route"))
         }
     }
 }
