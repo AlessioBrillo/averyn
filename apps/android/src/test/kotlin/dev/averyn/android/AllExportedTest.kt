@@ -5,6 +5,7 @@ import dev.averyn.domain.Sport
 import dev.averyn.sensors.RrInterval
 import dev.averyn.tracking.ActivityRecorder
 import dev.averyn.tracking.ActivityStore
+import dev.averyn.tracking.AllExported
 import kotlinx.io.files.Path
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream

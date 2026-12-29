@@ -77,6 +77,23 @@ final class AppModel {
         let battery = BatteryCache()
         let recorder = ActivityRecorder(store: store)
         recorder.batteryPercent = { battery.percent.map { KotlinInt(int: $0) } }
+        // Where and with what each activity is recorded (ADR-0041). `altitudeDatum` stays nil: iOS gives the height
+        // above the sea.
+        let model = "Apple \(hardwareIdentifier())"
+        let osVersion = "iOS \(UIDevice.current.systemVersion)"
+        recorder.origin = {
+            RecordingOrigin(
+                timeZone: TimeZone.current.identifier,
+                deviceModel: model,
+                osVersion: osVersion,
+                appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
+                buildId: Bundle.main.infoDictionary?["AverynCommit"] as? String,
+                altitudeDatum: nil,
+                sensorMaker: nil,
+                sensorModel: nil,
+                sensorFirmware: nil
+            )
+        }
         self.recorder = recorder
         heartRate = HeartRateMonitor()
         band = SynapseBand(store: store)

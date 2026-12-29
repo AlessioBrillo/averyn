@@ -1,6 +1,66 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Export everything (ZIP)": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esporta tutto (ZIP)"
+          }
+        }
+      }
+    },
+    "Share the ZIP": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividi lo ZIP"
+          }
+        }
+      }
+    },
+    "Preparing the export…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparo l'esportazione…"
+          }
+        }
+      }
+    },
+    "There is nothing to export yet.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non c'è ancora niente da esportare."
+          }
+        }
+      }
+    },
+    "%@ activities could not be read completely.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ attività non sono state lette per intero."
+          }
+        }
+      }
+    },
+    "The export could not be written (storage full?).": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile scrivere l'esportazione (memoria piena?)."
+          }
+        }
+      }
+    },
     "Share GPX": {
       "localizations": {
         "it": {

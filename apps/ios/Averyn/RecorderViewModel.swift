@@ -159,6 +159,36 @@ final class RecorderViewModel: ObservableObject {
         return true
     }
 
+    /// The ZIP of everything recorded on this phone, ready to share.
+    @Published var exportAllURL: URL?
+    @Published var exportAllMessage: String?
+
+    /// Everything on this phone in one ZIP, laid out as on Android. The activity being recorded is left out.
+    func exportEverything() {
+        let running = (recorder.currentState == .idle || recorder.currentState.isTerminal) ? nil : recorder.currentActivityId
+        let store = self.store
+        exportAllURL = nil
+        exportAllMessage = tr("Preparing the export…")
+        Task {
+            let result = await Task.detached(priority: .userInitiated) {
+                Result { try zipEverything(store: store, exceptId: running) }
+            }.value
+            switch result {
+            case .success(let export):
+                exportAllURL = export.url
+                if export.url == nil {
+                    exportAllMessage = tr("There is nothing to export yet.")
+                } else if export.incomplete > 0 {
+                    exportAllMessage = tr("%@ activities could not be read completely.", "\(export.incomplete)")
+                } else {
+                    exportAllMessage = nil
+                }
+            case .failure:
+                exportAllMessage = tr("The export could not be written (storage full?).")
+            }
+        }
+    }
+
     /// What the last "save to Health" said, for the screen.
     @Published var healthMessage: String?
 
@@ -408,7 +438,7 @@ final class RecorderViewModel: ObservableObject {
 
 /// The hardware identifier (e.g. "iPhone15,2"): `UIDevice.current.model` only says "iPhone", which cannot
 /// separate devices in the device matrix.
-private func hardwareIdentifier() -> String {
+func hardwareIdentifier() -> String {
     var info = utsname()
     uname(&info)
     return withUnsafePointer(to: &info.machine) {
@@ -418,4 +448,28 @@ private func hardwareIdentifier() -> String {
 
 private func droppedRecordWarning(_ droppedRecordCount: Int32) -> String? {
     droppedRecordCount > 0 ? tr("Recovery lost %@ corrupted record(s) from the interrupted activity", "\(droppedRecordCount)") : nil
+}
+
+/// The files are written in a temporary folder by the shared code, and the system zips the folder: asking a file
+/// coordinator to read a directory "for uploading" gives a ZIP of it. `url` is nil when there is no activity.
+private func zipEverything(store: ActivityStore, exceptId: String?) throws -> (url: URL?, incomplete: Int32) {
+    let files = FileManager.default
+    let work = files.temporaryDirectory.appendingPathComponent("export-all", isDirectory: true)
+    // The previous export holds health data: it does not stay around.
+    try? files.removeItem(at: work)
+    let folder = work.appendingPathComponent("averyn-export", isDirectory: true)
+    try files.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? files.removeItem(at: folder) }
+    let result = try AllExportedKt.exportEverythingTo(store: store, exceptId: exceptId, directoryPath: folder.path)
+    guard result.activities > 0 else { return (nil, 0) }
+
+    let zip = work.appendingPathComponent("averyn-export.zip")
+    var coordinationError: NSError?
+    var copyError: Error?
+    NSFileCoordinator().coordinate(readingItemAt: folder, options: .forUploading, error: &coordinationError) { zipped in
+        // The system's ZIP is gone when this block returns.
+        do { try files.copyItem(at: zipped, to: zip) } catch { copyError = error }
+    }
+    if let error = copyError ?? coordinationError { throw error }
+    return (zip, result.incomplete)
 }
