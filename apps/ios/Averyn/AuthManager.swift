@@ -141,6 +141,14 @@ final class AuthManager: ObservableObject {
     /// An access token that is valid now (refreshing it if needed), or nil if the user is not signed in or the IdP
     /// refused the refresh token (then the session is dropped: sign in again). Throws on transient trouble such as
     /// no network: the caller retries later.
+    /// Which account of which server is signed in, only to be compared; nil when none is, or when the identity
+    /// provider does not say who it is.
+    var accountKey: String? {
+        guard isSignedIn, let token = authState?.lastTokenResponse?.idToken,
+              let subject = OIDIDToken(idTokenString: token)?.subject else { return nil }
+        return "\(serverURL)|\(subject)"
+    }
+
     func freshAccessToken() async throws -> String? {
         guard let state = authState else { return nil }
         do {

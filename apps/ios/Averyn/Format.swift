@@ -74,13 +74,19 @@ func sportName(_ sport: Sport) -> String {
     case .ride: return tr("Ride")
     case .walk: return tr("Walk")
     case .hike: return tr("Hike")
+    case .indoor: return tr("Indoor")
     default: return sport.name
     }
 }
 
 /// The same, for the name as it is stored.
 func sportName(_ stored: String) -> String {
-    [Sport.run, .ride, .walk, .hike].first { $0.name == stored }.map { sportName($0) } ?? stored
+    [Sport.run, .ride, .walk, .hike, .indoor].first { $0.name == stored }.map { sportName($0) } ?? stored
+}
+
+/// The name a sensor gives, or a generic one.
+func sensorName(_ name: String?) -> String {
+    name ?? tr("Unnamed sensor")
 }
 
 /// The grade of `quality-v1` in words.

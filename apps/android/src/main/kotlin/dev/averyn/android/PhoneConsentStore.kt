@@ -1,16 +1,11 @@
 package dev.averyn.android
 
 import android.content.Context
+import dev.averyn.client.PendingMask
 import dev.averyn.client.PhoneConsents
 
 /** The scopes a person can allow on this phone, in the order of the page. The stress class is not one (ADR-0042). */
 internal val PHONE_SCOPES = listOf("signal_quality", "rr_recording", "hrv_analysis", "raw_signals")
-
-/** The fields a withdrawal still has to blank in the activity that was being recorded when it was made. */
-internal data class PendingMask(
-    val activityId: String,
-    val scopes: Set<String>,
-)
 
 /** [PhoneConsents] on the disk of the phone. They survive a sign-out: what the phone records is its owner's choice. */
 internal class PhoneConsentStore(

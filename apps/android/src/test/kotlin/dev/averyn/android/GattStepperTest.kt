@@ -2,11 +2,11 @@ package dev.averyn.android
 
 import dev.averyn.android.ble.GattStepper
 import dev.averyn.android.ble.awaitOrFalse
-import dev.averyn.android.ble.synapseNotifyPlan
 import dev.averyn.sensors.SYNAPSE_FEATURE_CHARACTERISTIC_UUID
 import dev.averyn.sensors.SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS
 import dev.averyn.sensors.SYNAPSE_STATUS_CHARACTERISTIC_UUID
 import dev.averyn.sensors.SynapseConsents
+import dev.averyn.sensors.synapseNotifyPlan
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay

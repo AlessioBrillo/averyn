@@ -39,7 +39,9 @@ final class SyncService: ObservableObject {
             let sync = ActivitySync.companion.create(store: store, serverUrl: server)
             defer { sync.close() }
             // The raw band signals are big: on mobile data (or a hotspot) only if the user said so (ADR-0030).
-            sync.rawUploads = BandPrefs.rawOnMobile || !networkCost.isExpensive
+            sync.rawUploads = SensorPrefs.rawOnMobile || !networkCost.isExpensive
+            // Only what was allowed here and the account holds a grant for leaves the phone (ADR-0043).
+            sync.consentScopes = AppModel.shared.consents.uploadable
             let result = try await sync.syncPending(accessToken: token)
             if result.needsLogin {
                 // S14: a refused / revoked session must be observable as FAILED_RETRYABLE (AUTH) so the UI

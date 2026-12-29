@@ -32,13 +32,18 @@ struct RecordScreen: View {
         }
     }
 
+    private var indoor: Bool { viewModel.recorder.currentMetadata()?.sport.usesLocation == false }
+
     @ViewBuilder
     private func live(_ snapshot: LiveSnapshot) -> some View {
         VStack(spacing: 20) {
             if snapshot.state == .paused {
                 Text("Paused").font(.title2)
             }
-            BigNumber(label: tr("Distance"), value: format.distance(meters: snapshot.metrics.distanceM))
+            if indoor {
+                BigNumber(label: tr("Time"), value: formatDuration(snapshot.metrics.elapsedMs - snapshot.metrics.pausedMs))
+            } else {
+                BigNumber(label: tr("Distance"), value: format.distance(meters: snapshot.metrics.distanceM))
             HStack {
                 BigNumber(label: tr("Moving time"), value: formatDuration(snapshot.metrics.movingMs))
                 BigNumber(
@@ -46,9 +51,12 @@ struct RecordScreen: View {
                     value: snapshot.metrics.paceSecPerKm.map { format.pace(secondsPerKm: $0.doubleValue) } ?? "—"
                 )
             }
+            }
             BigNumber(label: tr("Heart rate"), value: freshBpm(snapshot).map { "\($0) bpm" } ?? "—")
-            Text(tr("GPS quality %@", qualityName(snapshot.quality.grade.name)))
-                .font(.footnote)
+            if !indoor {
+                Text(tr("GPS quality %@", qualityName(snapshot.quality.grade.name)))
+                    .font(.footnote)
+            }
         }
     }
 
@@ -66,6 +74,14 @@ struct RecordScreen: View {
             VStack(spacing: 12) {
                 ForEach([Sport.run, .ride, .walk, .hike], id: \.self) { sport in
                     bigButton(sportName(sport)) { viewModel.start(sport: sport) }
+                }
+                // Indoors there is nothing to measure without a sensor.
+                bigButton(sportName(.indoor)) { viewModel.start(sport: .indoor) }
+                    .disabled(SensorPrefs.chosen == nil)
+                if let chosen = SensorPrefs.chosen {
+                    Text(tr("The activity will use %@.", sensorName(chosen.name)))
+                } else {
+                    Text("No sensor chosen. Pick one in Sensors for the heart rate and indoor activities.")
                 }
             }
         case .preparing:
