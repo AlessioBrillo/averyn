@@ -1,6 +1,8 @@
 package dev.averyn.client
 
+import dev.averyn.analysis.ActivityAnalysis
 import dev.averyn.analysis.analyzeActivity
+import dev.averyn.analysis.heartRateZones
 import dev.averyn.analysis.hidingZones
 import dev.averyn.api.PrivacyZones
 import dev.averyn.api.Track
@@ -82,6 +84,8 @@ data class FinishedSummary(
     /** True when a zone hid part of the route: the screen says so, and never says where. */
     val routeHidden: Boolean,
     val place: SummaryPlace,
+    /** The whole analysis the server would compute: splits, curves and, with a maximum heart rate, the zones. */
+    val analysis: ActivityAnalysis,
 )
 
 /**
@@ -96,6 +100,7 @@ fun finishedSummaryOf(
     activityId: String,
     zones: PrivacyZones,
     syncState: HistorySyncState?,
+    maxHrBpm: Int? = null,
 ): FinishedSummary? {
     val segments = mutableListOf<MutableList<LocationSample>>()
     val heartRate = mutableListOf<HeartRateSample>()
@@ -156,6 +161,14 @@ fun finishedSummaryOf(
         routeLines = cut.geometry?.coordinates.orEmpty(),
         routeHidden = hidden,
         place = syncState.toPlace(),
+        analysis =
+            analysis.series.heartRate.timeAtBpm.let { histogram ->
+                if (maxHrBpm == null || maxHrBpm <= 0 || histogram.timeMs.isEmpty()) {
+                    analysis
+                } else {
+                    analysis.copy(heartRateZones = heartRateZones(histogram, maxHrBpm))
+                }
+            },
     )
 }
 

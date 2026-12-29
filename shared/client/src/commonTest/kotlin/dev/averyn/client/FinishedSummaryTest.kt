@@ -82,6 +82,18 @@ class FinishedSummaryTest {
     }
 
     @Test
+    fun `the zones are cut from the maximum heart rate of the profile`() {
+        run("z", samples = 130, withHeartRate = true)
+
+        val without = assertNotNull(finishedSummaryOf(store, "z", PrivacyZones(), null))
+        val with = assertNotNull(finishedSummaryOf(store, "z", PrivacyZones(), null, maxHrBpm = 200))
+
+        assertNull(without.analysis.heartRateZones)
+        val zones = assertNotNull(with.analysis.heartRateZones)
+        assertTrue(zones.zones[2].timeMs > 0, "150 bpm of 200 is in zone 3")
+    }
+
+    @Test
     fun `the heart rate is shown only when there was one`() {
         run("hr", samples = 130, withHeartRate = true)
         val summary = assertNotNull(finishedSummaryOf(store, "hr", PrivacyZones(), null))

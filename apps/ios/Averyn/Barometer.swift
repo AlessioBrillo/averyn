@@ -1,6 +1,6 @@
 import CoreMotion
 import Foundation
-import Shared
+@preconcurrency import Shared
 
 /// The last air pressure of the phone, stored with every fix (ADR-0041). Without the permission, or on a phone
 /// with no barometer, there is none and the sample says so.

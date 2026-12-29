@@ -1,9 +1,11 @@
 package dev.averyn.android
 
+import dev.averyn.analysis.analyzeActivity
 import dev.averyn.client.FinishedSummary
 import dev.averyn.client.SummaryPlace
 import dev.averyn.client.UnitFormat
 import dev.averyn.domain.Sport
+import dev.averyn.metrics.ActivityMetrics
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -26,6 +28,7 @@ class ShareCardTest {
             routeLines = emptyList(),
             routeHidden = false,
             place = SummaryPlace.ONLY_ON_PHONE,
+            analysis = analyzeActivity(Sport.RUN, emptyList(), emptyList(), ActivityMetrics().snapshot()),
         )
 
     @Test
