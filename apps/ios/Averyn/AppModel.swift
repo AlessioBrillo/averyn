@@ -12,9 +12,8 @@ final class AppModel {
     let store: ActivityStore
     let recorder: ActivityRecorder
     let tracker: LocationTracker
-    let heartRate: HeartRateMonitor
-    /// The SYNAPSE band; used instead of the strap when the user chose it (`BandPrefs.useBand`).
-    let band: SynapseBand
+    /// The one sensor of a recording: the strap or the band chosen in Sensors.
+    let sensor: BleSensor
     let auth: AuthManager
     let sync: SyncService
     /// Where the activity files live; the raw file of an activity is `<id>.jsonl` in here (ADR-0015).
@@ -33,24 +32,20 @@ final class AppModel {
     /// The recovery of this launch, finished when it has resumed, finalized or left the interruption to the user.
     private(set) var recovery: Task<Void, Never>?
 
-    /// Whether RR intervals (Health class) may be recorded right now. Consent is server-authoritative
-    /// (ADR-0021); this cache is populated from GET /v1/consents and failed closed (false) until then.
-    var hasRrConsent = false
+    /// What the person allowed, on this phone and on the account (ADR-0043). Changed by `apply` only.
+    private(set) var consents = ConsentStore.read()
 
     /// Recorder listeners besides the internal heart-rate lifecycle. `RecorderViewModel` registers here
     /// instead of overwriting `recorder.listener` (single-callback problem).
     private var recorderListeners: [(LiveSnapshot) -> Void] = []
     private let recorderListenersLock = NSLock()
 
-    /// Asks the server for the consent again while an activity is recording, so a consent withdrawn in the
-    /// meantime stops the RR intervals without the app coming to the foreground (ADR-0021; same period as the
-    /// Android watchdog). The background location session keeps this run loop alive.
+    /// While an activity records, the consents of the account are read again, so that one withdrawn on the web stops
+    /// the sensor without the app coming to the foreground (ADR-0021; the period of the Android watchdog).
     private var consentTimer: Timer?
     private static let consentRefreshInterval: TimeInterval = 2 * 60
-    /// True while the strap session of this activity runs, so that `startHeartRate`, called on every fix, starts it once.
-    private var heartRateActive = false
-    /// The sensor of this activity (the band or the strap), fixed when it starts so stopping reaches the same one.
-    private var activeSource: HeartRateSource?
+    /// True while the sensor session of this activity runs, so that `startSensor`, called on every fix, starts it once.
+    private var sensorActive = false
 
     private init() {
         let dir = FileManager.default
@@ -89,29 +84,22 @@ final class AppModel {
                 appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
                 buildId: Bundle.main.infoDictionary?["AverynCommit"] as? String,
                 altitudeDatum: nil,
-                sensorMaker: nil,
-                sensorModel: nil,
-                sensorFirmware: nil
+                sensorMaker: SensorPrefs.maker,
+                sensorModel: SensorPrefs.model,
+                sensorFirmware: SensorPrefs.firmware
             )
         }
         self.recorder = recorder
-        heartRate = HeartRateMonitor()
-        band = SynapseBand(store: store)
+        sensor = BleSensor(store: store)
         tracker = LocationTracker(recorder: recorder)
         auth = AuthManager()
         sync = SyncService(store: store, auth: auth)
 
-        // Heart-rate lifecycle: stop HR when the activity reaches a terminal state. Registered
-        // listeners (e.g. RecorderViewModel) are called after the internal logic.
+        // The sensor stops when the activity reaches a terminal state. Registered listeners (e.g. RecorderViewModel)
+        // are called after the internal logic.
         recorder.listener = { [weak self] snapshot in
             if snapshot.state.isTerminal {
-                Task { @MainActor in self?.heartRateActive = false }
-                Task { @MainActor in
-                    let source = self?.activeSource
-                    self?.activeSource = nil
-                    try? await source?.stop()
-                }
-                Task { @MainActor in self?.stopConsentRefresh() }
+                Task { @MainActor in self?.stopSensor() }
             }
             self?.recorderListenersLock.lock()
             let listeners = self?.recorderListeners ?? []
@@ -121,44 +109,47 @@ final class AppModel {
             }
         }
 
-        // Start HR when the first GPS fix arrives (gpsReady is called from LocationTracker).
+        // Outdoors the sensor starts with the first GPS fix (gpsReady is called from LocationTracker).
         tracker.onGpsReady = { [weak self] in
-            Task { await self?.startHeartRate() }
+            Task { @MainActor in self?.startSensor() }
         }
 
-        // Consent is server-authoritative: refresh it now (fail-closed), and again when the app comes
-        // to the foreground (see AverynApp.scenePhase).
+        sensor.onSample = { [weak self] sample in
+            MainActor.assumeIsolated { self?.recorder.onHeartRate(sample: sample) }
+        }
+        sensor.onRrInterval = { [weak self] rr in
+            MainActor.assumeIsolated { self?.feedRrInterval(rr) }
+        }
+        sensor.onInvalid = { [weak self] in
+            MainActor.assumeIsolated { self?.recorder.recordDroppedInput(reason: .invalidHeartRate) }
+        }
+        sensor.onDropped = { [weak self] reason in
+            MainActor.assumeIsolated { self?.recorder.recordDroppedInput(reason: reason) }
+        }
+
+        // What the phone allows is known without asking anyone; the account is asked too, when there is one.
+        applySensorConsents()
         refreshConsents()
     }
 
-    /// Starts the heart-rate adapter once there is an activity to feed. Called from LocationTracker on the fixes of
-    /// a RECORDING activity: the first one, and also the first one after a recovery, which is RECORDING without
-    /// ever passing through PREPARING (the Android service does the same). Best-effort: a missing strap never
-    /// stops GPS tracking.
-    private func startHeartRate() {
-        guard !heartRateActive, let activityId = recorder.currentActivityId else { return }
-        let source: HeartRateSource = BandPrefs.useBand ? band : heartRate
-        // Bluetooth off or not yet known at the first fix: nothing is marked as started, so the next fix tries again
-        // (the Android service does the same on every fix).
-        guard source.isAvailable else { return }
-        heartRateActive = true
+    /// Starts the sensor once there is an activity to feed. Best effort: a missing sensor never stops the tracking.
+    func startSensor() {
+        guard !sensorActive, let activityId = recorder.currentActivityId, sensor.isAvailable else { return }
+        sensorActive = true
         startConsentRefresh()
-        activeSource = source
-        source.onSample = { [weak self] sample in
-            self?.feedHeartRate(sample)
-        }
-        source.onRrInterval = { [weak self] rr in
-            self?.feedRrInterval(rr)
-        }
-        source.onInvalid = { [weak self] in
-            self?.recorder.recordDroppedInput(reason: .invalidHeartRate)
-        }
         Task {
-            do {
-                try await source.start(sessionId: activityId)
-            } catch {
-                // Sensor errors are non-fatal: recording continues without HR.
-            }
+            // Sensor errors are not fatal: the recording goes on without it.
+            try? await sensor.start(sessionId: activityId)
+        }
+    }
+
+    private func stopSensor() {
+        guard sensorActive else { return }
+        sensorActive = false
+        stopConsentRefresh()
+        Task {
+            try? await sensor.stop()
+            apply(consents) // what waited for the end of the activity
         }
     }
 
@@ -170,23 +161,66 @@ final class AppModel {
         recorderListenersLock.unlock()
     }
 
-    /// Refreshes consent grants from the server (ADR-0021). Uses the shared client so the consent
-    /// read path is implemented once, not per platform. Fail-closed: no answer means no RR.
+    // MARK: - Consents (ADR-0021, ADR-0043)
+
+    /// The activity being recorded, whose files must not be rewritten under the recorder's feet.
+    private var liveActivityId: String? {
+        let state = recorder.currentState
+        return state == .idle || state.isTerminal ? nil : recorder.currentActivityId
+    }
+
+    private func applySensorConsents() {
+        sensor.recordRrIntervals = consents.granted.contains("rr_recording")
+        // The stress class of the band is not good enough to be recorded (ADR-0042).
+        sensor.consents = SynapseConsents.companion.fromScopes(
+            scopes: consents.granted.filter { $0 != "stress_monitoring" }
+        )
+    }
+
+    /// The new state is on disk and in the sensor before anything of what it withdraws is erased.
+    private func apply(_ next: PhoneConsents, withdrawn: Set<String> = []) {
+        consents = next
+        ConsentStore.write(next)
+        applySensorConsents()
+        let pending = ConsentStore.pendingMask
+        let waiting = PendingMaskKt.eraseWithdrawnData(
+            store: store, withdrawn: withdrawn, liveId: liveActivityId, pending: pending
+        )
+        ConsentStore.pendingMask = waiting
+    }
+
+    /// Allows or withdraws one scope on this phone. A withdrawal deletes what it covers, here and on the server.
+    func setConsent(_ scope: String, _ allowed: Bool) {
+        if allowed {
+            apply(consents.grant(scope: scope))
+        } else {
+            apply(consents.revoke(scope: scope), withdrawn: [scope])
+        }
+        NotificationCenter.default.post(name: .consentsChanged, object: nil)
+        refreshConsents()
+    }
+
+    /// Brings the consents of the phone and of the account in step: sends the withdrawals that wait, then reads what
+    /// the account allows. With no account, or offline, nothing changes: what may be recorded is known here.
     func refreshConsents() {
         Task {
-            guard let token = try? await auth.freshAccessToken(),
-                  let server = auth.normalizedServerURL,
-                  !server.isEmpty else {
-                setConsents(scopes: [])
-                return
+            apply(consents) // also what waited for the end of an activity
+            guard let server = auth.normalizedServerURL, !server.isEmpty, let account = auth.accountKey,
+                  let token = try? await auth.freshAccessToken() else { return }
+            apply(consents.signedIn(account: account))
+            guard let client = history().client as? AverynClient else { return }
+            for scope in consents.toRevoke {
+                if let result = try? await client.revokeConsent(accessToken: token, scope: scope), result.failure == nil {
+                    apply(consents.revocationSent(scope: scope))
+                }
             }
-            do {
-                let result = try await history().client.consents(accessToken: token)
-                // A failure carries no value: no grants, so no RR (fail-closed).
-                let grants = (result.value as? [ConsentGrant]) ?? []
-                setConsents(scopes: grants.map { $0.scope })
-            } catch {
-                setConsents(scopes: [])
+            guard let answer = try? await client.consentRecords(accessToken: token) else { return }
+            if let records = answer.value as? [ConsentGrant] {
+                let read = consents.afterRead(grants: records)
+                apply(read.consents, withdrawn: read.withdrawn)
+                NotificationCenter.default.post(name: .consentsChanged, object: nil)
+            } else if answer.failure?.kind != .transient {
+                apply(consents.signedOut()) // refused: nothing goes up until it answers
             }
         }
     }
@@ -194,11 +228,7 @@ final class AppModel {
     private func startConsentRefresh() {
         consentTimer?.invalidate()
         consentTimer = Timer.scheduledTimer(withTimeInterval: Self.consentRefreshInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.refreshConsents()
-                // A strap switched on after the start is looked for again (the first scan gives up after a few seconds).
-                self?.activeSource?.searchAgainIfNeverFound()
-            }
+            Task { @MainActor in self?.refreshConsents() }
         }
     }
 
@@ -207,30 +237,11 @@ final class AppModel {
         consentTimer = nil
     }
 
-    /// The consents the server last listed (ADR-0021), for both sensors, whichever is in use: a consent revoked
-    /// while the band was off must not come back when it is switched on again. Empty = nothing granted.
-    private func setConsents(scopes: [String]) {
-        let granted = scopes.contains("rr_recording")
-        hasRrConsent = granted
-        heartRate.recordRrIntervals = granted
-        band.recordRrIntervals = granted
-        band.consents = scopes.isEmpty
-            ? SynapseConsents.companion.NONE
-            : SynapseConsents.companion.fromScopes(scopes: scopes)
-    }
-
-    /// Forwards an HR sample from the adapter to the recorder while an activity is RECORDING.
-    func feedHeartRate(_ sample: HeartRateSample) {
-        recorder.onHeartRate(sample: sample)
-    }
-
-    /// Forwards an RR interval from the adapter to the consent-gated sidecar.
+    /// Stores an RR interval in the consent-gated sidecar.
     func feedRrInterval(_ rr: RrInterval) {
-        guard hasRrConsent, let activityId = recorder.currentActivityId else { return }
-        if !store.hasRr(activityId: activityId) {
-            if let metadata = recorder.currentMetadata() {
-                store.createRrMetadata(metadata: metadata)
-            }
+        guard consents.granted.contains("rr_recording"), let activityId = liveActivityId else { return }
+        if !store.hasRr(activityId: activityId), let metadata = recorder.currentMetadata() {
+            store.createRrMetadata(metadata: metadata)
         }
         store.appendRrInterval(activityId: activityId, rr: rr)
     }
@@ -254,6 +265,15 @@ final class AppModel {
     func clearServerCache() {
         try? FileManager.default.removeItem(at: serverCacheDirectory)
         try? FileManager.default.createDirectory(at: serverCacheDirectory, withIntermediateDirectories: true)
+    }
+
+    /// What feeds a recording that has just started or come back: the location, or indoors the sensor alone.
+    func resume(sport: Sport) {
+        if sport.usesLocation {
+            tracker.start()
+        } else {
+            startSensor()
+        }
     }
 
     /// The activities recorded by an older build get their local summary, in the background (TDD-0011).
@@ -315,7 +335,7 @@ final class AppModel {
         }.value
         guard let result = recovered else { return }
         if result is RecoveryResult.Resumed {
-            tracker.start()
+            resume(sport: decision.metadata.sport)
             resumedAtLaunch = true
         } else {
             // A kill during STOPPING only needed finalizing; it is complete and ready to upload.

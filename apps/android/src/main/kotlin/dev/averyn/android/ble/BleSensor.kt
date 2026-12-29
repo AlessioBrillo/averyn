@@ -36,9 +36,12 @@ import dev.averyn.sensors.SynapseControl
 import dev.averyn.sensors.SynapseFrameResult
 import dev.averyn.sensors.SynapseProblem
 import dev.averyn.sensors.SynapseRecorder
+import dev.averyn.sensors.anyOfTheBand
 import dev.averyn.sensors.parseHeartRateFrames
 import dev.averyn.sensors.parseSynapseFeatureFrame
 import dev.averyn.sensors.problems
+import dev.averyn.sensors.synapseFeatureCharacteristics
+import dev.averyn.sensors.synapseNotifyPlan
 import dev.averyn.tracking.ActivityStore
 import dev.averyn.tracking.DroppedInputReason
 import dev.averyn.tracking.SynapseSidecarKind

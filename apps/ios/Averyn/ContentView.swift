@@ -10,6 +10,8 @@ struct ContentView: View {
                 .tabItem { Label("Record", systemImage: "record.circle") }
             HistoryScreen(viewModel: viewModel)
                 .tabItem { Label("History", systemImage: "list.bullet") }
+            SensorsScreen(viewModel: viewModel)
+                .tabItem { Label("Sensors", systemImage: "sensor.tag.radiowaves.forward") }
             SettingsScreen(viewModel: viewModel)
                 .tabItem { Label("Settings", systemImage: "gearshape") }
         }

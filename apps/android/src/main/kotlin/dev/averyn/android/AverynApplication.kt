@@ -16,6 +16,7 @@ import dev.averyn.client.AverynClient
 import dev.averyn.client.HistoryRepository
 import dev.averyn.client.METERS_PER_MILE
 import dev.averyn.client.PhoneConsents
+import dev.averyn.client.eraseWithdrawnData
 import dev.averyn.domain.ActivityState
 import dev.averyn.sensors.HeartRateSample
 import dev.averyn.sensors.RrInterval
@@ -245,15 +246,9 @@ class AverynApplication : Application() {
         }
         sensor.recordRrIntervals = hasRrConsent
         sensor.consents = bandConsents()
-        val liveId = liveActivityId()
-        consentStore.pendingMask?.takeIf { it.activityId != liveId }?.let {
-            store.maskSynapse(it.activityId, it.scopes)
-            consentStore.pendingMask = null
-        }
-        if (withdrawn.isNotEmpty() && store.eraseWithdrawn(withdrawn, liveId) && liveId != null) {
-            val before = consentStore.pendingMask?.scopes.orEmpty()
-            consentStore.pendingMask = PendingMask(liveId, before + withdrawn)
-        }
+        val pending = consentStore.pendingMask
+        val waiting = eraseWithdrawnData(store, withdrawn, liveActivityId(), pending)
+        if (waiting != pending) consentStore.pendingMask = waiting
     }
 
     /** Allows or withdraws one scope on this phone. A withdrawal deletes what it covers, here and on the server. */

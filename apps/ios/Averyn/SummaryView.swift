@@ -46,18 +46,24 @@ struct SummaryView: View {
     private func content(_ summary: FinishedSummary) -> some View {
         Text("\(sportName(summary.sport)) · \(formatDate(summary.startedAtMs))").font(.headline)
         HStack {
-            BigNumber(label: tr("Distance"), value: format.distance(meters: summary.distanceM))
-            BigNumber(label: tr("Moving time"), value: formatDuration(summary.movingMs))
+            if summary.sport.usesLocation {
+                BigNumber(label: tr("Distance"), value: format.distance(meters: summary.distanceM))
+                BigNumber(label: tr("Moving time"), value: formatDuration(summary.movingMs))
+            } else {
+                BigNumber(label: tr("Time"), value: formatDuration(summary.elapsedMs))
+            }
         }
         HStack {
-            if let pace = summary.paceSecPerKm?.doubleValue {
+            if summary.sport.usesLocation, let pace = summary.paceSecPerKm?.doubleValue {
                 BigNumber(label: tr("Pace"), value: format.pace(secondsPerKm: pace))
             }
             if let bpm = summary.avgHrBpm {
                 BigNumber(label: tr("Average heart rate"), value: "\(bpm.intValue) bpm")
             }
         }
-        Text(tr("Total time %@ · GPS quality %@", formatDuration(summary.elapsedMs), qualityName(summary.qualityGrade)))
+        if summary.sport.usesLocation {
+            Text(tr("Total time %@ · GPS quality %@", formatDuration(summary.elapsedMs), qualityName(summary.qualityGrade)))
+        }
         if summary.samplesLost > 0 {
             Text(tr("%@ stored records could not be used.", "\(summary.samplesLost)"))
         }
@@ -68,6 +74,7 @@ struct SummaryView: View {
             Text("Part of the route is hidden by a privacy zone.")
         }
         AnalysisView(analysis: summary.analysis, format: format)
+        BandSummaryView(activityId: activityId)
     }
 
     @ViewBuilder

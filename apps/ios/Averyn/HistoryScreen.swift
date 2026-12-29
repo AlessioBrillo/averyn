@@ -47,7 +47,11 @@ struct HistoryScreen: View {
         VStack(alignment: .leading, spacing: 2) {
             Text("\(sportName(item.sport)) · \(formatDate(item.startedAtMs))")
             if let summary = item.summary {
-                Text("\(format.distance(meters: summary.distanceM)) · \(formatDuration(summary.elapsedMs))")
+                Text(
+                    item.sport == Sport.indoor.name
+                        ? formatDuration(summary.elapsedMs)
+                        : "\(format.distance(meters: summary.distanceM)) · \(formatDuration(summary.elapsedMs))"
+                )
             }
             if !auth.serverURL.isEmpty {
                 Text(syncLabel(item.syncState)).font(.footnote)

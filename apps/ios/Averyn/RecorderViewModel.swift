@@ -263,7 +263,16 @@ final class RecorderViewModel: ObservableObject {
             notice = tr("The phone could not write to its storage (full?). Free some space and try again.")
             return
         }
-        tracker.start()
+        if !sport.usesLocation {
+            // Nothing to wait for: no fix will come, the sensor is the source (ADR-0044).
+            do {
+                try recorder.gpsReady(elapsedRealtimeMs: nowElapsedRealtimeMs(), timeMs: nowTimeMs())
+            } catch {
+                storageFailed()
+                return
+            }
+        }
+        AppModel.shared.resume(sport: sport)
     }
 
     /// A Kotlin `IOException` reaches Swift as an `Error` (`@Throws`); without the catch it would end the process.
@@ -283,7 +292,7 @@ final class RecorderViewModel: ObservableObject {
     func resume() {
         guard recorder.currentState == .paused else { return }
         // After a downgrade the activity would record low-accuracy fixes as if they were good: say what to do instead.
-        guard tracker.canRecord else {
+        guard tracker.canRecord || recorder.currentMetadata()?.sport.usesLocation == false else {
             notice = tr("Precise location was turned off: the activity is paused. Turn Precise Location on to continue.")
             return
         }
@@ -338,7 +347,7 @@ final class RecorderViewModel: ObservableObject {
             } else if let resumed = result as? RecoveryResult.Resumed {
                 snapshot = resumed.snapshot
                 recoveryWarning = droppedRecordWarning(resumed.droppedRecordCount)
-                tracker.start()
+                AppModel.shared.resume(sport: metadata.sport)
             } else if let completed = result as? RecoveryResult.Completed {
                 recoveryWarning = droppedRecordWarning(completed.droppedRecordCount)
                 ended(activityId: completed.activity.activityId)

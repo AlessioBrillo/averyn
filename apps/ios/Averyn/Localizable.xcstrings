@@ -1,6 +1,706 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Sensors": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sensori"
+          }
+        }
+      }
+    },
+    "A recording is running: the sensor can be changed when it ends.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C'è una registrazione in corso: il sensore si cambia quando finisce."
+          }
+        }
+      }
+    },
+    "Health data from sensors": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dati sanitari dai sensori"
+          }
+        }
+      }
+    },
+    "Searching for sensors… Wear the strap or switch the band on.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerco i sensori… Indossa la fascia o accendi la band."
+          }
+        }
+      }
+    },
+    "Pick your sensor.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli il tuo sensore."
+          }
+        }
+      }
+    },
+    "Near": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vicino"
+          }
+        }
+      }
+    },
+    "In the room": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nella stanza"
+          }
+        }
+      }
+    },
+    "Far": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lontano"
+          }
+        }
+      }
+    },
+    "Battery %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batteria %@"
+          }
+        }
+      }
+    },
+    "Charging": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In carica"
+          }
+        }
+      }
+    },
+    "Temperature %@ °C": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatura %@ °C"
+          }
+        }
+      }
+    },
+    "The band gives its heart rate only: the pairing failed. If the band was reset, forget it in the iPhone's Bluetooth settings, then try again.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La band dà solo il battito: l'associazione non è riuscita. Se la band è stata azzerata, dimenticala nelle impostazioni Bluetooth dell'iPhone e riprova."
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprova"
+          }
+        }
+      }
+    },
+    "Live signals": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segnali dal vivo"
+          }
+        }
+      }
+    },
+    "Forget this sensor": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dimentica questo sensore"
+          }
+        }
+      }
+    },
+    "Searching…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricerca…"
+          }
+        }
+      }
+    },
+    "Connecting…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collegamento…"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collegato"
+          }
+        }
+      }
+    },
+    "Not reachable": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non raggiungibile"
+          }
+        }
+      }
+    },
+    "An electrode is not touching the skin.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un elettrodo non tocca la pelle."
+          }
+        }
+      }
+    },
+    "The ECG input is not moving: check the electrodes.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'ingresso ECG è fermo: controlla gli elettrodi."
+          }
+        }
+      }
+    },
+    "The band has no ECG sensor working.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il sensore ECG della band non funziona."
+          }
+        }
+      }
+    },
+    "The band has no optical sensor working.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il sensore ottico della band non funziona."
+          }
+        }
+      }
+    },
+    "The band has no motion sensor working.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il sensore di movimento della band non funziona."
+          }
+        }
+      }
+    },
+    "A strap or a band can measure more than the heart rate. It is health data, so nothing below is recorded unless you allow it, one kind at a time. It stays on this phone, with or without an account.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una fascia o una band può misurare più del battito. Sono dati sanitari: niente di quanto segue viene registrato se non lo consenti, un tipo alla volta. Restano su questo telefono, con o senza account."
+          }
+        }
+      }
+    },
+    "Health data": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dati sanitari"
+          }
+        }
+      }
+    },
+    "Stop recording and delete?": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smettere di registrare ed eliminare?"
+          }
+        }
+      }
+    },
+    "Stop and delete": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smetti ed elimina"
+          }
+        }
+      }
+    },
+    "What was already recorded of this kind is deleted from this phone and, if you have one, from your account. Your activities stay.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto già registrato di questo tipo viene eliminato da questo telefono e, se ne hai uno, dal tuo account. Le attività restano."
+          }
+        }
+      }
+    },
+    "Signal quality": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualità del segnale"
+          }
+        }
+      }
+    },
+    "Intervals between heartbeats": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervalli tra i battiti"
+          }
+        }
+      }
+    },
+    "Heart rate variability": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variabilità della frequenza cardiaca"
+          }
+        }
+      }
+    },
+    "Raw signals of the band": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segnali grezzi della band"
+          }
+        }
+      }
+    },
+    "How good the band's signal is, how much you move, and its battery.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto è buono il segnale della band, quanto ti muovi e la sua batteria."
+          }
+        }
+      }
+    },
+    "The time between one beat and the next, from a strap or a band.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tempo tra un battito e il successivo, da una fascia o da una band."
+          }
+        }
+      }
+    },
+    "How much the time between beats varies. Not a diagnosis.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quanto varia il tempo tra i battiti. Non è una diagnosi."
+          }
+        }
+      }
+    },
+    "The band's electrical and optical heart signals and its motion. The most personal data a band has, and large files. Not a medical recording.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I segnali elettrici e ottici del cuore e il movimento misurati dalla band. Sono i dati più personali che una band ha, in file grandi. Non è un esame medico."
+          }
+        }
+      }
+    },
+    "Allow “Raw signals of the band” in Health data from sensors to see them.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consenti «Segnali grezzi della band» in Dati sanitari dai sensori per vederli."
+          }
+        }
+      }
+    },
+    "Nothing on this page is stored.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niente di questa pagina viene salvato."
+          }
+        }
+      }
+    },
+    "No data from this signal yet.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessun dato da questo segnale."
+          }
+        }
+      }
+    },
+    "Not a medical recording.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è un esame medico."
+          }
+        }
+      }
+    },
+    "From the band, via Synapse": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dalla band, via Synapse"
+          }
+        }
+      }
+    },
+    "The band covers %@ of the recording.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La band copre il %@ della registrazione."
+          }
+        }
+      }
+    },
+    "Optical signal quality %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualità del segnale ottico %@"
+          }
+        }
+      }
+    },
+    "Band battery %@ → %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batteria della band %@ → %@"
+          }
+        }
+      }
+    },
+    "%@ frames lost": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pacchetti persi"
+          }
+        }
+      }
+    },
+    "The link dropped %@ times.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il collegamento è caduto %@ volte."
+          }
+        }
+      }
+    },
+    "Recorded signals": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segnali registrati"
+          }
+        }
+      }
+    },
+    "Green PPG": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PPG verde"
+          }
+        }
+      }
+    },
+    "Acceleration": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accelerazione"
+          }
+        }
+      }
+    },
+    "Rotation": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotazione"
+          }
+        }
+      }
+    },
+    "Magnetic field": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Campo magnetico"
+          }
+        }
+      }
+    },
+    "Power": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alimentazione"
+          }
+        }
+      }
+    },
+    "Signal": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segnale"
+          }
+        }
+      }
+    },
+    "These signals could not be read.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questi segnali non si leggono."
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indietro"
+          }
+        }
+      }
+    },
+    "Forward": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avanti"
+          }
+        }
+      }
+    },
+    "Closer": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingrandisci"
+          }
+        }
+      }
+    },
+    "Farther": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riduci"
+          }
+        }
+      }
+    },
+    "No holes in this stretch.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun buco in questo tratto."
+          }
+        }
+      }
+    },
+    "and %@ more": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e altri %@"
+          }
+        }
+      }
+    },
+    "frames lost on the radio": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pacchetti persi via radio"
+          }
+        }
+      }
+    },
+    "dropped by the band": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "scartati dalla band"
+          }
+        }
+      }
+    },
+    "the band restarted": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la band si è riavviata"
+          }
+        }
+      }
+    },
+    "reconnected": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ricollegata"
+          }
+        }
+      }
+    },
+    "Indoor": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al chiuso"
+          }
+        }
+      }
+    },
+    "The activity will use %@.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'attività userà %@."
+          }
+        }
+      }
+    },
+    "Unnamed sensor": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sensore senza nome"
+          }
+        }
+      }
+    },
+    "No sensor chosen. Pick one in Sensors for the heart rate and indoor activities.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun sensore scelto. Sceglilo in Sensori per il battito e le attività al chiuso."
+          }
+        }
+      }
+    },
+    "Time": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo"
+          }
+        }
+      }
+    },
     "%@ stored records could not be used.": {
       "localizations": {
         "it": {

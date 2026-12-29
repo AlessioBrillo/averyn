@@ -1,9 +1,5 @@
 package dev.averyn.android.ble
 
-import dev.averyn.sensors.SYNAPSE_FEATURE_CHARACTERISTIC_UUID
-import dev.averyn.sensors.SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS
-import dev.averyn.sensors.SYNAPSE_STATUS_CHARACTERISTIC_UUID
-import dev.averyn.sensors.SynapseConsents
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -43,24 +39,6 @@ internal class GattStepper {
         current?.complete(success)
     }
 }
-
-/** The consumer service's notifications the recorder writes under `signal_quality` (ADR-0030). */
-internal val synapseFeatureCharacteristics =
-    listOf(SYNAPSE_FEATURE_CHARACTERISTIC_UUID, SYNAPSE_STATUS_CHARACTERISTIC_UUID)
-
-/** Whether a consent covers something only a band sends, which needs an encrypted link (contract 2.6). */
-internal val SynapseConsents.anyOfTheBand: Boolean get() = signalQuality || rawSignals
-
-/**
- * The characteristics to subscribe to after connecting, in order. Nothing without its grant (ADR-0026): the feature
- * and status notifications under `signal_quality` (the only scope under which the recorder writes them), the raw
- * research streams under `raw_signals`. The standard heart rate needs no consent and is not in this plan.
- */
-internal fun synapseNotifyPlan(consents: SynapseConsents): List<String> =
-    buildList {
-        if (consents.signalQuality) addAll(synapseFeatureCharacteristics)
-        if (consents.rawSignals) addAll(SYNAPSE_RESEARCH_CHARACTERISTIC_UUIDS.values)
-    }
 
 private const val RECONNECT_BACKOFF_FIRST_MS = 1_000L
 private const val RECONNECT_BACKOFF_MAX_MS = 30_000L

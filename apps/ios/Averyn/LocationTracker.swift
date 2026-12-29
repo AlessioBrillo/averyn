@@ -96,6 +96,8 @@ final class LocationTracker: NSObject, CLLocationManagerDelegate {
         let denied = manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted
         let reduced = manager.accuracyAuthorization == .reducedAccuracy
         guard denied || reduced else { return }
+        // An activity that does not use the location goes on without it (ADR-0044).
+        if recorder.currentMetadata()?.sport.usesLocation == false { return }
         let reason: Reason = denied ? .permissionRevoked : .permissionDowngraded
         let was = recorder.currentState
         let next: ActivityState?

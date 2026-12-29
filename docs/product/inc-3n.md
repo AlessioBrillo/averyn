@@ -25,3 +25,13 @@ ESP32-S3 running the `band-sim` firmware of the device repository is the first r
 
 S1, S5 and S6 green on the iPhone; a run read on the screen, seen again with map and splits, exported in one ZIP; on the
 ESP32-S3, pairing, ten minutes indoors, 75 bpm with nothing lost, and a reconnection by itself.
+
+## Built, and not verified
+
+Written and compiled on the hosted runner: the complete raw data and the ZIP, the four screens, Synapse as on Android.
+**Nothing has run on an iPhone or with a band.** The order above asked for S1, S5 and S6 before the screens; on
+2026-12-29 the owner asked for the whole increment at once, so those rows are still to be run, and a red one is fixed
+before anything else.
+
+Left, waiting for the ESP32-S3 board: the pairing and ten minutes indoors against `band-sim`, then the raw service in
+the product firmware (device repository). Left for later: [data recorded by the band alone](../design/band-offload.md).
