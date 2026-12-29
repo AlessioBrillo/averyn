@@ -12,6 +12,8 @@ a commit on `main`; the upgrade runbook uses commit ids.
 
 ### Added
 
+- iOS: one ZIP with everything recorded on the phone, the band's files included, laid out as on Android. A recording
+  now keeps the time zone, the phone and the air pressure, as on Android (ADR-0041). **Not run on an iPhone yet.**
 - Android: Settings › Sensors. The app connects only to the strap or band a person chose there, shows its heart rate and
   battery, and names it before Start. **A strap that was found by itself until now has to be chosen once.**
 - Indoor activities, recorded from a sensor with no location ([ADR-0044](docs/adr/0044-indoor-activities.md)). Update the

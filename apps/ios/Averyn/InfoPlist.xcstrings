@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "NSMotionUsageDescription": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Averyn legge la pressione dell'aria per registrare quanto sali. Non registra i tuoi movimenti."
+          }
+        }
+      }
+    },
     "CFBundleDisplayName": {
       "localizations": {
         "it": {

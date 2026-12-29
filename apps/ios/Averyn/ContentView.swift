@@ -126,6 +126,11 @@ struct ContentView: View {
                 ForEach(viewModel.deviceActivities, id: \.activityId) { item in
                     deviceRow(item)
                 }
+                Button("Export everything (ZIP)") { viewModel.exportEverything() }
+                if let message = viewModel.exportAllMessage { Text(message) }
+                if let url = viewModel.exportAllURL {
+                    ShareLink(item: url) { Text("Share the ZIP") }
+                }
             }
         }
         .task { await viewModel.refreshAccountHistory() }

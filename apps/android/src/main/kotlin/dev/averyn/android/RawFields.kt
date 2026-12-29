@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.location.LocationCompat
 import androidx.core.location.altitude.AltitudeConverterCompat
+import dev.averyn.tracking.freshPressure
 import java.util.concurrent.Executors
 import kotlin.math.roundToLong
 
@@ -19,9 +20,6 @@ private const val SEPARATION_RETRY_MS = 30_000L
 
 /** Farther than this the distance between the two surfaces is another one: tens of metres between two countries. */
 private const val SEPARATION_USABLE_M = 20_000f
-
-/** A pressure older than this is not the one of the fix (the sensor stopped). */
-private const val PRESSURE_OLD_MS = 10_000L
 
 /**
  * The height above the sea of a fix, which Android reports over the WGS84 ellipsoid (ADR-0041).
@@ -125,9 +123,3 @@ internal class Barometer(
         accuracy: Int,
     ) = Unit
 }
-
-internal fun freshPressure(
-    hpa: Double,
-    atMs: Long,
-    nowMs: Long,
-): Double? = if (atMs > 0 && nowMs - atMs < PRESSURE_OLD_MS) (hpa * 100).roundToLong() / 100.0 else null

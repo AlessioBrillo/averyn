@@ -10,6 +10,7 @@ final class LocationTracker: NSObject, CLLocationManagerDelegate {
     private let recorder: ActivityRecorder
     /// Keeps the app running (and allowed to start location updates) while it is in the background (iOS 17).
     private var session: CLBackgroundActivitySession?
+    private let barometer = Barometer()
 
     /// Called when something the user must know happens (permission lost, accuracy reduced). Any queue.
     var onIssue: ((String) -> Void)?
@@ -61,6 +62,7 @@ final class LocationTracker: NSObject, CLLocationManagerDelegate {
         session = CLBackgroundActivitySession()
         manager.startUpdatingLocation()
         manager.startMonitoringSignificantLocationChanges()
+        barometer.start()
         // Permission already refused before "Start": CoreLocation then sends no authorization-change callback, and the
         // activity would wait for a fix that cannot come. (Not determined and granted do nothing here.)
         if manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted {
@@ -71,6 +73,7 @@ final class LocationTracker: NSObject, CLLocationManagerDelegate {
     func stop() {
         manager.stopMonitoringSignificantLocationChanges()
         manager.stopUpdatingLocation()
+        barometer.stop()
         session?.invalidate()
         session = nil
     }
@@ -132,7 +135,7 @@ final class LocationTracker: NSObject, CLLocationManagerDelegate {
             // Always forward the fix: ActivityRecorder.onSample stores it in every non-terminal state (F5)
             // and only feeds live metrics while RECORDING — gating the call itself here would silently lose
             // every fix that arrives while PAUSED instead of just excluding it from metrics.
-            guard let sample = location.toLocationSample() else {
+            guard let sample = location.toLocationSample(pressureHpa: barometer.current()) else {
                 // A fix the sample model rejects (NaN, out-of-range): counted, never a crash (C2).
                 recorder.recordDroppedInput(reason: .invalidSample)
                 continue
@@ -149,7 +152,7 @@ private extension CLLocation {
     /// Returns nil for fixes the sample model cannot represent (out-of-range lat/lon): counted as
     // INVALID_SAMPLE, never allowed to crash the app (Kotlin `require` on LocationSample would otherwise
     // terminate the process when it reaches Swift).
-    func toLocationSample() -> LocationSample? {
+    func toLocationSample(pressureHpa: KotlinDouble?) -> LocationSample? {
         let lat = self.coordinate.latitude
         let lon = self.coordinate.longitude
         guard abs(lat) <= 90, abs(lon) <= 180 else { return nil }
@@ -170,7 +173,7 @@ private extension CLLocation {
             mslAltitudeM: nil,
             verticalAccuracyM: self.verticalAccuracy >= 0 ? KotlinDouble(double: self.verticalAccuracy) : nil,
             speedAccuracyMps: self.speedAccuracy >= 0 ? KotlinDouble(double: self.speedAccuracy) : nil,
-            pressureHpa: nil
+            pressureHpa: pressureHpa
         )
     }
 }
