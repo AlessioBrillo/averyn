@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Simulated data from a test board: these numbers are not measurements.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dati simulati da una scheda di prova: questi numeri non sono misure."
+          }
+        }
+      }
+    },
     "Sensors": {
       "localizations": {
         "it": {

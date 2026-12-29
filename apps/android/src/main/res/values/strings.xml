@@ -3,7 +3,7 @@
     <string name="export_failed">Export failed</string>
     <string name="exported">Exported</string>
     <string name="exported_skipped">Exported; %1$d damaged record(s) were left out</string>
-    <string name="health_cannot_save">This activity cannot be saved to Health Connect: it is not finished or has no route.</string>
+    <string name="health_cannot_save">This activity cannot be saved to Health Connect: it is not finished, has no route or its data is simulated.</string>
     <string name="health_saved">Saved to Health Connect</string>
     <string name="health_save_failed">Could not save to Health Connect</string>
     <string name="health_no_permissions">Health Connect was not given the permissions it needs.</string>
@@ -279,6 +279,7 @@
     <string name="export_all_incomplete">Exported activities: %1$d. Damaged, only in part in the file: %2$d</string>
     <string name="stored_where">Export or delete an activity from the list in Activities. Delete your account in Settings, when you are signed in.</string>
     <string name="summary_done">Done</string>
+    <string name="summary_simulated">Simulated data from a test board: these numbers are not measurements.</string>
     <string name="summary_unreadable">The file of this activity could not be read. It is still on this phone: you can export it from Activities.</string>
     <string name="summary_heart_rate">Average heart rate %1$d bpm</string>
     <string name="summary_route_hidden">Part of the route is hidden by a private zone.</string>
