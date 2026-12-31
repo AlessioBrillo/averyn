@@ -29,6 +29,8 @@ targets:
     type: application
     platform: iOS
     sources: [Averyn]
+    scheme:
+      testTargets: [AverynTests]
     dependencies:
       - package: AppAuth
       - package: MapLibre
@@ -83,3 +85,14 @@ targets:
           plist="$TARGET_BUILD_DIR/$INFOPLIST_PATH"
           /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$plist" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$plist"
+  # The logic of the app that needs no screen, run on a simulator by .github/workflows/ios.yml.
+  AverynTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [AverynTests]
+    dependencies:
+      - target: Averyn
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../../shared/ios-umbrella/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"

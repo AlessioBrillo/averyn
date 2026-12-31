@@ -85,6 +85,12 @@ jobs:
           xcrun simctl io "$udid" screenshot start.png
           # A simulator process is a process of the Mac: gone means it crashed.
           kill -0 "$pid"
+      - name: Tests of the app
+        working-directory: apps/ios
+        run: |
+          udid=$(xcrun simctl list devices booted | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project Averyn.xcodeproj -scheme Averyn -destination "id=$udid" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO EXCLUDED_ARCHS=x86_64
       - uses: actions/upload-artifact@v7
         if: always()
         with:

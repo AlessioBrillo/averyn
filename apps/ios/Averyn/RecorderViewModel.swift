@@ -457,7 +457,8 @@ private func zipEverything(store: ActivityStore, exceptId: String?) throws -> (u
     try files.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? files.removeItem(at: folder) }
     let result = try AllExportedKt.exportEverythingTo(store: store, exceptId: exceptId, directoryPath: folder.path)
-    guard result.activities > 0 else { return (nil, 0) }
+    let crashes = CrashReports.shared.copy(into: folder)
+    guard result.activities > 0 || crashes > 0 else { return (nil, 0) }
 
     let zip = work.appendingPathComponent("averyn-export.zip")
     var coordinationError: NSError?
