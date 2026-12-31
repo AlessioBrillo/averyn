@@ -48,6 +48,8 @@ git push && tools/ci/ci-local.sh --publish
 
 It refuses a tree with uncommitted changes and a commit that GitHub does not have, so the status is always about what was run. It needs `gh`, signed in with the right to write commit statuses. In a clone whose `origin` is not GitHub (the WSL box below) set `CI_LOCAL_REPO=<owner>/<repo>`, and `GH` to the path of `gh.exe` to use the `gh` of Windows. If a Windows program answers "Exec format error" there, systemd has dropped the registration of WSL: `echo ':WSLInterop:M::MZ::/init:PF' > /proc/sys/fs/binfmt_misc/register`, as root, until the next restart.
 
+A green run also means that every step named in the pipeline wrote its output: a step that was skipped makes the run red.
+
 The status trusts whoever runs the script: it stops a merge by mistake, not a dishonest one.
 
 ## The stack: `compose-smoke.sh`
@@ -79,6 +81,14 @@ Write the commit and the result in the pull request. On a box where `/tmp` is a 
 ### On Windows: a Linux distribution with its own Docker
 
 Docker Desktop reads the working copy from the Windows disk, and it is slow enough to make backend tests time out. In a WSL distribution with its own Docker engine and a clone on its own disk, the same pipeline took 8 minutes instead of 50 (2026-12-23). It still shares the memory limit of every other distribution, Docker Desktop included.
+
+From the Windows checkout, one command does it: it clones the commit on the disk of the distribution, removes what a killed Docker left behind, caps the memory of the containers and runs the gate there. `--publish` writes the status with the `gh` of Windows.
+
+```sh
+git push && tools/ci/ci-wsl.sh --publish          # HEAD; CI_WSL_DISTRO names another distribution than archlinux
+```
+
+To set the distribution up:
 
 - Install `docker`, `git` and `woodpecker-cli` (on Arch Linux the package installs it as `woodpecker`: link the name).
 - Give the engine a public DNS server in `/etc/docker/daemon.json` (`{"dns": ["1.1.1.1"]}`). Without it `host.docker.internal` resolves to Docker Desktop, and the backend tests stop with "Could not connect to Ryuk".
