@@ -16,7 +16,19 @@ OS version · device model/vendor · battery state · signal quality · app stat
 | Diagnostics report shows quality | `quality.grade`, flag counts and `accuracyWithin20mPercent` present in the exported JSON |
 | Results logged here | one row per run in Results |
 
+## Personal use on iPhone
+
+The exit that counts now ([ADR-0047](../adr/0047-iphone-and-synapse-first.md)), on one iPhone. A red row is fixed before any new feature. A run with the `band-sim` board proves the radio and the app and fills no row.
+
+| Order | Rows | Needs |
+|---|---|---|
+| 1 | S1, S5, S6 | the iPhone alone |
+| 2 | S2, S15 | a chest strap |
+| 3 | S29, S30, S31, S49, S64 | a band with its sensors |
+
 ## Launch exit criteria
+
+Parked with the launch ([ADR-0047](../adr/0047-iphone-and-synapse-first.md)).
 
 The public launch ([roadmap](../product/roadmap.md#mvp-l-launch), Android and web first by [ADR-0037](../adr/0037-android-first-launch.md)) does not need every row. Since 2026-12-22 the rows have a priority, because 59 scenarios on two phones is more than one person can run before a launch:
 
