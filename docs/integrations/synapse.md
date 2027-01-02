@@ -53,7 +53,7 @@ What Averyn relies on, without copying the tables:
 - **Standard services** `0x180D` (Heart Rate, RR in the flag-gated field of `0x2A37`), `0x180F` (Battery), `0x180A` (Device Information). These are level L0.
 - **One consumer service** with a feature characteristic notified at 1 Hz (27 bytes, a version, flags, a `sequence`, a per-field "not available" sentinel), a status characteristic (40 bytes), a stream-metadata characteristic and a control point. The firmware fills heart rate, the PPG quality index, the motion-artifact probability and the stress class; the RR, RMSSD and SDNN are "not available" until its RR feature, off by default, is switched on after the bench run. An ATT MTU of at least 30 (43 for the status, 247 for raw frames) must be negotiated.
 - **A research service** with raw ECG, PPG, IMU and power streams. Averyn subscribes to it only under the `raw_signals` consent, only while an activity is recording or the live-signals screen is open ([ADR-0030](../adr/0030-synapse-contract-v2-1-and-raw-signals.md), level L1R).
-- **FIT developer fields**, flat scalars. The stress enum is `0 = baseline, 1 = stress, 2 = artifact, 3 = unknown`.
+- **FIT developer fields**, flat scalars. The stress enum is `0 = baseline, 1 = stress, 2 = artifact, 3 = unknown`. Averyn reads none of them: since its MVP-3.7 the band writes no FIT file and computes no stress class, the `stress_monitoring` consent is no longer offered anywhere, and the field of the feature frame stays masked.
 
 ### Pairing experience (L0 and L1)
 

@@ -1128,7 +1128,7 @@ components:
                 scope: { type: string, description: "Asked for on top of openid, for this token only" }
             - type: "null"
         social: { type: boolean, default: true, description: "Whether this instance has the social part (AVERYN_SOCIAL). When false its routes answer 404 and an activity can only be private." }
-        consentScopes: { type: [array, "null"], items: { type: string }, description: "The sensor consents a person can give here (AVERYN_CONSENT_SCOPES); a server that does not say has them all" }
+        consentScopes: { type: [array, "null"], items: { type: string }, description: "The sensor consents a person can give here (AVERYN_CONSENT_SCOPES); a server that does not say has them all. `stress_monitoring` is never among them" }
         minClientVersion:
           type: [string, "null"]
           description: The oldest app version this instance supports (semantic version), null when there is no minimum. A client below it is warned.

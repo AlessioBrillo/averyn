@@ -136,8 +136,11 @@ object ConsentScope {
     val RAW_SIGNALS = "raw_signals"
     val ALL = setOf(RR_RECORDING, HRV_ANALYSIS, SIGNAL_QUALITY, STRESS_MONITORING, RAW_SIGNALS)
 
+    /** What an instance can ask for. The band no longer computes a stress class: a grant of it counts as not given. */
+    private val OFFERABLE = ALL - STRESS_MONITORING
+
     /**
-     * The scopes named in the configuration, separated by commas: nothing means all of them, `none` means none. A name
+     * The scopes named in the configuration, separated by commas: nothing means all that can be asked, `none` means none. A name
      * that is not a scope stops the server: a typing mistake must not decide which health data is asked for.
      */
     fun offeredBy(value: String?): Set<String> {
@@ -147,11 +150,11 @@ object ConsentScope {
                 ?.map { it.trim() }
                 ?.filter { it.isNotEmpty() }
                 .orEmpty()
-        if (names.isEmpty()) return ALL
+        if (names.isEmpty()) return OFFERABLE
         if (names == listOf("none")) return emptySet()
         val unknown = names - ALL
         require(unknown.isEmpty()) { "AVERYN_CONSENT_SCOPES: $unknown is not one of $ALL, or none" }
-        return names.toSet()
+        return names.toSet() intersect OFFERABLE
     }
 }
 
