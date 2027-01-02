@@ -1,11 +1,13 @@
 @preconcurrency import Shared
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The profile, the backup of everything on the phone, and, closed, what needs a server.
 struct SettingsScreen: View {
     @ObservedObject var viewModel: RecorderViewModel
     @ObservedObject private var auth = AppModel.shared.auth
     @State private var advanced = false
+    @State private var importing = false
 
     var body: some View {
         NavigationStack {
@@ -20,6 +22,9 @@ struct SettingsScreen: View {
                         if let url = viewModel.exportAllURL {
                             ShareLink(item: url) { Text("Share the ZIP") }
                         }
+                        Text("To bring a backup back, tap the ZIP in Files to extract it, then pick the folder here.")
+                        Button("Import a backup") { importing = true }
+                        if let message = viewModel.importMessage { Text(message) }
                     }
                     DisclosureGroup("Server and account", isExpanded: $advanced) {
                         AccountSection(auth: AppModel.shared.auth, sync: AppModel.shared.sync, viewModel: viewModel)
@@ -31,6 +36,9 @@ struct SettingsScreen: View {
                 .padding()
             }
             .navigationTitle("Settings")
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.folder]) { result in
+                if case .success(let folder) = result { viewModel.importBackup(from: folder) }
+            }
         }
     }
 }

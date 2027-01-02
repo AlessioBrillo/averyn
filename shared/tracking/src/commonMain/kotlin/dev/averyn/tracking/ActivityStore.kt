@@ -13,6 +13,7 @@ import dev.averyn.sensors.SynapseSidecarSink
 import dev.averyn.sensors.encodeSynapseSidecarRecord
 import dev.averyn.sensors.maskSynapseFeatureFrame
 import dev.averyn.sensors.readSynapseSidecar
+import kotlinx.io.Buffer
 import kotlinx.io.IOException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -140,12 +141,12 @@ private const val EVENT_PREFIX = "EVENT "
 private const val HR_PREFIX = "HR "
 
 /** The file name suffix of the heart-rate sidecar: it ends in `.jsonl` but it is not an activity file. */
-private const val RR_FILE_SUFFIX = ".rr.jsonl"
+internal const val RR_FILE_SUFFIX = ".rr.jsonl"
 
 /** The hardware revision (0x2A27) of a SYNAPSE test board that makes its signals up (its `band-sim` firmware). */
 const val SIMULATED_HARDWARE_REVISION = "band-sim"
 
-private const val SIMULATED_FILE_SUFFIX = ".simulated"
+internal const val SIMULATED_FILE_SUFFIX = ".simulated"
 
 /**
  * The sidecars a Synapse band adds to an activity (ADR-0030): `<id>.synapse.bin` (feature and status records) and
@@ -309,13 +310,17 @@ class ActivityStore(
         val path = pathFor(activityId)
         if (!SystemFileSystem.exists(path)) return null
         return SystemFileSystem.source(path).buffered().use { source ->
-            val line = source.readLine() ?: return@use null
-            if (!line.startsWith(META_PREFIX)) return@use null
-            try {
-                json.decodeFromString(ActivityMetadata.serializer(), line.removePrefix(META_PREFIX))
-            } catch (e: SerializationException) {
-                null
-            }
+            source.readLine()?.let(::metadataInHeader)
+        }
+    }
+
+    /** What the first line of an activity file says, or null when it is not one. */
+    internal fun metadataInHeader(line: String): ActivityMetadata? {
+        if (!line.startsWith(META_PREFIX)) return null
+        return try {
+            json.decodeFromString(ActivityMetadata.serializer(), line.removePrefix(META_PREFIX))
+        } catch (e: SerializationException) {
+            null
         }
     }
 
@@ -906,20 +911,27 @@ class ActivityStore(
     ) {
         val kind = SynapseSidecarKind.FEATURES
         if (!hasSynapse(activityId, kind)) return
-        val kept =
-            SynapseConsents(
-                rrRecording = "rr_recording" !in scopes,
-                hrvAnalysis = "hrv_analysis" !in scopes,
-                stressMonitoring = "stress_monitoring" !in scopes,
-            )
-        val records = readSynapseSidecar(readSynapse(activityId, kind)).records
         val temp = Path(directory, "$activityId${kind.fileSuffix}.tmp")
-        SystemFileSystem.sink(temp, append = false).buffered().use { sink ->
-            for (record in records) {
-                val frame = maskSynapseFeatureFrame(record.frame, kept)
-                sink.write(encodeSynapseSidecarRecord(record.receivedNanos, frame))
-            }
-        }
+        val masked = maskedFeatureSidecar(readSynapse(activityId, kind), scopes)
+        SystemFileSystem.sink(temp, append = false).buffered().use { it.write(masked) }
         SystemFileSystem.atomicMove(temp, pathForSynapse(activityId, kind))
     }
+}
+
+/** A feature sidecar with the fields the [withheld] scopes cover set to "not available". */
+internal fun maskedFeatureSidecar(
+    sidecar: ByteArray,
+    withheld: Set<String>,
+): ByteArray {
+    val kept =
+        SynapseConsents(
+            rrRecording = "rr_recording" !in withheld,
+            hrvAnalysis = "hrv_analysis" !in withheld,
+            stressMonitoring = "stress_monitoring" !in withheld,
+        )
+    val out = Buffer()
+    for (record in readSynapseSidecar(sidecar).records) {
+        out.write(encodeSynapseSidecarRecord(record.receivedNanos, maskSynapseFeatureFrame(record.frame, kept)))
+    }
+    return out.readByteArray()
 }

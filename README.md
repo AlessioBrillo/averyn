@@ -18,7 +18,7 @@ been tested on real phones. If you are curious, star or watch the repository; if
 
 **Status: pre-alpha.** The MVP-1 code, most of MVP-2 and several MVP-L slices, including the first social slices
 (profiles, follows, a feed), are in place and covered by automated tests. **Nothing is verified on a real device
-yet**: the [device matrix](docs/testing/device-matrix.md) has 0 of 64 scenarios filled, and a feature is not "done"
+yet**: the [device matrix](docs/testing/device-matrix.md) has 0 of 65 scenarios filled, and a feature is not "done"
 until its row is green ([ADR-0028](docs/adr/0028-consumer-launch-target.md)). The remaining launch work is in
 [mvp-launch.md](docs/product/mvp-launch.md).
 

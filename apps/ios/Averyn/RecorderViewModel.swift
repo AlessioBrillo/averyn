@@ -193,6 +193,44 @@ final class RecorderViewModel: ObservableObject {
         }
     }
 
+    @Published var importMessage: String?
+
+    /// Reads back the extracted folder of an export. Nothing on this phone is overwritten, and health data comes in
+    /// only under the consents given here.
+    func importBackup(from folder: URL) {
+        let store = self.store
+        let granted = AppModel.shared.consents.granted
+        importMessage = tr("Importing…")
+        Task {
+            let result = await Task.detached(priority: .userInitiated) { () -> AllImported? in
+                // A folder picked in Files can be read only between these two calls.
+                let scoped = folder.startAccessingSecurityScopedResource()
+                defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+                return try? AllImportedKt.importEverythingFrom(store: store, directoryPath: folder.path, granted: granted)
+            }.value
+            importMessage = importText(result)
+            await refreshAccountHistory()
+        }
+    }
+
+    private func importText(_ result: AllImported?) -> String {
+        guard let result else { return tr("The import stopped: the phone could not write (storage full?).") }
+        var lines: [String] = []
+        if result.imported == 0 && result.alreadyThere == 0 {
+            lines.append(tr("No activities found in that folder."))
+        } else {
+            lines.append(tr("%@ activities imported, %@ already on this phone.", "\(result.imported)", "\(result.alreadyThere)"))
+        }
+        if result.heldBack > 0 {
+            lines.append(tr(
+                "%@ files of health data were left out: allow them in Health data from sensors, then import the same folder again.",
+                "\(result.heldBack)"
+            ))
+        }
+        if result.rejected > 0 { lines.append(tr("%@ files could not be used.", "\(result.rejected)")) }
+        return lines.joined(separator: "\n")
+    }
+
     /// What the last "save to Health" said, for the screen.
     @Published var healthMessage: String?
 
