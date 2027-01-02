@@ -751,16 +751,6 @@
         }
       }
     },
-    "The activity will use %@.": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'attività userà %@."
-          }
-        }
-      }
-    },
     "Unnamed sensor": {
       "localizations": {
         "it": {

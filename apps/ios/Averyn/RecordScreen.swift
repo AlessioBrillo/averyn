@@ -5,6 +5,8 @@ import SwiftUI
 struct RecordScreen: View {
     @ObservedObject var viewModel: RecorderViewModel
     @State private var confirmingStop = false
+    @ObservedObject private var sensor = SensorModel.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     private var format: UnitFormat { UnitFormat(units: viewModel.units) }
 
@@ -20,15 +22,47 @@ struct RecordScreen: View {
                 default:
                     EmptyView()
                 }
+                sensorLine
                 controls
             }
             .padding()
+        }
+        // The sensor is connected while this screen is in front, so that it is seen before the start. Nothing is
+        // stored until then.
+        .onAppear { AppModel.shared.sensor.show(.record) }
+        .onDisappear { AppModel.shared.sensor.hide(.record) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { AppModel.shared.sensor.show(.record) }
+            if phase == .background { AppModel.shared.sensor.hide(.record) }
+        }
+        // Felt with the app in front only.
+        .sensoryFeedback(.warning, trigger: sensor.status.state) { _, now in
+            now == .lost && viewModel.snapshot.state == .recording
         }
         .confirmationDialog("Stop this activity?", isPresented: $confirmingStop, titleVisibility: .visible) {
             Button("Stop", role: .destructive) { viewModel.stop() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("It will be saved and cannot be continued.")
+        }
+    }
+
+    /// The chosen sensor as it is now: its name, whether it is there, its heart rate and its battery.
+    @ViewBuilder
+    private var sensorLine: some View {
+        if let chosen = SensorPrefs.chosen {
+            let status = sensor.status
+            // The big number has the heart rate of a recording, and ages it.
+            let live = [ActivityState.recording, .paused].contains(viewModel.snapshot.state)
+            let parts: [String?] = [
+                sensorName(chosen.name),
+                sensorStateText(status.state),
+                live ? nil : status.bpm.map { "\($0) bpm" },
+                status.batteryPercent.map { tr("Battery %@", "\($0)%") },
+            ]
+            Text(parts.compactMap { $0 }.joined(separator: " · "))
+                .font(.footnote)
+                .foregroundStyle(status.state == .lost ? .red : .secondary)
         }
     }
 
@@ -78,9 +112,7 @@ struct RecordScreen: View {
                 // Indoors there is nothing to measure without a sensor.
                 bigButton(sportName(.indoor)) { viewModel.start(sport: .indoor) }
                     .disabled(SensorPrefs.chosen == nil)
-                if let chosen = SensorPrefs.chosen {
-                    Text(tr("The activity will use %@.", sensorName(chosen.name)))
-                } else {
+                if SensorPrefs.chosen == nil {
                     Text("No sensor chosen. Pick one in Sensors for the heart rate and indoor activities.")
                 }
             }

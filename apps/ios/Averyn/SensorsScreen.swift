@@ -30,6 +30,15 @@ final class SensorModel: ObservableObject {
     }
 }
 
+func sensorStateText(_ state: SensorState) -> String {
+    switch state {
+    case .off, .searching: return tr("Searching…")
+    case .connecting: return tr("Connecting…")
+    case .streaming: return tr("Connected")
+    case .lost: return tr("Not reachable")
+    }
+}
+
 /// Sensors: the person picks the strap or the band, sees its heart rate, and only then records with it. The app
 /// connects to the sensor picked here and to no other, so the strap of a stranger is never recorded.
 struct SensorsScreen: View {
@@ -106,7 +115,7 @@ private struct ChosenSensorView: View {
         let status = model.status
         Section {
             Text(sensorName(sensor.name)).font(.title2)
-            Text(state(status))
+            Text(sensorStateText(status.state))
             if let bpm = status.bpm { Text("\(bpm) bpm").font(.largeTitle.monospacedDigit()) }
             if let battery = status.batteryPercent { Text(tr("Battery %@", "\(battery)%")) }
             if status.charging == true { Text("Charging") }
@@ -120,7 +129,7 @@ private struct ChosenSensorView: View {
                 )
             }
             if status.state == .lost || status.pairingFailed {
-                Button("Try again") { AppModel.shared.sensor.startPreview(signals: false) }
+                Button("Try again") { AppModel.shared.sensor.retry() }
             }
             if sensor.isBand {
                 NavigationLink("Live signals") { LiveSignalsView() }
@@ -128,22 +137,13 @@ private struct ChosenSensorView: View {
                     .onChange(of: rawOnMobile) { _, on in SensorPrefs.rawOnMobile = on }
             }
             Button("Forget this sensor", role: .destructive) {
-                AppModel.shared.sensor.stopPreview()
+                AppModel.shared.sensor.hide(.sensors)
                 forget()
             }
         }
         // Connected while this page is on the screen, and no longer: a connection drains the sensor's battery.
-        .onAppear { AppModel.shared.sensor.startPreview(signals: false) }
-        .onDisappear { AppModel.shared.sensor.stopPreview() }
-    }
-
-    private func state(_ status: SensorStatus) -> String {
-        switch status.state {
-        case .off, .searching: return tr("Searching…")
-        case .connecting: return tr("Connecting…")
-        case .streaming: return tr("Connected")
-        case .lost: return tr("Not reachable")
-        }
+        .onAppear { AppModel.shared.sensor.show(.sensors) }
+        .onDisappear { AppModel.shared.sensor.hide(.sensors) }
     }
 
     private func text(_ problem: SynapseProblem) -> String {
