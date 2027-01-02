@@ -5,6 +5,8 @@ struct AverynApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        // First, so that the report of the last crash is received.
+        CrashReports.shared.start()
         // BGTaskScheduler handlers must be registered before the app finishes launching.
         AppModel.shared.sync.register()
         // Also runs when iOS relaunches a terminated app in the background to keep recording (significant-change
