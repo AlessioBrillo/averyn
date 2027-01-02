@@ -55,6 +55,7 @@ trap 'kill $watch 2>/dev/null || true' EXIT
 export CI_LOCAL_REPO=$repo CI_LOCAL_WORKDIR=${CI_LOCAL_WORKDIR:-/var/tmp/ci-averyn}
 if [ -n "$publish" ]; then
   export GH=$HOME/gh-from-wsl.sh
-  install -m 755 tools/ci/gh-from-wsl.sh "$GH"
+  # From beside this script: the commit under test may not have it.
+  install -m 755 "$(dirname "$0")/gh-from-wsl.sh" "$GH"
 fi
 bash tools/ci/ci-local.sh $publish
