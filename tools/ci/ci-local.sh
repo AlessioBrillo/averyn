@@ -76,8 +76,14 @@ if [ -n "$publish" ]; then trap report EXIT; fi
 
 # --repo-trusted-volumes: the pipeline uses named cache volumes, as a trusted
 # repository does on the server. The timeout is larger than the CLI default.
+log=$(mktemp)
 woodpecker-cli exec --backend-engine docker --repo-trusted-volumes \
   --timeout "${CI_LOCAL_TIMEOUT:-3h}" \
   --repo-path "$(pwd -W 2>/dev/null || pwd)" \
-  ${repo:+--repo "$repo"} --pipeline-event push "$cfg"
+  ${repo:+--repo "$repo"} --pipeline-event push "$cfg" 2>&1 | tee "$log"
+# An exit of 0 is not enough: every step of the pipeline must have written its lines.
+for step in $(tr -d '\r' <"$cfg" | sed -n 's/^  - name: //p'); do
+  grep -q "^\[$step:" "$log" || { echo "ci-local: step $step did not run" >&2; exit 1; }
+done
+rm -f "$log"
 finished=1

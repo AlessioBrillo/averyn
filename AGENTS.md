@@ -99,6 +99,8 @@ that pipeline is green on the final tree.
   `woodpecker-cli exec`, so the checkout is never modified. With `--publish`, on a
   clean tree already pushed, it writes the status `ci/local` on the commit: the
   check a pull request needs to be merged.
+- **On Windows:** `git push && tools/ci/ci-wsl.sh --publish` runs the same gate in a WSL distribution with its own
+  Docker ([tools/ci](tools/ci/README.md)).
 - **Server:** once the Woodpecker server is connected, push the branch and the
   check is `ci/woodpecker/push/ci` (or the `pull_request` context);
   `gh pr checks <n> --watch` shows it. The server is not connected today, so the
@@ -107,8 +109,9 @@ that pipeline is green on the final tree.
   signed-in round trip, backup and restore, TLS edge). It is not part of the
   gate. Run it for a change to `infrastructure/`, the sign-in, a migration or
   the export, and before a release, and write the result in the PR.
-- **Not covered by CI:** iOS (needs macOS). Build iOS on macOS and say so
-  in the PR; a Swift change that has not been compiled stays a draft.
+- **Not covered by the gate:** iOS (needs macOS). A change to Swift, to `apps/ios/` or to what `shared/` exports to it
+  needs a green `iOS` workflow on the head of the pull request (`gh workflow run ios.yml --ref <branch>`; a push to a
+  `feat/ios-*` or `fix/ios-*` branch starts it) as well as the gate, and stays a draft without it.
 - A red gate on `main` stops everything. Fix it before new work.
 - A feature is `verified` only when its device-matrix row is green.
 
