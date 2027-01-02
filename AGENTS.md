@@ -8,17 +8,18 @@ billing details, hostnames or owner-only operational notes here. Those live in
 
 Averyn (codename): open-source, self-hostable sports-tracking platform. iOS +
 Android + Web. Pre-alpha. The code of MVP-1, of most of MVP-2 and of the launch
-slices is in place, but **the real-device campaign is the open gate**: the
+slices is in place, but **no feature is verified on a device**: the
 [device matrix](docs/testing/device-matrix.md) is empty, and no feature is "done"
-until the row of the matrix that covers it is green. The current target is
-**MVP-L, a free, privacy-first public launch built around three moments
-(recording, summary, history)** ([ADR-0028](docs/adr/0028-consumer-launch-target.md);
-no fixed date, one developer, with a cut line): the live checklist is
-`docs/product/mvp-launch.md`. Order of work: campaign and fixes first, then the
-experience, then the new features. Read `docs/README.md` for the docs system,
-`docs/product/roadmap.md` for scope, `docs/design/TDD-0001-tracking-engine.md`
-for the tracking engine and `docs/adr/0026-averyn-synapse-link.md` for the
-Synapse link.
+until the row of the matrix that covers it is green. The current target is **an
+app the developer uses every day on their own iPhone, with a full link to the
+SYNAPSE band** ([ADR-0047](docs/adr/0047-iphone-and-synapse-first.md)): Android,
+the web, the server and the social part are frozen, and the public launch is
+parked. The live plan is `docs/product/inc-3o.md`; the rows that count are the
+[iPhone rows](docs/testing/device-matrix.md#personal-use-on-iphone). Order of
+work: the rows and their fixes first, then new features. Read `docs/README.md`
+for the docs system, `docs/product/roadmap.md` for scope,
+`docs/design/TDD-0001-tracking-engine.md` for the tracking engine and
+`docs/adr/0026-averyn-synapse-link.md` for the Synapse link.
 
 ## Layout
 
