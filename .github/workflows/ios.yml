@@ -96,3 +96,55 @@ jobs:
         with:
           name: start-screen
           path: apps/ios/start.png
+  # A signed build sent to TestFlight (ADR-0047). By hand, from main only, and skipped without the four secrets:
+  # ASC_KEY_P8 (the .p8 text), ASC_KEY_ID, ASC_ISSUER_ID, APPLE_TEAM_ID. The key needs the Admin role, to sign in the cloud.
+  testflight:
+    name: signed build to TestFlight
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    env:
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Is the key there?
+        id: key
+        run: |
+          if [ -n "$ASC_KEY_P8" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::No App Store Connect key in the secrets: nothing is sent to TestFlight."; fi
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.present
+      - uses: actions/setup-java@v6
+        if: steps.key.outputs.present
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.key.outputs.present
+      - name: Archive, sign and upload
+        if: steps.key.outputs.present
+        working-directory: apps/ios
+        run: |
+          brew install xcodegen
+          xcodegen
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$key")
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key"
+                -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild archive -project Averyn.xcodeproj -scheme Averyn -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build -archivePath build/Averyn.xcarchive \
+            "${auth[@]}" CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            AVERYN_COMMIT="${GITHUB_SHA::7}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
+          cat > build/export.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/Averyn.xcarchive -exportOptionsPlist build/export.plist \
+            -exportPath build/export "${auth[@]}"
