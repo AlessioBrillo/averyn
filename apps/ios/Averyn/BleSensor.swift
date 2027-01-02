@@ -17,6 +17,13 @@ struct SensorStatus: Sendable {
     var pairingFailed = false
 }
 
+/// A screen that shows the sensor. The connection of a preview lives as long as one of them is there.
+enum SensorViewer: Sendable {
+    case record, sensors
+    /// The live signals of a band: the raw streams are asked for.
+    case signals
+}
+
 /// A sensor seen by a search.
 struct FoundSensor: Sendable, Identifiable {
     let id: UUID
@@ -88,6 +95,7 @@ final class BleSensor: NSObject, @unchecked Sendable, SensorAdapter, CBCentralMa
     private var recorder: SynapseRecorder?
     private var sessionId: String?
     private var startUptimeNanos: UInt64 = 0
+    private var viewers: Set<SensorViewer> = []
     private var previewing = false
     private var watching = false
     private var searching = false
@@ -140,6 +148,7 @@ final class BleSensor: NSObject, @unchecked Sendable, SensorAdapter, CBCentralMa
                 self.close()
                 self.recorder = nil
                 self.sessionId = nil
+                self.refreshPreview()
                 continuation.resume()
             }
         }
@@ -147,7 +156,8 @@ final class BleSensor: NSObject, @unchecked Sendable, SensorAdapter, CBCentralMa
 
     private func begin(_ id: String) {
         guard !id.isEmpty, sessionId != id else { return }
-        close() // a preview
+        previewing = false
+        watching = false
         sessionId = id
         // The clock of the sidecar counts from the start of the recording, also after a restart of the process in the
         // middle of it: the file is appended to, and its time must not jump back to zero.
@@ -162,25 +172,59 @@ final class BleSensor: NSObject, @unchecked Sendable, SensorAdapter, CBCentralMa
             raw: store.synapseSink(activityId: id, kind: .raw, onDropped: dropped),
             consents: consents
         )
-        connect()
+        attach()
     }
 
-    // MARK: - The Sensors screen
-
-    /// Connects to the chosen sensor and shows it, storing nothing; with `signals` the band's live frames too.
-    /// Not during a recording.
-    func startPreview(signals: Bool) {
-        queue.async {
-            guard self.sessionId == nil else { return }
-            self.close()
-            self.previewing = true
-            self.watching = signals
-            self.connect()
+    /// Goes on with the connection that is already there (a preview, or one iOS has just handed back): a cancel
+    /// followed at once by a connect can lose it.
+    private func attach() {
+        if let current = peripheral, current.identifier == SensorPrefs.chosen?.identifier,
+           current.state == .connected, central?.state == .poweredOn {
+            current.delegate = self
+            discover(current) // subscribes what a recording asks for
+        } else {
+            connect()
         }
     }
 
-    func stopPreview() {
-        queue.async { if self.sessionId == nil { self.close() } }
+    // MARK: - What the screens show
+
+    /// Connects to the chosen sensor while [viewer] is on the screen, storing nothing. During a recording the
+    /// connection is the recording's.
+    func show(_ viewer: SensorViewer) {
+        queue.async {
+            self.viewers.insert(viewer)
+            self.refreshPreview()
+        }
+    }
+
+    func hide(_ viewer: SensorViewer) {
+        queue.async {
+            self.viewers.remove(viewer)
+            self.refreshPreview()
+        }
+    }
+
+    /// Drops the connection of the preview and asks for it again.
+    func retry() {
+        queue.async {
+            guard self.sessionId == nil else { return }
+            self.close()
+            self.refreshPreview()
+        }
+    }
+
+    private func refreshPreview() {
+        guard sessionId == nil else { return }
+        guard !viewers.isEmpty else { return close() }
+        let signals = viewers.contains(.signals)
+        // Already there: from one screen to another nothing is dropped.
+        if previewing, watching == signals, let state = peripheral?.state,
+           state == .connected || state == .connecting { return }
+        close()
+        previewing = true
+        watching = signals
+        connect()
     }
 
     /// Every strap and band in range, to `onFound`, until `stopSearch`.

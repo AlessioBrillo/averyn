@@ -36,12 +36,12 @@ struct LiveSignalsView: View {
             sensor.onLive = { uuid, data in
                 for signal in signals where uuids[signal.stream] == uuid { signal.onNotify(data: data) }
             }
-            sensor.startPreview(signals: true)
+            sensor.show(.signals)
         }
         .onDisappear {
             AppModel.shared.sensor.onLive = nil
-            // Back on the sensor's page: the raw streams stop with this one.
-            AppModel.shared.sensor.startPreview(signals: false)
+            // The raw streams stop with this page.
+            AppModel.shared.sensor.hide(.signals)
         }
     }
 
