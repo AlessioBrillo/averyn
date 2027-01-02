@@ -26,7 +26,7 @@ The `testflight` job of the `iOS` workflow sends a signed build of `main` to Tes
 3. registered the iPhone in the developer account (the archive is signed for development before it is exported);
 4. created an App Store Connect API key with the Admin role, and set the repository secrets `ASC_KEY_P8` (the text of the `.p8`), `ASC_KEY_ID`, `ASC_ISSUER_ID` and `APPLE_TEAM_ID`.
 
-**The job has never run**: the first run with a key is its test. A TestFlight build expires after 90 days. Its app is a new install: export the ZIP from the sideloaded app first, then import it.
+**The job has never run**: the first run with a key is its test. A TestFlight build expires after 90 days. Treat it as a new install: export the ZIP from the sideloaded app first, then import it.
 
 Native tracking lives here: `LocationTracker.swift` wraps `CLLocationManager` (background modes; `HealthKitExporter.swift` writes a finished workout to Health at the user's request, TDD-0014; no WatchConnectivity yet, a later milestone) and drives the shared `ActivityRecorder` from `shared/tracking` — see [TDD-0001](../../docs/design/TDD-0001-tracking-engine.md).
 
