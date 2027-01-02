@@ -1,6 +1,6 @@
 # ADR-0037: The launch is Android and web first; iOS follows; likes and comments leave the launch
 
-- **Status:** accepted
+- **Status:** superseded by [ADR-0047](0047-iphone-and-synapse-first.md)
 - **Date:** 2026-12-22
 - **Deciders:** @AlessioBrillo
 - **Supersedes in part:** [ADR-0028](0028-consumer-launch-target.md) (the platforms of MVP-L), [ADR-0036](0036-social-in-the-launch.md) (slice S3 is no longer in the launch)
@@ -38,3 +38,5 @@ The developer is one person. The slowest parts of the launch are not code: the c
 ## Revisit when
 
 A Mac is available and the Android launch rows are green: then MVP-I starts. Or if the store accounts are refused for Android: then this ADR is the first thing to reread.
+
+*Editorial note, 2026-12-31: superseded by [ADR-0047](0047-iphone-and-synapse-first.md).*

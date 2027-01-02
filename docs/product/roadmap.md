@@ -20,6 +20,8 @@ Later (Phase 6): standalone smartwatch, training load / fitness-fatigue, challen
 
 ## MVP-L: launch
 
+**Parked since 2026-12-31** ([ADR-0047](../adr/0047-iphone-and-synapse-first.md)): the goal now is the developer's iPhone with Synapse, and its plan is in [inc-3o.md](inc-3o.md). What follows is kept for when the launch is taken up again.
+
 MVP-L is the first public release: **a free, privacy-first app that is good to use**, built from the slices of MVP-0 to MVP-2 plus what the three moments need ([ADR-0028](../adr/0028-consumer-launch-target.md), which replaced the earlier "managed-cloud, 13 weeks, company" framing). There is **no fixed date**; the order of work and the cut line are the control. Any date in the GitHub milestone or in older planning notes is an internal target, not a commitment. One developer. The apps go to the stores under the owner's own name; the public name is the owner's decision before the listing ([ADR-0008](../adr/0008-project-codename.md)).
 
 Exit criteria (each one is verifiable; the checklist with owners and issues is [mvp-launch.md](mvp-launch.md)):

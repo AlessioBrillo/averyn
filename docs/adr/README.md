@@ -40,7 +40,7 @@ Format: [MADR](https://adr.github.io/madr/)-style, see [template](template.md). 
 | [0034](0034-social-scope-and-device-openness.md) | Social scope additions; features follow the signal, never the brand; any device connects through open formats | accepted |
 | [0035](0035-no-admin-interface-before-moderation.md) | No admin interface before moderation (MVP-4); the operator uses runbooks and the database | accepted |
 | [0036](0036-social-in-the-launch.md) | Social is part of the launch; the order of the community slices; reports kept 6 months | accepted (S3 out of the launch by [0037](0037-android-first-launch.md)) |
-| [0037](0037-android-first-launch.md) | The launch is Android and web first; iOS follows; likes and comments leave the launch | accepted |
+| [0037](0037-android-first-launch.md) | The launch is Android and web first; iOS follows; likes and comments leave the launch | superseded by [0047](0047-iphone-and-synapse-first.md) |
 | [0038](0038-delete-the-sign-in.md) | A person deletes their own sign-in with the account, with their own token; the backend holds no administrator credential | accepted |
 | [0039](0039-tester-builds-on-github.md) | The first tester builds are signed APKs on GitHub Releases; a tester sends the diagnostics only | accepted (in part by [0040](0040-register-the-app-with-android.md)) |
 | [0040](0040-register-the-app-with-android.md) | The app is registered with Android through a free account limited to 50 devices | accepted |
@@ -49,6 +49,7 @@ Format: [MADR](https://adr.github.io/madr/)-style, see [template](template.md). 
 | [0043](0043-consent-on-the-phone.md) | A consent can be given on the phone, for data that stays on the phone | accepted |
 | [0044](0044-indoor-activities.md) | An indoor activity is recorded from a sensor, with no location | accepted |
 | [0045](0045-hrv-computed-in-shared.md) | The heart-rate variability is computed in `shared/`, not by a worker | accepted |
-| [0046](0046-ios-on-the-developer-phone.md) | The iOS app is built on a hosted runner and installed on the developer's own iPhone | accepted |
+| [0046](0046-ios-on-the-developer-phone.md) | The iOS app is built on a hosted runner and installed on the developer's own iPhone | accepted (amended by [0047](0047-iphone-and-synapse-first.md)) |
+| [0047](0047-iphone-and-synapse-first.md) | The goal is one person's iPhone with Synapse; the public launch is parked | accepted |
 
 Open decisions still without an ADR are tracked in [product/roadmap.md](../product/roadmap.md#open-decisions).

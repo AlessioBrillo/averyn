@@ -2,6 +2,8 @@
 
 Status: living document, rewritten 2026-10-29 for [ADR-0028](../adr/0028-consumer-launch-target.md). The goal and the exit criteria are in the [roadmap](roadmap.md#mvp-l-launch); this page is the checklist behind them. A row is closed when its evidence exists, not when its code merges. There is no fixed date; the estimates are in weeks of work for one developer.
 
+**Parked since 2026-12-31** ([ADR-0047](../adr/0047-iphone-and-synapse-first.md)): nothing on this page blocks the current work.
+
 Legend: ✅ in place · 🟡 partly · ⬜ not started · 🔒 needs something only the owner can do.
 
 ## Gap analysis
