@@ -1,6 +1,6 @@
 # Device test matrix
 
-Status: ready for the first campaign — protocol below; **no row has been run yet** (0 of 64 scenarios). Results are filled in as devices are tested; a feature is `verified` only when its row is green ([ADR-0028](../adr/0028-consumer-launch-target.md)). Emulators are **not** valid evidence for background, battery or recovery behavior ([TDD-0001 §6](../design/TDD-0001-tracking-engine.md)). Builds under test come from a signed pre-release, later from the store tracks ([ADR-0039](../adr/0039-tester-builds-on-github.md)); a tester with no computer follows the [tester kit](tester-kit.md); every result row names the build.
+Status: ready for the first campaign — protocol below; **no row has been run yet** (0 of 65 scenarios). Results are filled in as devices are tested; a feature is `verified` only when its row is green ([ADR-0028](../adr/0028-consumer-launch-target.md)). Emulators are **not** valid evidence for background, battery or recovery behavior ([TDD-0001 §6](../design/TDD-0001-tracking-engine.md)). Builds under test come from a signed pre-release, later from the store tracks ([ADR-0039](../adr/0039-tester-builds-on-github.md)); a tester with no computer follows the [tester kit](tester-kit.md); every result row names the build.
 
 ## Dimensions ([report §6.4](../product/reference-report-v0.1.md))
 
@@ -116,6 +116,7 @@ Setup common to all: fully charged unless the scenario says otherwise, precise l
 | S62 | Consent on the phone ([ADR-0043](../adr/0043-consent-on-the-phone.md)) | With no account allow "Signal quality" and "Raw signals", record 5 min with a band; sign in; then withdraw "Raw signals" during a second recording | Recorded with no account; nothing uploaded by the sign-in alone; after the withdrawal the raw files are gone from the phone and from the server, and the stream stops at once |
 | S63 | Signals of the band on the phone | Open "See the signals of the band" while wearing it, move an electrode; then open the recorded signals of an activity of ≥ 1 h and zoom to one beat | ECG and pulse wave move within a second; the line breaks when the link drops; the page of the hour opens without the app being closed, and the peaks match the web view |
 | S64 | Pairing with a band (contract 2.6) | Pick a band with no consent; then allow "Signal quality" and open Sensors again; record 5 min; record again the next day; then hold BOOT on the band for 5 s and record once more; try a second phone | Nothing is asked before the consent; one request of the system, once; the next day it connects without asking; after BOOT the heart rate goes on, the page says what to do, and pairing again brings the signals back; the second phone gets the heart rate only |
+| S65 | The export comes back (Inc 3o, iPhone) | With ≥ 2 activities, one with a strap, export everything, delete the app, install it again, extract the ZIP in Files and import the folder; allow the consents the page asks for and import it again | The same activities with the same numbers, route and curves; the second import adds the health data and duplicates nothing |
 
 ### Recovery loss (S5/S6)
 

@@ -1,6 +1,86 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "To bring a backup back, tap the ZIP in Files to extract it, then pick the folder here.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per ripristinare un backup, tocca lo ZIP in File per estrarlo, poi scegli qui la cartella."
+          }
+        }
+      }
+    },
+    "Import a backup": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa un backup"
+          }
+        }
+      }
+    },
+    "Importing…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importo…"
+          }
+        }
+      }
+    },
+    "The import stopped: the phone could not write (storage full?).": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importazione interrotta: il telefono non riesce a scrivere (memoria piena?)."
+          }
+        }
+      }
+    },
+    "No activities found in that folder.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna attività in quella cartella."
+          }
+        }
+      }
+    },
+    "%@ activities imported, %@ already on this phone.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attività importate: %@. Già su questo telefono: %@."
+          }
+        }
+      }
+    },
+    "%@ files of health data were left out: allow them in Health data from sensors, then import the same folder again.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File di dati sanitari non importati: %@. Consentili in Dati sanitari dai sensori, poi importa di nuovo la stessa cartella."
+          }
+        }
+      }
+    },
+    "%@ files could not be used.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File non utilizzabili: %@."
+          }
+        }
+      }
+    },
     "Simulated data from a test board: these numbers are not measurements.": {
       "localizations": {
         "it": {
