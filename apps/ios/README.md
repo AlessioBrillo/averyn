@@ -17,6 +17,17 @@ Requires macOS and Xcode 16+, and a JDK 21 (the pre-build script runs Gradle; se
 3. On the iPhone: Settings › General › VPN & Device Management, trust the developer; turn on Developer Mode under Privacy & Security.
 4. With a free Apple ID the app stops opening after 7 days. Install the same or a newer `.ipa` over it, **do not delete the app**: its recordings are on the phone only. Export them now and then.
 
+## TestFlight
+
+The `testflight` job of the `iOS` workflow sends a signed build of `main` to TestFlight (**Actions › iOS › Run workflow** on `main`). It does nothing until the developer has, once:
+
+1. joined the Apple developer programme;
+2. created the app record in App Store Connect with the bundle id `dev.averyn.app`;
+3. registered the iPhone in the developer account (the archive is signed for development before it is exported);
+4. created an App Store Connect API key with the Admin role, and set the repository secrets `ASC_KEY_P8` (the text of the `.p8`), `ASC_KEY_ID`, `ASC_ISSUER_ID` and `APPLE_TEAM_ID`.
+
+**The job has never run**: the first run with a key is its test. A TestFlight build expires after 90 days. Its app is a new install: export the ZIP from the sideloaded app first, then import it.
+
 Native tracking lives here: `LocationTracker.swift` wraps `CLLocationManager` (background modes; `HealthKitExporter.swift` writes a finished workout to Health at the user's request, TDD-0014; no WatchConnectivity yet, a later milestone) and drives the shared `ActivityRecorder` from `shared/tracking` — see [TDD-0001](../../docs/design/TDD-0001-tracking-engine.md).
 
 Sync: `AuthManager.swift` (server URL, sign-in with the server's identity provider through AppAuth, session in the Keychain) and `SyncService.swift` (runs `shared/sync` in the foreground and as a `BGProcessingTask`) — see [TDD-0002](../../docs/design/TDD-0002-activity-sync.md). The dev stack is plain HTTP, so **Debug** builds allow arbitrary loads (a build step in `project.yml`); Release builds are HTTPS-only.
