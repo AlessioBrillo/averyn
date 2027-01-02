@@ -14,7 +14,7 @@ until the row of the matrix that covers it is green. The current target is **an
 app the developer uses every day on their own iPhone, with a full link to the
 SYNAPSE band** ([ADR-0047](docs/adr/0047-iphone-and-synapse-first.md)): Android,
 the web, the server and the social part are frozen, and the public launch is
-parked. The live plan is `docs/product/inc-3o.md`; the rows that count are the
+parked. The live plan is `docs/product/inc-3p.md`; the rows that count are the
 [iPhone rows](docs/testing/device-matrix.md#personal-use-on-iphone). Order of
 work: the rows and their fixes first, then new features. Read `docs/README.md`
 for the docs system, `docs/product/roadmap.md` for scope,

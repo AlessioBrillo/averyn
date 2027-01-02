@@ -22,8 +22,8 @@ The exit that counts now ([ADR-0047](../adr/0047-iphone-and-synapse-first.md)), 
 
 | Order | Rows | Needs |
 |---|---|---|
-| 1 | S1, S5, S6, S65 | the iPhone alone |
-| 2 | S2, S15 | a chest strap |
+| 1 | S1, S5, S6, S2, S59, S65 | the iPhone alone |
+| 2 | S15 | a chest strap |
 | 3 | S29, S30, S31, S49, S64 | a band with its sensors |
 
 ## Launch exit criteria
