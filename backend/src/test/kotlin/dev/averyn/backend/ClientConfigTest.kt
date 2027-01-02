@@ -71,8 +71,11 @@ class ClientConfigTest {
 
     @Test
     fun theOfferedConsentsAreReadStrictly() {
-        assertEquals(ConsentScope.ALL, ConsentScope.offeredBy(null))
-        assertEquals(ConsentScope.ALL, ConsentScope.offeredBy(" "))
+        // The band no longer computes a stress class: it is never asked for, even by an instance that names it.
+        val offerable = ConsentScope.ALL - ConsentScope.STRESS_MONITORING
+        assertEquals(offerable, ConsentScope.offeredBy(null))
+        assertEquals(offerable, ConsentScope.offeredBy(" "))
+        assertEquals(setOf("raw_signals"), ConsentScope.offeredBy("stress_monitoring,raw_signals"))
         assertEquals(emptySet(), ConsentScope.offeredBy("none"))
         assertEquals(setOf("rr_recording", "raw_signals"), ConsentScope.offeredBy("rr_recording, raw_signals"))
         assertFailsWith<IllegalArgumentException> { ConsentScope.offeredBy("rr-recording") }

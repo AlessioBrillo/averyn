@@ -1,6 +1,6 @@
 # TDD-0021: The Synapse fields of a FIT file (level L2)
 
-- **Status:** draft
+- **Status:** withdrawn (2026-12-31): the band no longer writes FIT files or computes a stress class (its MVP-3.7); nothing of this design is built
 - **Version:** 0.1
 - **Author:** @AlessioBrillo
 - **Date:** 2026-12-11
