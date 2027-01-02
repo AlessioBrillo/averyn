@@ -46,6 +46,8 @@ targets:
       properties:
         CFBundleDisplayName: Averyn Beta
         CFBundleDevelopmentRegion: en
+        # Only the encryption of the system (HTTPS, the keychain, the Bluetooth link): nothing to declare on upload.
+        ITSAppUsesNonExemptEncryption: false
         CFBundleLocalizations: [en, it]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -66,6 +68,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.averyn.app
+        # iPhone only: the default of XcodeGen adds the iPad, which the store then asks to support in every orientation.
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../../shared/ios-umbrella/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
         OTHER_LDFLAGS: ["-framework", "Shared"]
     preBuildScripts:

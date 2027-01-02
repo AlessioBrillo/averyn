@@ -45,7 +45,7 @@ jobs:
           xcodegen
           xcodebuild build -project Averyn.xcodeproj -scheme Averyn -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO AVERYN_COMMIT="${GITHUB_SHA::7}"
+            CODE_SIGNING_ALLOWED=NO AVERYN_COMMIT="${GITHUB_SHA::7}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
       - name: Package
         working-directory: apps/ios
         run: |
